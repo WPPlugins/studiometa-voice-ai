@@ -181,6 +181,18 @@
     let currentPlaybackSource = null;
     let nextPlaybackTime = 0;
     let playbackGeneration = 0;
+    // Playback starts only once a small cushion of audio has arrived, and the
+    // cushion grows if the stream underruns. See primePlayback()/playNextAudio().
+    let playbackPrimed = false;
+    let playbackPrimeStartedAt = 0;
+    let playbackPrimeTimer = null;
+    let playbackStartBuffer = 0.24;
+    let playbackReplyUnderran = false;
+    // Barge-in (user interrupting the agent) detection state. See
+    // handleCapturedAudio() for why a single loud frame must not interrupt.
+    let bargeInFrames = 0;
+    let lastInterruptAt = 0;
+    let playbackStartedAt = 0;
     let suggestionsShown = true;
     let agentEndedCall = false;
     const widgetSessionId = 'smva_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
@@ -781,6 +793,13 @@
         const TARGET_SAMPLE_RATE = 16000;
         const TARGET_CHUNK_SIZE = 320; // 20ms at 16kHz. Keeps WebSocket audio packets stable.
 
+        // Levels are peak amplitude of a frame, PCM16 so full scale is 32768.
+        const VOICE_ACTIVITY_LEVEL = 800;   // ~2.4% — any sound, used only for the UI hint
+        const BARGE_IN_LEVEL       = 2600;  // ~8% — deliberate speech, not room noise or echo residue
+        const BARGE_IN_FRAMES      = 6;     // 120ms of sustained level before believing it
+        const BARGE_IN_GRACE_MS    = 400;   // let a reply get going before it can be cut off
+        const BARGE_IN_COOLDOWN_MS = 1000;  // one interrupt per second at most
+
         audioContext = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: TARGET_SAMPLE_RATE });
         if (audioContext.state === 'suspended') { try { await audioContext.resume(); } catch(e) {} }
         audioCaptureSource = audioContext.createMediaStreamSource(mediaStream);
@@ -809,10 +828,37 @@
                 binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
             }
             ws.send(JSON.stringify({ type: 'audio', audio: btoa(binary), sampleRate: TARGET_SAMPLE_RATE }));
-            if (maxVal > 800) {
-                if (isPlayingAudio) { stopPlayback(); try { if (ws) ws.send(JSON.stringify({ type: 'interrupt' })); } catch(e) {} }
+
+            // Any sound at all is enough to retire the "speak now" hint.
+            if (maxVal > VOICE_ACTIVITY_LEVEL) {
                 const hint = h('smva-speak-hint');
                 if (hint && hint.style.display !== 'none') { hint.style.opacity = '0'; setTimeout(function(){ hint.style.display = 'none'; }, 1000); }
+            }
+
+            // Interrupting the agent is destructive: it stops playback here and
+            // makes the backend discard the rest of the generated reply. It must
+            // therefore take real speech, not one loud frame. Each frame is 20ms,
+            // so a single spike — a cough, a keystroke, or the agent's own voice
+            // leaking back through imperfect echo cancellation — used to cut the
+            // reply off. Require sustained level, leave the opening of a reply
+            // alone, and rate-limit so one noisy moment cannot fire repeatedly.
+            if (maxVal > BARGE_IN_LEVEL) { bargeInFrames += 1; } else { bargeInFrames = 0; }
+
+            const nowMs = Date.now();
+            const sustained     = bargeInFrames >= BARGE_IN_FRAMES;
+            const pastGrace     = playbackStartedAt && (nowMs - playbackStartedAt) > BARGE_IN_GRACE_MS;
+            const pastCooldown  = (nowMs - lastInterruptAt) > BARGE_IN_COOLDOWN_MS;
+
+            window.SMVAAudioDebug.bargeInFrames = bargeInFrames;
+            window.SMVAAudioDebug.bargeInLevel = BARGE_IN_LEVEL;
+
+            if (sustained && isPlayingAudio && pastGrace && pastCooldown) {
+                lastInterruptAt = nowMs;
+                bargeInFrames = 0;
+                window.SMVAAudioDebug.interruptsSent = (window.SMVAAudioDebug.interruptsSent || 0) + 1;
+                window.SMVAAudioDebug.lastInterruptMaxVal = maxVal;
+                stopPlayback();
+                try { if (ws) ws.send(JSON.stringify({ type: 'interrupt' })); } catch(e) {}
             }
         };
 
@@ -926,14 +972,75 @@
         audioCaptureNode._smvaSilentGain = silentGain;
     }
 
+    // Duration of everything queued, estimated from the base64 length so the
+    // pre-roll check doesn't have to decode audio it may not schedule yet.
+    function estimateQueuedSeconds() {
+        let seconds = 0;
+        for (let i = 0; i < audioQueue.length; i++) {
+            const item = audioQueue[i];
+            const b64 = (item && typeof item === 'object') ? item.audio : item;
+            if (!b64) continue;
+            const mimeType = (item && typeof item === 'object' && item.mimeType) ? item.mimeType : 'audio/pcm;rate=24000';
+            const rateMatch = /rate=(\d+)/i.exec(String(mimeType || ''));
+            const rate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+            const bytes = Math.floor(String(b64).length * 3 / 4);
+            seconds += (bytes / 2) / rate;   // PCM16 mono
+        }
+        return seconds;
+    }
+
+    // Arm the pre-roll for the next reply. Only safe once nothing is queued or
+    // still scheduled, otherwise mid-reply chunks would be held back and create
+    // the very gap the pre-roll exists to prevent.
+    function markPlaybackIdle() {
+        isPlayingAudio = false;
+        playbackPrimed = false;
+        playbackPrimeStartedAt = 0;
+        // Everything queued has played, so the next reply starts a fresh
+        // timeline. Leaving a stale time here would look like an underrun.
+        nextPlaybackTime = 0;
+        playbackStartedAt = 0;
+        // Ease the cushion back down after clean replies so one bad moment
+        // doesn't leave every later reply needlessly delayed.
+        if (!playbackReplyUnderran) {
+            playbackStartBuffer = Math.max(0.24, playbackStartBuffer - 0.02);
+        }
+        playbackReplyUnderran = false;
+        if (playbackPrimeTimer) { clearTimeout(playbackPrimeTimer); playbackPrimeTimer = null; }
+    }
+
     async function playNextAudio() {
         if (!audioQueue.length) {
-            if (!playbackSources.length) isPlayingAudio = false;
+            if (!playbackSources.length) markPlaybackIdle();
             return;
         }
 
         isPlayingAudio = true;
         const generationAtStart = playbackGeneration;
+
+        // The first chunk of a reply usually arrives alone, so scheduling it
+        // immediately leaves almost nothing buffered — one late chunk then
+        // underruns and is heard as a break. Wait for a cushion to build first.
+        // This is why the stutter only happened at the start of speech: by
+        // mid-reply enough audio is queued to ride out the same jitter.
+        if (!playbackPrimed) {
+            const PRIME_TARGET_SECONDS = 0.35;
+            const PRIME_MAX_WAIT_MS = 300;
+            if (!playbackPrimeStartedAt) playbackPrimeStartedAt = Date.now();
+            const waited = Date.now() - playbackPrimeStartedAt;
+            if (estimateQueuedSeconds() < PRIME_TARGET_SECONDS && waited < PRIME_MAX_WAIT_MS) {
+                if (playbackPrimeTimer) clearTimeout(playbackPrimeTimer);
+                playbackPrimeTimer = setTimeout(function () {
+                    playbackPrimeTimer = null;
+                    if (generationAtStart === playbackGeneration) playNextAudio();
+                }, 40);
+                return;
+            }
+            playbackPrimed = true;
+            playbackStartedAt = Date.now();
+            window.SMVAAudioDebug = window.SMVAAudioDebug || {};
+            window.SMVAAudioDebug.playbackPrimeWaitMs = waited;
+        }
 
         if (!playbackAudioContext) {
             // Dedicated playback context for the engine's audio output.
@@ -949,7 +1056,9 @@
         window.SMVAAudioDebug.playbackContextSampleRate = playbackAudioContext.sampleRate;
 
         const OUTPUT_RATE_DEFAULT = 24000;
-        const START_BUFFER_SECONDS = 0.24;      // stable jitter buffer; prevents choppy starts
+        const START_BUFFER_SECONDS = playbackStartBuffer;  // adaptive jitter buffer; grows after an underrun
+        const START_BUFFER_MAX = 0.60;
+        const START_BUFFER_STEP = 0.10;
         const MAX_SCHEDULE_AHEAD_SECONDS = 1.20; // cap latency without cutting every small burst
         const HARD_RESET_DELAY_SECONDS = 2.50;   // only recover from truly bad backlog
         const MAX_COMBINED_MS = 480;             // combine chunks into fewer BufferSource nodes
@@ -976,7 +1085,18 @@
             // If the previous schedule somehow drifted too far into the future, reset timing.
             // Important: do NOT drop audio for normal small jitter; dropping caused the "tr-tr" sound.
             if (!nextPlaybackTime || nextPlaybackTime < now) {
-                nextPlaybackTime = now + START_BUFFER_SECONDS;
+                // A non-zero nextPlaybackTime now in the past means scheduled
+                // audio ran out before more arrived — the gap the listener
+                // hears. (It is zeroed when a reply ends normally, so this
+                // does not fire on the first chunk of each reply.) Widen the
+                // cushion so the next reply absorbs the same jitter silently.
+                if (nextPlaybackTime) {
+                    playbackReplyUnderran = true;
+                    playbackStartBuffer = Math.min(playbackStartBuffer + START_BUFFER_STEP, START_BUFFER_MAX);
+                    window.SMVAAudioDebug.playbackUnderruns = (window.SMVAAudioDebug.playbackUnderruns || 0) + 1;
+                    window.SMVAAudioDebug.playbackStartBufferMs = Math.round(playbackStartBuffer * 1000);
+                }
+                nextPlaybackTime = now + Math.max(START_BUFFER_SECONDS, playbackStartBuffer);
             } else if ((nextPlaybackTime - now) > HARD_RESET_DELAY_SECONDS) {
                 nextPlaybackTime = now + START_BUFFER_SECONDS;
                 window.SMVAAudioDebug.playbackHardResets = (window.SMVAAudioDebug.playbackHardResets || 0) + 1;
@@ -1065,7 +1185,7 @@
                     if (currentPlaybackSource === source) currentPlaybackSource = null;
                     if (generationAtStart !== playbackGeneration) return;
                     if (audioQueue.length) playNextAudio();
-                    else if (!playbackSources.length) isPlayingAudio = false;
+                    else if (!playbackSources.length) markPlaybackIdle();
                 };
 
                 source.start(startAt);
@@ -1078,7 +1198,7 @@
             console.error('[SMVA] Audio playback error:', err);
             window.SMVAAudioDebug.playbackError = err && err.message ? err.message : String(err);
             if (audioQueue.length) setTimeout(function(){ playNextAudio(); }, 80);
-            else if (!playbackSources.length) isPlayingAudio = false;
+            else if (!playbackSources.length) markPlaybackIdle();
         }
     }
 
@@ -1087,6 +1207,15 @@
         audioQueue = [];
         isPlayingAudio = false;
         nextPlaybackTime = 0;
+
+        // Re-prime for the next reply. playbackStartBuffer deliberately keeps
+        // whatever it learned about this connection's jitter.
+        playbackPrimed = false;
+        playbackPrimeStartedAt = 0;
+        playbackReplyUnderran = false;
+        playbackStartedAt = 0;
+        bargeInFrames = 0;
+        if (playbackPrimeTimer) { clearTimeout(playbackPrimeTimer); playbackPrimeTimer = null; }
 
         playbackSources.forEach(function(source) {
             try { source.onended = null; } catch (e) {}
