@@ -4,7 +4,7 @@ Donate link: https://studiometa.io/
 Tags: chatbot, live chat, voice assistant, ai chatbot, chat widget
 Requires at least: 6.0
 Tested up to: 7.0
-Stable tag: 1.3.79
+Stable tag: 1.3.80
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -198,6 +198,10 @@ The full source code of this plugin, including the unminified version of widget.
 https://github.com/Pejvak2001/studiometa-voice-ai
 
 == Changelog ==
+
+= 1.3.80 =
+* Fix: during a voice call the agent could go quiet right after asking for your name, phone number, or email and never speak again until you talked a second time. Collecting contact details left the voice detection in a state where it ignored your next words; the agent now stays responsive and can finish the conversation on its own
+* New: get an email the moment a visitor leaves their contact details, sent straight to your WordPress admin address — no external automation to set up. Turn it off, or send the alerts to a different address, under Widget settings. Only leads with a real email or phone number trigger a message, and each lead is emailed once
 
 = 1.3.79 =
 * Fix: the agent's speech was being cut off and interrupted repeatedly during a call, leaving long pauses. The widget treated any brief sound above a very low level as the visitor interrupting — a cough, a keystroke, background noise, or the agent's own voice picked up by the microphone would all stop the reply mid-sentence, sometimes several times in a few seconds. Interrupting now requires sustained speech at a normal talking level, is ignored for a moment at the very start of a reply, and cannot fire repeatedly. Deliberately talking over the agent still works

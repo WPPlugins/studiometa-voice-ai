@@ -131,6 +131,98 @@ class SMVA_Plugin {
         return $id;
     }
 
+    /**
+     * Email the site owner about a newly captured lead. Runs from the deferred
+     * 'smva_lead_notify_event' cron event so the name/phone/email fragment burst
+     * has coalesced into one complete record. Sends at most one email per lead
+     * (tracked via a 'notified_at' marker on the stored lead) and only when the
+     * lead carries a reachable contact channel (email or phone).
+     *
+     * @param string $lead_id Local lead id (e.g. "local_<md5>").
+     */
+    public function maybe_notify_owner_of_lead( $lead_id ) {
+        if ( get_option( 'smva_lead_email_notify', '1' ) !== '1' ) {
+            return;
+        }
+
+        $lead_id = sanitize_text_field( $lead_id );
+        $leads   = $this->get_local_leads();
+
+        $target = null;
+        $index  = null;
+        foreach ( $leads as $i => $lead ) {
+            if ( isset( $lead['id'] ) && $lead['id'] === $lead_id ) {
+                $target = $lead;
+                $index  = $i;
+                break;
+            }
+        }
+
+        if ( null === $target ) {
+            return;
+        }
+        // Already emailed for this lead — never send twice.
+        if ( ! empty( $target['notified_at'] ) ) {
+            return;
+        }
+
+        $email = isset( $target['email'] ) ? trim( (string) $target['email'] ) : '';
+        $phone = isset( $target['phone'] ) ? trim( (string) $target['phone'] ) : '';
+        // Only notify for a "valuable" lead: one we can actually reply to.
+        if ( '' === $email && '' === $phone ) {
+            return;
+        }
+
+        // Hourly ceiling so a scripted flood of sessions cannot mail-bomb the owner.
+        $cap_key = 'smva_lead_notify_count_' . gmdate( 'YmdH' );
+        $sent    = (int) get_transient( $cap_key );
+        if ( $sent >= 50 ) {
+            return;
+        }
+
+        $to = sanitize_email( get_option( 'smva_lead_email_to', '' ) );
+        if ( ! is_email( $to ) ) {
+            $to = get_option( 'admin_email', '' );
+        }
+        if ( ! is_email( $to ) ) {
+            return;
+        }
+
+        $site_name = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+        $name      = isset( $target['name'] ) ? trim( (string) $target['name'] ) : '';
+        $company   = isset( $target['company'] ) ? trim( (string) $target['company'] ) : '';
+        $notes     = isset( $target['notes'] ) ? trim( (string) $target['notes'] ) : '';
+        $source    = isset( $target['source'] ) ? trim( (string) $target['source'] ) : '';
+        $when      = isset( $target['created_at'] ) ? (string) $target['created_at'] : current_time( 'mysql' );
+
+        /* translators: %s: website name */
+        $subject = sprintf( __( 'New lead from %s', 'studiometa-voice-ai' ), $site_name );
+
+        $lines = array();
+        $lines[] = __( 'A visitor left their contact details through your Voice AI assistant:', 'studiometa-voice-ai' );
+        $lines[] = '';
+        if ( '' !== $name )    { $lines[] = __( 'Name:', 'studiometa-voice-ai' ) . '    ' . $name; }
+        if ( '' !== $email )   { $lines[] = __( 'Email:', 'studiometa-voice-ai' ) . '   ' . $email; }
+        if ( '' !== $phone )   { $lines[] = __( 'Phone:', 'studiometa-voice-ai' ) . '   ' . $phone; }
+        if ( '' !== $company ) { $lines[] = __( 'Company:', 'studiometa-voice-ai' ) . ' ' . $company; }
+        if ( '' !== $notes )   { $lines[] = __( 'Notes:', 'studiometa-voice-ai' ) . '   ' . $notes; }
+        $lines[] = '';
+        if ( '' !== $source )  { $lines[] = __( 'Source:', 'studiometa-voice-ai' ) . '  ' . $source; }
+        $lines[] = __( 'Received:', 'studiometa-voice-ai' ) . ' ' . $when;
+        $lines[] = '';
+        $lines[] = __( 'View all leads:', 'studiometa-voice-ai' ) . ' ' . admin_url( 'admin.php?page=smva&tab=leads' );
+
+        $body = implode( "\n", $lines );
+        $sent_ok = wp_mail( $to, $subject, $body );
+
+        if ( $sent_ok ) {
+            set_transient( $cap_key, $sent + 1, HOUR_IN_SECONDS );
+            // Mark the lead so we never email about it again.
+            $leads[ $index ]['notified_at'] = current_time( 'mysql' );
+            $this->save_local_leads( $leads );
+        }
+    }
+
     private function __construct() {
         add_action( 'admin_menu',            array( $this, 'admin_menu' ) );
         add_action( 'admin_enqueue_scripts', array( $this, 'admin_assets' ) );
@@ -166,6 +258,10 @@ class SMVA_Plugin {
         add_action( 'wp_ajax_smva_delete_lead', array( $this, 'ajax_delete_lead' ) );
         add_action( 'wp_ajax_smva_capture_lead_fragment', array( $this, 'ajax_capture_lead_fragment' ) );
         add_action( 'wp_ajax_nopriv_smva_capture_lead_fragment', array( $this, 'ajax_capture_lead_fragment' ) );
+
+        // Deferred lead-notification email: coalesces the name/phone/email fragment
+        // burst into one message and lets it run outside the public AJAX request.
+        add_action( 'smva_lead_notify_event', array( $this, 'maybe_notify_owner_of_lead' ) );
         add_action( 'wp_ajax_smva_reactivate_here',     array( $this, 'ajax_reactivate_here' ) );
         add_action( 'wp_ajax_smva_health_check',       array( $this, 'ajax_health_check' ) );
         add_action( 'wp_ajax_smva_get_event_logs',     array( $this, 'ajax_get_event_logs' ) );
@@ -213,6 +309,10 @@ class SMVA_Plugin {
         add_option( 'smva_display_mode', 'sitewide' );
         add_option( 'smva_lazy_load_widget', '1' );
         add_option( 'smva_debug_events', '1' );
+
+        // Lead notification email (on by default; recipient falls back to admin_email when blank)
+        add_option( 'smva_lead_email_notify', '1' );
+        add_option( 'smva_lead_email_to', '' );
         add_option( 'smva_workflow_buttons', wp_json_encode( array(
             array( 'label' => 'Book Appointment', 'message' => 'I would like to book an appointment.' ),
             array( 'label' => 'Request Callback', 'message' => 'Please help me request a callback.' ),
@@ -1287,6 +1387,11 @@ class SMVA_Plugin {
 
         if ( isset( $_POST['smva_voice_enabled'] ) ) update_option( 'smva_voice_enabled', $_POST['smva_voice_enabled'] === '1' ? '1' : '0' );
         if ( isset( $_POST['smva_chat_enabled'] ) )  update_option( 'smva_chat_enabled',  $_POST['smva_chat_enabled']  === '1' ? '1' : '0' );
+        if ( isset( $_POST['smva_lead_email_notify'] ) ) update_option( 'smva_lead_email_notify', $_POST['smva_lead_email_notify'] === '1' ? '1' : '0' );
+        if ( isset( $_POST['smva_lead_email_to'] ) ) {
+            $lead_to = sanitize_email( wp_unslash( $_POST['smva_lead_email_to'] ) );
+            update_option( 'smva_lead_email_to', is_email( $lead_to ) ? $lead_to : '' );
+        }
 
         // Sync language and greeting to backend agent
         $lic_key = get_option( 'smva_license_key', '' );
@@ -2117,6 +2222,15 @@ class SMVA_Plugin {
         $lead_id = $this->upsert_local_lead_fragment( $session_id, $field, $label, $value, $source );
         if ( ! $lead_id ) {
             wp_send_json_error( array( 'message' => 'Could not store lead fragment' ), 500 );
+        }
+
+        // Notify the site owner about the new lead. Fragments (name, phone, email)
+        // arrive as a near-simultaneous burst; schedule a single deferred event so
+        // the burst coalesces into one email with the fully-assembled record.
+        // WordPress dedupes identical hook+args, so repeated fragments for the same
+        // lead do not stack up multiple events.
+        if ( get_option( 'smva_lead_email_notify', '1' ) === '1' && ! wp_next_scheduled( 'smva_lead_notify_event', array( $lead_id ) ) ) {
+            wp_schedule_single_event( time() + 20, 'smva_lead_notify_event', array( $lead_id ) );
         }
 
         // Push to HubSpot if connected (non-blocking, best-effort)
