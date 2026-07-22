@@ -228,6 +228,34 @@
                 window.SMVAAudioDebug.lastLeadFragmentError = String(err && err.message || err);
             });
     }
+    // Send the WHOLE lead in one request (never split into fragments) so the owner
+    // notification email carries the complete record and fires immediately.
+    function saveLeadComplete(lead, source) {
+        if (!CONFIG.ajaxUrl || !CONFIG.widgetNonce || !lead) return;
+        var name  = lead.name || '';
+        var email = lead.email || '';
+        var phone = lead.phone || '';
+        var notes = lead.notes || lead.message || '';
+        if (!name && !email && !phone && !notes) return;
+        const body = new URLSearchParams();
+        body.append('action', 'smva_capture_lead');
+        body.append('nonce', CONFIG.widgetNonce);
+        body.append('session_id', widgetSessionId);
+        body.append('name', name);
+        body.append('email', email);
+        body.append('phone', phone);
+        body.append('notes', notes);
+        body.append('source', source || 'Voice widget');
+        fetch(CONFIG.ajaxUrl, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body.toString() })
+            .then(function(r){ return r.json().catch(function(){ return null; }); })
+            .then(function(json){
+                window.SMVAAudioDebug.lastLeadSavedAt = Date.now();
+                window.SMVAAudioDebug.lastLeadResponse = json;
+            })
+            .catch(function(err){
+                window.SMVAAudioDebug.lastLeadError = String(err && err.message || err);
+            });
+    }
     function setSt(txt) { const e = h('smva-status'); if(e) e.textContent = txt; }
 
     function saveChatHistory() {
@@ -693,11 +721,7 @@
                     // ── Feature B: backend confirmed receipt → re-enable input ──
                     } else if (data.type === 'display_text') { renderDisplayText(data); } else if (data.type === 'text_input_received' || data.type === 'text_response_received' || data.type === 'lead_captured') {
                         if (data.type === 'lead_captured' && data.lead) {
-                            const lead = data.lead || {};
-                            if (lead.email) saveLeadFragment('email', 'Email', lead.email, 'Backend lead capture');
-                            if (lead.phone) saveLeadFragment('phone', 'Phone', lead.phone, 'Backend lead capture');
-                            if (lead.name) saveLeadFragment('name', 'Name', lead.name, 'Backend lead capture');
-                            if (lead.notes || lead.message) saveLeadFragment('notes', 'Notes', lead.notes || lead.message, 'Backend lead capture');
+                            saveLeadComplete(data.lead, 'Voice lead capture');
                         }
                         const input   = h('smva-text-input');
                         const sendBtn = h('smva-text-send');
@@ -1279,7 +1303,7 @@
                 try {
                     const data = JSON.parse(e.data);
                     if (data.type === 'setup_complete' && pendingMessage) { chatWs.send(JSON.stringify({ type: 'chat', text: pendingMessage })); pendingMessage = null; }
-                    if (data.type === 'lead_captured' && data.lead) { var ld = data.lead; if (ld.name) saveLeadFragment('name','Name',ld.name,'Chat lead capture'); if (ld.email) saveLeadFragment('email','Email',ld.email,'Chat lead capture'); if (ld.phone) saveLeadFragment('phone','Phone',ld.phone,'Chat lead capture'); if (ld.notes) saveLeadFragment('notes','Notes',ld.notes,'Chat lead capture'); }
+                    if (data.type === 'lead_captured' && data.lead) { saveLeadComplete(data.lead, 'Chat lead capture'); }
                     if (data.type === 'chat_response') { isTyping = false; addChatMessage('bot', data.text); chatHistory.push({ role: 'bot', content: data.text }); saveChatHistory();
                     } else if (data.type === 'error' && data.code === 'quota_exceeded') { isTyping = false; addChatMessage('bot', '⚠️ ' + t('chat_unavailable')); setTimeout(refreshQuota, 500);
                     } else if (data.type === 'error') { isTyping = false; var msg = data.message || 'Error'; addChatMessage('bot', '⚠️ ' + msg); }

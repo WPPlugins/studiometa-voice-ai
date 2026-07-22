@@ -132,6 +132,63 @@ class SMVA_Plugin {
     }
 
     /**
+     * Upsert a full lead in one shot (name/email/phone/company/notes together),
+     * keyed by session so it merges with any fragments already stored for the
+     * same conversation. Only non-empty incoming fields overwrite existing ones.
+     *
+     * @return string Local lead id.
+     */
+    private function upsert_local_lead_complete( $session_id, $fields, $source = 'widget' ) {
+        $session_id = sanitize_key( $session_id ? $session_id : 'session_' . wp_generate_uuid4() );
+        $source     = sanitize_text_field( $source );
+        $id         = 'local_' . md5( $session_id );
+
+        $incoming = array();
+        foreach ( array( 'name', 'email', 'phone', 'company', 'notes' ) as $k ) {
+            $incoming[ $k ] = isset( $fields[ $k ] ) ? sanitize_text_field( $fields[ $k ] ) : '';
+        }
+
+        $leads = $this->get_local_leads();
+        $found = false;
+        foreach ( $leads as &$lead ) {
+            if ( isset( $lead['id'] ) && $lead['id'] === $id ) {
+                $found = true;
+                foreach ( $incoming as $k => $v ) {
+                    if ( '' === $v ) { continue; }
+                    if ( 'notes' === $k && ! empty( $lead['notes'] ) && false === strpos( $lead['notes'], $v ) ) {
+                        $lead['notes'] = trim( $lead['notes'] . "\n" . $v );
+                    } else {
+                        $lead[ $k ] = $v;
+                    }
+                }
+                $lead['updated_at'] = current_time( 'mysql' );
+                $lead['source']     = $source ?: ( $lead['source'] ?? 'Widget' );
+                break;
+            }
+        }
+        unset( $lead );
+
+        if ( ! $found ) {
+            $leads[] = array(
+                'id'         => $id,
+                'created_at' => current_time( 'mysql' ),
+                'updated_at' => current_time( 'mysql' ),
+                'name'       => $incoming['name'],
+                'email'      => $incoming['email'],
+                'phone'      => $incoming['phone'],
+                'company'    => $incoming['company'],
+                'notes'      => $incoming['notes'],
+                'source'     => $source ?: 'Widget',
+                'session_id' => $session_id,
+                'local'      => true,
+            );
+        }
+
+        $this->save_local_leads( $leads );
+        return $id;
+    }
+
+    /**
      * Email the site owner about a newly captured lead. Runs from the deferred
      * 'smva_lead_notify_event' cron event so the name/phone/email fragment burst
      * has coalesced into one complete record. Sends at most one email per lead
@@ -258,9 +315,11 @@ class SMVA_Plugin {
         add_action( 'wp_ajax_smva_delete_lead', array( $this, 'ajax_delete_lead' ) );
         add_action( 'wp_ajax_smva_capture_lead_fragment', array( $this, 'ajax_capture_lead_fragment' ) );
         add_action( 'wp_ajax_nopriv_smva_capture_lead_fragment', array( $this, 'ajax_capture_lead_fragment' ) );
+        add_action( 'wp_ajax_smva_capture_lead', array( $this, 'ajax_capture_lead' ) );
+        add_action( 'wp_ajax_nopriv_smva_capture_lead', array( $this, 'ajax_capture_lead' ) );
 
-        // Deferred lead-notification email: coalesces the name/phone/email fragment
-        // burst into one message and lets it run outside the public AJAX request.
+        // Back-compat: any lead-notification events still queued on older installs
+        // are handled synchronously here so they don't get lost after the upgrade.
         add_action( 'smva_lead_notify_event', array( $this, 'maybe_notify_owner_of_lead' ) );
         add_action( 'wp_ajax_smva_reactivate_here',     array( $this, 'ajax_reactivate_here' ) );
         add_action( 'wp_ajax_smva_health_check',       array( $this, 'ajax_health_check' ) );
@@ -2223,15 +2282,9 @@ class SMVA_Plugin {
         if ( ! $lead_id ) {
             wp_send_json_error( array( 'message' => 'Could not store lead fragment' ), 500 );
         }
-
-        // Notify the site owner about the new lead. Fragments (name, phone, email)
-        // arrive as a near-simultaneous burst; schedule a single deferred event so
-        // the burst coalesces into one email with the fully-assembled record.
-        // WordPress dedupes identical hook+args, so repeated fragments for the same
-        // lead do not stack up multiple events.
-        if ( get_option( 'smva_lead_email_notify', '1' ) === '1' && ! wp_next_scheduled( 'smva_lead_notify_event', array( $lead_id ) ) ) {
-            wp_schedule_single_event( time() + 20, 'smva_lead_notify_event', array( $lead_id ) );
-        }
+        // Note: owner notification is NOT sent from here. Single typed fields arrive
+        // one at a time and would produce partial emails. The complete lead is sent
+        // as one payload to ajax_capture_lead(), which emails the full record.
 
         // Push to HubSpot if connected (non-blocking, best-effort)
         $hs_token = get_option( 'smva_hubspot_token', '' );
@@ -2260,6 +2313,69 @@ class SMVA_Plugin {
                 ) );
             }
         }
+
+        wp_send_json_success( array( 'lead_id' => $lead_id ) );
+    }
+
+    /**
+     * Capture a COMPLETE lead in a single request (name + email + phone + notes
+     * together) and email the site owner immediately. This is the path the widget
+     * uses when the agent finishes collecting a lead, so the notification always
+     * carries the full record and never depends on WP-Cron.
+     */
+    public function ajax_capture_lead() {
+        check_ajax_referer( 'smva_widget_nonce', 'nonce' );
+        $this->check_public_rate_limit( 'capture_lead', 2 );
+
+        $session_id = sanitize_text_field( wp_unslash( $_POST['session_id'] ?? '' ) );
+        $fields = array(
+            'name'    => sanitize_text_field( wp_unslash( $_POST['name'] ?? '' ) ),
+            'email'   => sanitize_email( wp_unslash( $_POST['email'] ?? '' ) ),
+            'phone'   => sanitize_text_field( wp_unslash( $_POST['phone'] ?? '' ) ),
+            'company' => sanitize_text_field( wp_unslash( $_POST['company'] ?? '' ) ),
+            'notes'   => sanitize_textarea_field( wp_unslash( $_POST['notes'] ?? '' ) ),
+        );
+        if ( ! is_email( $fields['email'] ) ) { $fields['email'] = ''; }
+
+        if ( '' === $fields['name'] && '' === $fields['email'] && '' === $fields['phone'] && '' === $fields['notes'] ) {
+            wp_send_json_error( array( 'message' => 'Empty lead' ), 400 );
+        }
+
+        $source  = sanitize_text_field( wp_unslash( $_POST['source'] ?? 'Widget' ) );
+        $lead_id = $this->upsert_local_lead_complete( $session_id, $fields, $source );
+        if ( ! $lead_id ) {
+            wp_send_json_error( array( 'message' => 'Could not store lead' ), 500 );
+        }
+
+        // Push to HubSpot if connected (non-blocking, best-effort).
+        $hs_token = get_option( 'smva_hubspot_token', '' );
+        if ( $hs_token && get_option( 'smva_hubspot_connected', '0' ) === '1'
+             && ( '' !== $fields['email'] || '' !== $fields['phone'] || '' !== $fields['name'] ) ) {
+            $props = array();
+            if ( '' !== $fields['name'] )  { $props['firstname'] = $fields['name']; }
+            if ( '' !== $fields['phone'] ) { $props['phone'] = $fields['phone']; }
+            if ( '' !== $fields['email'] ) {
+                $hs_endpoint = 'https://api.hubapi.com/contacts/v1/contact/createOrUpdate/email/' . rawurlencode( $fields['email'] );
+                $hs_props    = array( array( 'property' => 'email', 'value' => $fields['email'] ) );
+                foreach ( $props as $p => $v ) { $hs_props[] = array( 'property' => $p, 'value' => $v ); }
+                $hs_body = array( 'properties' => $hs_props );
+            } else {
+                $hs_endpoint = 'https://api.hubapi.com/crm/v3/objects/contacts';
+                $hs_body     = array( 'properties' => $props );
+            }
+            wp_remote_post( $hs_endpoint, array(
+                'headers'  => array(
+                    'Content-Type'  => 'application/json',
+                    'Authorization' => 'Bearer ' . $hs_token,
+                ),
+                'body'     => wp_json_encode( $hs_body ),
+                'timeout'  => 5,
+                'blocking' => false,
+            ) );
+        }
+
+        // Email the owner right now with the complete record — no WP-Cron needed.
+        $this->maybe_notify_owner_of_lead( $lead_id );
 
         wp_send_json_success( array( 'lead_id' => $lead_id ) );
     }
