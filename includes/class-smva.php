@@ -223,10 +223,17 @@ class SMVA_Plugin {
             return;
         }
 
-        $email = isset( $target['email'] ) ? trim( (string) $target['email'] ) : '';
-        $phone = isset( $target['phone'] ) ? trim( (string) $target['phone'] ) : '';
-        // Only notify for a "valuable" lead: one we can actually reply to.
+        $email   = isset( $target['email'] ) ? trim( (string) $target['email'] ) : '';
+        $phone   = isset( $target['phone'] ) ? trim( (string) $target['phone'] ) : '';
+        $request = isset( $target['notes'] ) ? trim( (string) $target['notes'] ) : '';
+        // Only notify for a "valuable" lead: one we can reply to (email or phone)
+        // AND that carries an actual request. This prevents a premature email on a
+        // bare greeting/introduction with no stated question — the notification
+        // fires once the visitor has said what they want.
         if ( '' === $email && '' === $phone ) {
+            return;
+        }
+        if ( '' === $request ) {
             return;
         }
 
@@ -256,13 +263,16 @@ class SMVA_Plugin {
         $subject = sprintf( __( 'New lead from %s', 'studiometa-voice-ai' ), $site_name );
 
         $lines = array();
-        $lines[] = __( 'A visitor left their contact details through your Voice AI assistant:', 'studiometa-voice-ai' );
+        $lines[] = __( 'A visitor asked to be contacted through your Voice AI assistant.', 'studiometa-voice-ai' );
         $lines[] = '';
+        $lines[] = __( 'Their request:', 'studiometa-voice-ai' );
+        $lines[] = $notes;
+        $lines[] = '';
+        $lines[] = __( 'Contact details:', 'studiometa-voice-ai' );
         if ( '' !== $name )    { $lines[] = __( 'Name:', 'studiometa-voice-ai' ) . '    ' . $name; }
         if ( '' !== $email )   { $lines[] = __( 'Email:', 'studiometa-voice-ai' ) . '   ' . $email; }
         if ( '' !== $phone )   { $lines[] = __( 'Phone:', 'studiometa-voice-ai' ) . '   ' . $phone; }
         if ( '' !== $company ) { $lines[] = __( 'Company:', 'studiometa-voice-ai' ) . ' ' . $company; }
-        if ( '' !== $notes )   { $lines[] = __( 'Notes:', 'studiometa-voice-ai' ) . '   ' . $notes; }
         $lines[] = '';
         if ( '' !== $source )  { $lines[] = __( 'Source:', 'studiometa-voice-ai' ) . '  ' . $source; }
         $lines[] = __( 'Received:', 'studiometa-voice-ai' ) . ' ' . $when;

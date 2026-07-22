@@ -4,7 +4,7 @@ Donate link: https://studiometa.io/
 Tags: chatbot, live chat, voice assistant, ai chatbot, chat widget
 Requires at least: 6.0
 Tested up to: 7.0
-Stable tag: 1.3.81
+Stable tag: 1.3.82
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -198,6 +198,9 @@ The full source code of this plugin, including the unminified version of widget.
 https://github.com/Pejvak2001/studiometa-voice-ai
 
 == Changelog ==
+
+= 1.3.82 =
+* Improved: the new-lead notification is no longer sent for a bare greeting or when a visitor only shares their contact details with no request. The email now waits until the visitor has actually asked something, and leads with their request so you know why they reached out before you see their name and number
 
 = 1.3.81 =
 * Fix: the new-lead notification email (added in 1.3.80) did not arrive on sites where WordPress scheduled tasks (WP-Cron) do not run reliably — which is common. The email is now sent immediately when the lead is captured, with no reliance on scheduled tasks
