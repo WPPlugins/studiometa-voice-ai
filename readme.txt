@@ -4,7 +4,7 @@ Donate link: https://studiometa.io/
 Tags: chatbot, live chat, voice assistant, ai chatbot, chat widget
 Requires at least: 6.0
 Tested up to: 7.0
-Stable tag: 1.3.82
+Stable tag: 1.3.84
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -198,6 +198,10 @@ The full source code of this plugin, including the unminified version of widget.
 https://github.com/Pejvak2001/studiometa-voice-ai
 
 == Changelog ==
+
+= 1.3.84 =
+* Fix: the agent's voice could break up during a call, and got steadily worse the longer the call ran. Playback was mistaking the ordinary join between two bursts of audio for a shortage of sound, and inserting a fraction of a second of silence to "recover" from it — then making that silence longer every time it happened again. Replies now play through continuously
+* New: voice calls keep a private diagnostic record of how smoothly audio arrived, so a call that breaks up can be examined afterwards instead of guessed at. It stays in your browser, is never sent anywhere, and holds only timings and sizes — no recordings and no conversation text
 
 = 1.3.82 =
 * Improved: the new-lead notification is no longer sent for a bare greeting or when a visitor only shares their contact details with no request. The email now waits until the visitor has actually asked something, and leads with their request so you know why they reached out before you see their name and number

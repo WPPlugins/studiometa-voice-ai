@@ -935,6 +935,7 @@ class SMVA_Plugin {
         $wb       = json_decode( get_option( 'smva_workflow_buttons', '[]' ), true );
 
         wp_localize_script( 'smva-widget', 'smvaConfig', array(
+            'pluginVersion'     => SMVA_VERSION,
             'internalToken'     => $token,
             'licenseKey'        => get_option( 'smva_license_key', '' ),
             'wsUrl'             => SMVA_WS_URL,
