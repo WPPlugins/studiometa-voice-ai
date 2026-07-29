@@ -6,6 +6,8 @@ class SMVA_Plugin {
     const QUOTA_CACHE_KEY = 'smva_quota_cache';
     const QUOTA_CACHE_KEY_PREFIX = 'smva_quota_cache_v2_';
     const QUOTA_CACHE_TTL = 300; // 5 minutes
+    const VOICE_CACHE_KEY_PREFIX = 'smva_voices_cache_';
+    const VOICE_CACHE_TTL = 21600; // 6 hours — the catalog changes rarely
 
     private static $instance = null;
 
@@ -312,6 +314,7 @@ class SMVA_Plugin {
         add_action( 'wp_ajax_smva_auto_train',         array( $this, 'ajax_auto_train' ) );
         add_action( 'wp_ajax_smva_refresh_quota',      array( $this, 'ajax_refresh_quota' ) );
         add_action( 'wp_ajax_smva_tts_preview',        array( $this, 'ajax_tts_preview' ) );
+        add_action( 'wp_ajax_smva_get_voices',         array( $this, 'ajax_get_voices' ) );
         add_action( 'wp_ajax_smva_get_agent_tools',    array( $this, 'ajax_get_agent_tools' ) );
         add_action( 'wp_ajax_smva_get_plans',          array( $this, 'ajax_get_plans' ) );
         add_action( 'wp_ajax_smva_chat_history',       array( $this, 'ajax_chat_history' ) );
@@ -352,6 +355,14 @@ class SMVA_Plugin {
         add_action( 'wp_ajax_smva_hubspot_save_token', array( $this, 'ajax_hubspot_save_token' ) );
         add_action( 'wp_ajax_smva_hubspot_disconnect', array( $this, 'ajax_hubspot_disconnect' ) );
         add_action( 'wp_ajax_smva_hubspot_status',     array( $this, 'ajax_hubspot_status' ) );
+
+        // Appointments
+        add_action( 'wp_ajax_smva_booking_get_config',      array( $this, 'ajax_booking_get_config' ) );
+        add_action( 'wp_ajax_smva_booking_save_config',     array( $this, 'ajax_booking_save_config' ) );
+        add_action( 'wp_ajax_smva_booking_slots',           array( $this, 'ajax_booking_slots' ) );
+        add_action( 'wp_ajax_smva_calendar_status',         array( $this, 'ajax_calendar_status' ) );
+        add_action( 'wp_ajax_smva_calendar_connect_url',    array( $this, 'ajax_calendar_connect_url' ) );
+        add_action( 'wp_ajax_smva_calendar_disconnect',     array( $this, 'ajax_calendar_disconnect' ) );
     }
 
     // ── Activation / Auto-Trial ─────────────────────────────────────────────
@@ -388,6 +399,12 @@ class SMVA_Plugin {
             array( 'label' => 'Ask About Services', 'message' => 'Can you tell me about your services?' ),
         ) ) );
         add_option( 'smva_event_logs', array() );
+
+        // Appointments. Off by default: a site that has not set its hours must
+        // not have an agent offering 9-5 on its behalf. Both are local mirrors
+        // of the backend, which owns the real working hours.
+        add_option( 'smva_booking_enabled', '0' );
+        add_option( 'smva_booking_config', '' );
 
         // Trial state
         add_option( 'smva_trial_attempted', '0' );
@@ -873,6 +890,11 @@ class SMVA_Plugin {
             'siteUrl'       => get_site_url(),
             'timezone'      => $smva_admin_timezone ?: 'UTC',
             'dateRangeDays' => 30,
+            // The quota poller compares these to decide whether an upgrade has
+            // landed and the page needs reloading. It guarded on window.smvaPlan
+            // before, which was never assigned, so the check never fired.
+            'plan'          => get_option( 'smva_plan', '' ),
+            'engine'        => get_option( 'smva_engine', '' ),
         ) );
     }
 
@@ -989,6 +1011,96 @@ class SMVA_Plugin {
         return self::QUOTA_CACHE_KEY_PREFIX . md5( $license_key . '|' . $internal_token );
     }
 
+    /** Keyed like the quota cache, so activating a different licence busts it. */
+    private function voice_cache_key() {
+        $license_key    = get_option( 'smva_license_key', '' );
+        $internal_token = get_option( 'smva_internal_token', '' );
+        return self::VOICE_CACHE_KEY_PREFIX . md5( $license_key . '|' . $internal_token );
+    }
+
+    /**
+     * Voice catalog for this licence's engine, fetched from the backend.
+     *
+     * Returns an empty array on any failure; callers fall back to the built-in
+     * list. Fetching rather than hardcoding means adding a voice no longer
+     * requires a plugin release and a WordPress.org review.
+     */
+    public function get_voice_catalog( $force_refresh = false ) {
+        $creds = $this->get_api_credentials();
+        if ( empty( $creds['license_key'] ) || empty( $creds['internal_token'] ) ) {
+            return array();
+        }
+
+        $cache_key = $this->voice_cache_key();
+        if ( ! $force_refresh ) {
+            $cached = get_transient( $cache_key );
+            if ( is_array( $cached ) ) {
+                return $cached;
+            }
+        }
+
+        $response = wp_remote_post( SMVA_API_URL . '/plugin/voices', array(
+            'headers' => array( 'Content-Type' => 'application/json' ),
+            'body'    => wp_json_encode( array(
+                'license_key'    => $creds['license_key'],
+                'internal_token' => $creds['internal_token'],
+            ) ),
+            'timeout' => 8,
+        ) );
+
+        if ( is_wp_error( $response ) || 200 !== wp_remote_retrieve_response_code( $response ) ) {
+            return array();
+        }
+
+        $data = json_decode( wp_remote_retrieve_body( $response ), true );
+        if ( ! is_array( $data ) || empty( $data['voices'] ) || ! is_array( $data['voices'] ) ) {
+            return array();
+        }
+
+        $voices = array();
+        foreach ( $data['voices'] as $voice ) {
+            if ( empty( $voice['id'] ) ) {
+                continue;
+            }
+            $voices[] = array(
+                'id'            => sanitize_text_field( $voice['id'] ),
+                'label'         => sanitize_text_field( $voice['label'] ?? $voice['id'] ),
+                'gender'        => ( isset( $voice['gender'] ) && 'm' === $voice['gender'] ) ? 'm' : 'f',
+                'tone'          => sanitize_text_field( $voice['tone'] ?? '' ),
+                'best_for'      => sanitize_text_field( $voice['best_for'] ?? '' ),
+                'preview_rate'  => sanitize_text_field( $voice['preview_rate'] ?? '1.00' ),
+                'preview_pitch' => sanitize_text_field( $voice['preview_pitch'] ?? '1.00' ),
+            );
+        }
+        if ( empty( $voices ) ) {
+            return array();
+        }
+
+        $catalog = array(
+            'voices'        => $voices,
+            'engine_label'  => sanitize_text_field( $data['engine']['display_name'] ?? '' ),
+            'engine_badge'  => sanitize_text_field( $data['engine']['badge'] ?? '' ),
+            'default_voice' => sanitize_text_field( $data['default_voice'] ?? '' ),
+            'current_voice' => sanitize_text_field( $data['current_voice'] ?? '' ),
+            'remapped_from' => sanitize_text_field( $data['remapped_from'] ?? '' ),
+        );
+
+        set_transient( $cache_key, $catalog, self::VOICE_CACHE_TTL );
+        return $catalog;
+    }
+
+    public function ajax_get_voices() {
+        check_ajax_referer( 'smva_nonce', 'nonce' );
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_send_json_error( array( 'message' => 'Unauthorized' ), 403 );
+        }
+        $catalog = $this->get_voice_catalog( true );
+        if ( empty( $catalog['voices'] ) ) {
+            wp_send_json_error( array( 'message' => 'Could not load the voice list. Showing the built-in list instead.' ) );
+        }
+        wp_send_json_success( $catalog );
+    }
+
     private function get_api_credentials() {
         return array(
             'license_key'    => get_option( 'smva_license_key', '' ),
@@ -1018,6 +1130,10 @@ class SMVA_Plugin {
             'chat_messages_limit' => intval( $chat_limit ),
             'chat_available'      => array_key_exists( 'chat_available', $data ) ? ! empty( $data['chat_available'] ) : ( intval( $chat_limit ) > 0 ? intval( $chat_used ) < intval( $chat_limit ) : false ),
             'plan'                => sanitize_text_field( $data['plan'] ?? $data['license']['plan'] ?? get_option( 'smva_plan', '' ) ),
+            // This array is the only gate through which backend fields reach the
+            // plugin — anything not listed here is silently dropped.
+            'engine'              => sanitize_text_field( $data['engine']['badge'] ?? get_option( 'smva_engine', '' ) ),
+            'engine_label'        => sanitize_text_field( $data['engine']['display_name'] ?? get_option( 'smva_engine_label', '' ) ),
             'expires_at'          => $data['expires_at'] ?? $data['license']['expires_at'] ?? null,
         );
     }
@@ -1149,6 +1265,15 @@ class SMVA_Plugin {
             if ( $normalized['plan'] !== 'trial' ) {
                 update_option( 'smva_trial_notice_dismissed', '0' );
             }
+        }
+
+        // Persist the engine so the badge still renders when the API is
+        // unreachable, and drop the cached voice catalog when the tier changes —
+        // the two engines share no voice names.
+        if ( $normalized['engine'] && $normalized['engine'] !== get_option( 'smva_engine', '' ) ) {
+            update_option( 'smva_engine', $normalized['engine'] );
+            update_option( 'smva_engine_label', $normalized['engine_label'] );
+            delete_transient( $this->voice_cache_key() );
         }
 
         $this->set_quota_cache( $normalized );
@@ -1839,6 +1964,216 @@ class SMVA_Plugin {
         if ( ! is_array( $tools ) ) $tools = array();
 
         wp_send_json_success( array( 'agent_tools' => $tools ) );
+    }
+
+
+    // ── AJAX: Appointments ───────────────────────────────────────────────
+    //
+    // The backend holds the working hours — the availability engine reads them
+    // there, and the agent answers from them mid-call. The options written here
+    // are a mirror of the last successful save, so the tab renders instantly and
+    // survives a backend blip; they are never the source of truth, and the
+    // backend value always wins on load.
+
+    public function ajax_booking_get_config() {
+        check_ajax_referer( 'smva_nonce', 'nonce' );
+        $this->require_admin_capability();
+
+        $creds = $this->get_api_credentials();
+        if ( empty( $creds['license_key'] ) || empty( $creds['internal_token'] ) ) {
+            wp_send_json_error( array( 'message' => __( 'Activate your license first.', 'studiometa-voice-ai' ) ) );
+        }
+
+        $response = $this->api_post_json( '/plugin/booking/config', $creds, 10 );
+        if ( is_wp_error( $response ) ) {
+            wp_send_json_error( array( 'message' => __( 'Connection error.', 'studiometa-voice-ai' ) ) );
+        }
+
+        $data = json_decode( wp_remote_retrieve_body( $response ), true );
+        if ( wp_remote_retrieve_response_code( $response ) !== 200 || ! is_array( $data ) ) {
+            wp_send_json_error( array( 'message' => $data['error'] ?? __( 'Could not load your working hours.', 'studiometa-voice-ai' ) ) );
+        }
+
+        // Keep the local mirror in step with whatever the backend just told us.
+        update_option( 'smva_booking_enabled', ! empty( $data['booking_enabled'] ) ? '1' : '0' );
+        if ( isset( $data['booking_config'] ) && is_array( $data['booking_config'] ) ) {
+            update_option( 'smva_booking_config', wp_json_encode( $data['booking_config'] ) );
+        }
+
+        wp_send_json_success( array(
+            'booking_enabled' => ! empty( $data['booking_enabled'] ),
+            'booking_config'  => is_array( $data['booking_config'] ?? null ) ? $data['booking_config'] : array(),
+            'timezone'        => sanitize_text_field( $data['timezone'] ?? 'UTC' ),
+        ) );
+    }
+
+    public function ajax_booking_save_config() {
+        check_ajax_referer( 'smva_nonce', 'nonce' );
+        $this->require_admin_capability();
+
+        $creds = $this->get_api_credentials();
+        if ( empty( $creds['license_key'] ) || empty( $creds['internal_token'] ) ) {
+            wp_send_json_error( array( 'message' => __( 'Activate your license first.', 'studiometa-voice-ai' ) ) );
+        }
+
+        // Hard rule: every json_decode of POST data goes through
+        // sanitize_json_recursive(). It also lowercases every key via
+        // sanitize_key(), which is exactly why the backend schema is snake_case.
+        $raw    = isset( $_POST['booking_config'] ) ? sanitize_textarea_field( wp_unslash( $_POST['booking_config'] ) ) : '';
+        $config = $this->sanitize_json_recursive( json_decode( $raw, true ) );
+        if ( ! is_array( $config ) ) {
+            wp_send_json_error( array( 'message' => __( 'Invalid working hours.', 'studiometa-voice-ai' ) ) );
+        }
+
+        $enabled = isset( $_POST['booking_enabled'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['booking_enabled'] ) );
+
+        $response = $this->api_post_json( '/plugin/booking/config/save', array_merge( $creds, array(
+            'booking_enabled' => $enabled,
+            'booking_config'  => $config,
+        ) ), 12 );
+
+        if ( is_wp_error( $response ) ) {
+            wp_send_json_error( array( 'message' => __( 'Connection error.', 'studiometa-voice-ai' ) ) );
+        }
+
+        $data = json_decode( wp_remote_retrieve_body( $response ), true );
+        if ( wp_remote_retrieve_response_code( $response ) !== 200 || empty( $data['success'] ) ) {
+            // The backend validates these hours because they decide what the
+            // agent says out loud; surface its reason rather than a generic one.
+            $detail = is_array( $data['details'] ?? null ) ? implode( '; ', array_map( 'sanitize_text_field', $data['details'] ) ) : '';
+            wp_send_json_error( array(
+                'message' => $data['error'] ?? __( 'Could not save your working hours.', 'studiometa-voice-ai' ),
+                'details' => $detail,
+            ) );
+        }
+
+        // Mirror only after the backend accepted, so the two cannot diverge.
+        update_option( 'smva_booking_enabled', $enabled ? '1' : '0' );
+        update_option( 'smva_booking_config', wp_json_encode( $data['booking_config'] ?? $config ) );
+
+        wp_send_json_success( array(
+            'booking_enabled' => $enabled,
+            'booking_config'  => $data['booking_config'] ?? $config,
+        ) );
+    }
+
+    public function ajax_booking_slots() {
+        check_ajax_referer( 'smva_nonce', 'nonce' );
+        $this->require_admin_capability();
+
+        $creds = $this->get_api_credentials();
+        if ( empty( $creds['license_key'] ) || empty( $creds['internal_token'] ) ) {
+            wp_send_json_error( array( 'message' => __( 'Activate your license first.', 'studiometa-voice-ai' ) ) );
+        }
+
+        $payload = array_merge( $creds, array( 'days' => 7 ) );
+
+        // An unsaved config previews the effect of an edit before committing it.
+        if ( ! empty( $_POST['booking_config'] ) ) {
+            $raw     = sanitize_textarea_field( wp_unslash( $_POST['booking_config'] ) );
+            $preview = $this->sanitize_json_recursive( json_decode( $raw, true ) );
+            if ( is_array( $preview ) ) {
+                $payload['booking_config'] = $preview;
+            }
+        }
+
+        $response = $this->api_post_json( '/plugin/booking/slots', $payload, 15 );
+        if ( is_wp_error( $response ) ) {
+            wp_send_json_error( array( 'message' => __( 'Connection error.', 'studiometa-voice-ai' ) ) );
+        }
+
+        $data = json_decode( wp_remote_retrieve_body( $response ), true );
+        if ( wp_remote_retrieve_response_code( $response ) !== 200 || ! is_array( $data ) ) {
+            wp_send_json_error( array( 'message' => $data['error'] ?? __( 'Could not calculate availability.', 'studiometa-voice-ai' ) ) );
+        }
+
+        wp_send_json_success( array(
+            'timezone' => sanitize_text_field( $data['timezone'] ?? 'UTC' ),
+            'total'    => intval( $data['total'] ?? 0 ),
+            'days'     => is_array( $data['days'] ?? null ) ? $data['days'] : array(),
+        ) );
+    }
+
+    public function ajax_calendar_status() {
+        check_ajax_referer( 'smva_nonce', 'nonce' );
+        $this->require_admin_capability();
+
+        $creds = $this->get_api_credentials();
+        if ( empty( $creds['license_key'] ) || empty( $creds['internal_token'] ) ) {
+            wp_send_json_error( array( 'message' => __( 'Activate your license first.', 'studiometa-voice-ai' ) ) );
+        }
+
+        $response = $this->api_post_json( '/plugin/booking/calendar/status', $creds, 10 );
+        if ( is_wp_error( $response ) ) {
+            wp_send_json_error( array( 'message' => __( 'Connection error.', 'studiometa-voice-ai' ) ) );
+        }
+
+        $data = json_decode( wp_remote_retrieve_body( $response ), true );
+        if ( ! is_array( $data ) ) {
+            wp_send_json_error( array( 'message' => __( 'Could not read the calendar status.', 'studiometa-voice-ai' ) ) );
+        }
+
+        wp_send_json_success( array(
+            'connected'     => ! empty( $data['connected'] ),
+            'available'     => ! empty( $data['available'] ),
+            'needs_reauth'  => ! empty( $data['needs_reauth'] ),
+            'account_email' => sanitize_text_field( $data['account_email'] ?? '' ),
+        ) );
+    }
+
+    /**
+     * Mint the Google consent URL.
+     *
+     * The plugin never sees a client id or a secret — StudioMeta owns the OAuth
+     * app, the backend signs a short-lived state, and this handler only relays
+     * the URL for the browser to follow.
+     */
+    public function ajax_calendar_connect_url() {
+        check_ajax_referer( 'smva_nonce', 'nonce' );
+        $this->require_admin_capability();
+
+        $creds = $this->get_api_credentials();
+        if ( empty( $creds['license_key'] ) || empty( $creds['internal_token'] ) ) {
+            wp_send_json_error( array( 'message' => __( 'Activate your license first.', 'studiometa-voice-ai' ) ) );
+        }
+
+        $response = $this->api_post_json( '/plugin/booking/calendar/connect-url', $creds, 10 );
+        if ( is_wp_error( $response ) ) {
+            wp_send_json_error( array( 'message' => __( 'Connection error.', 'studiometa-voice-ai' ) ) );
+        }
+
+        $data = json_decode( wp_remote_retrieve_body( $response ), true );
+        $url  = isset( $data['url'] ) ? esc_url_raw( $data['url'] ) : '';
+
+        // Only ever send the browser to Google. A URL from anywhere else means
+        // the response was not what we think it was.
+        if ( ! $url || 0 !== strpos( $url, 'https://accounts.google.com/' ) ) {
+            wp_send_json_error( array( 'message' => $data['error'] ?? __( 'Calendar connection is not available yet.', 'studiometa-voice-ai' ) ) );
+        }
+
+        wp_send_json_success( array( 'url' => $url ) );
+    }
+
+    public function ajax_calendar_disconnect() {
+        check_ajax_referer( 'smva_nonce', 'nonce' );
+        $this->require_admin_capability();
+
+        $creds = $this->get_api_credentials();
+        if ( empty( $creds['license_key'] ) || empty( $creds['internal_token'] ) ) {
+            wp_send_json_error( array( 'message' => __( 'Activate your license first.', 'studiometa-voice-ai' ) ) );
+        }
+
+        $response = $this->api_post_json( '/plugin/booking/calendar/disconnect', $creds, 12 );
+        if ( is_wp_error( $response ) ) {
+            wp_send_json_error( array( 'message' => __( 'Connection error.', 'studiometa-voice-ai' ) ) );
+        }
+
+        $data = json_decode( wp_remote_retrieve_body( $response ), true );
+        if ( empty( $data['success'] ) ) {
+            wp_send_json_error( array( 'message' => $data['error'] ?? __( 'Could not disconnect the calendar.', 'studiometa-voice-ai' ) ) );
+        }
+
+        wp_send_json_success( array( 'disconnected' => ! empty( $data['disconnected'] ) ) );
     }
 
 
