@@ -36,6 +36,7 @@
         chatEnabled: cfg.chatEnabled !== false,
         defaultTab: cfg.defaultTab || 'voice',
         suggestedQuestions: cfg.suggestedQuestions || [],
+        workflowButtons: Array.isArray(cfg.workflowButtons) ? cfg.workflowButtons : [],
         callCooldown: parseInt(cfg.callCooldown) || 20,
         // Minutes, and 0 legitimately means "no site limit" — the admin field
         // allows it. A `|| 600` fallback here read as 600 *minutes* further
@@ -844,7 +845,7 @@
         if (!caps.voice && !caps.chat) { buildCTA(); return; }
 
         const questions = Array.isArray(CONFIG.suggestedQuestions) ? CONFIG.suggestedQuestions : [];
-        // Workflow buttons (Voice AI → Automation) were seeded on activation —
+        // Quick Action buttons (Voice AI → Automation) were seeded on activation —
         // "Book Appointment" among them — but nothing ever rendered them; this
         // is the only discoverable way a visitor starts a booking conversation
         // rather than having to think to ask for one. Same chip, same click
