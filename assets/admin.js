@@ -1153,6 +1153,20 @@ jQuery(function($) {
 }(jQuery));
 
 /* ── Voice Summary Tab ────────────────────────────────────────────────────── */
+/**
+ * A localized string, falling back to the English it was written in.
+ *
+ * The fallback is not decoration: wp_localize_script runs only when the admin
+ * script is enqueued with its data, and a stale cached admin.js paired with a
+ * newer PHP (or the reverse) leaves keys missing. An undefined label here
+ * would blank a field's name rather than show it untranslated, which is the
+ * worse of the two failures.
+ */
+function tr(key, fallback) {
+  var d = window.smvaAdmin && window.smvaAdmin.i18n;
+  return (d && d[key]) ? d[key] : fallback;
+}
+
 (function ($) {
   'use strict';
 
@@ -1547,8 +1561,8 @@ jQuery(function($) {
     var disconnectBtn = document.getElementById('smva-hubspot-disconnect');
     if (disconnectBtn) {
       disconnectBtn.addEventListener('click', function () {
-        if (!confirm('Disconnect HubSpot? Leads will no longer sync automatically.')) return;
-        disconnectBtn.textContent = 'Disconnecting...';
+        if (!confirm(tr('confirmDisconnectHubspot', 'Disconnect HubSpot? Leads will no longer sync automatically.'))) return;
+        disconnectBtn.textContent = tr('disconnecting', 'Disconnecting...');
         disconnectBtn.disabled    = true;
         fetch(smvaAdmin.ajaxUrl, {
           method: 'POST',
@@ -1560,7 +1574,7 @@ jQuery(function($) {
           if (data.success) { window.location.reload(); }
           else {
             alert('Error disconnecting. Please try again.');
-            disconnectBtn.textContent = 'Disconnect';
+            disconnectBtn.textContent = tr('disconnect', 'Disconnect');
             disconnectBtn.disabled    = false;
           }
         });
@@ -1645,8 +1659,8 @@ jQuery(function($) {
     var disconnectBtn = document.getElementById('smva-phone-disconnect');
     if (disconnectBtn) {
       disconnectBtn.addEventListener('click', function () {
-        if (!confirm('Disconnect this number? Calls to it will no longer be answered by your agent.')) return;
-        disconnectBtn.textContent = 'Disconnecting...';
+        if (!confirm(tr('confirmDisconnectPhone', 'Disconnect this number? Calls to it will no longer be answered by your agent.'))) return;
+        disconnectBtn.textContent = tr('disconnecting', 'Disconnecting...');
         disconnectBtn.disabled    = true;
         fetch(smvaAdmin.ajaxUrl, {
           method: 'POST',
@@ -1658,13 +1672,13 @@ jQuery(function($) {
           if (data.success) { window.location.reload(); }
           else {
             setMsg('err', (data.data && data.data.message) || 'Error disconnecting. Please try again.');
-            disconnectBtn.textContent = 'Disconnect';
+            disconnectBtn.textContent = tr('disconnect', 'Disconnect');
             disconnectBtn.disabled    = false;
           }
         })
         .catch(function () {
           setMsg('err', 'Network error. Please try again.');
-          disconnectBtn.textContent = 'Disconnect';
+          disconnectBtn.textContent = tr('disconnect', 'Disconnect');
           disconnectBtn.disabled    = false;
         });
       });
@@ -1756,7 +1770,7 @@ jQuery(function($) {
       if (!departments.length) {
         var empty = document.createElement('p');
         empty.className = 'smva-transfer-empty';
-        empty.textContent = 'No departments yet. Add one to let the agent transfer callers.';
+        empty.textContent = tr('noDepartments', 'No departments yet. Add one to let the agent transfer callers.');
         listEl.appendChild(empty);
         return;
       }
@@ -1768,11 +1782,11 @@ jQuery(function($) {
         var head = document.createElement('div');
         head.className = 'smva-transfer-row-head';
         var title = document.createElement('strong');
-        title.textContent = dept.name || 'New department';
+        title.textContent = dept.name || tr('newDepartment', 'New department');
         var remove = document.createElement('button');
         remove.type = 'button';
         remove.className = 'smva-btn smva-btn-ghost smva-btn-sm';
-        remove.textContent = 'Remove';
+        remove.textContent = tr('remove', 'Remove');
         remove.addEventListener('click', function () { departments.splice(i, 1); render(); });
         head.appendChild(title);
         head.appendChild(remove);
@@ -1780,16 +1794,16 @@ jQuery(function($) {
 
         var grid = document.createElement('div');
         grid.className = 'smva-transfer-grid';
-        var nameIn = field(grid, 'smva-transfer-name', 'Department', 'Sales', dept.name);
-        var numIn  = field(grid, 'smva-transfer-number', 'Phone number', '+15551234567', dept.number);
+        var nameIn = field(grid, 'smva-transfer-name', tr('department', 'Department'), tr('departmentPh', 'Sales'), dept.name);
+        var numIn  = field(grid, 'smva-transfer-number', tr('phoneNumber', 'Phone number'), '+15551234567', dept.number);
         row.appendChild(grid);
 
-        var descIn = field(row, 'smva-transfer-desc', 'When to transfer here',
-          'pricing, quotes, new orders', dept.description);
-        var hoursIn = field(row, 'smva-transfer-hours', 'Hours (optional)',
-          'Mon-Fri 9-5', dept.hours);
+        var descIn = field(row, 'smva-transfer-desc', tr('whenToTransfer', 'When to transfer here'),
+          tr('whenToTransferPh', 'pricing, quotes, new orders'), dept.description);
+        var hoursIn = field(row, 'smva-transfer-hours', tr('hoursOptional', 'Hours (optional)'),
+          tr('hoursOptionalPh', 'Mon-Fri 9-5'), dept.hours);
 
-        nameIn.addEventListener('input',  function () { dept.name = this.value; title.textContent = this.value || 'New department'; });
+        nameIn.addEventListener('input',  function () { dept.name = this.value; title.textContent = this.value || tr('newDepartment', 'New department'); });
         numIn.addEventListener('input',   function () { dept.number = this.value; });
         descIn.addEventListener('input',  function () { dept.description = this.value; });
         hoursIn.addEventListener('input', function () { dept.hours = this.value; });
@@ -2032,7 +2046,7 @@ jQuery(function($) {
 
     saveBtn.addEventListener('click', function () {
       saveBtn.disabled = true;
-      setMsg(true, 'Saving…');
+      setMsg(true, tr('savingEllipsis', 'Saving…'));
       post('smva_info_docs_save', {
         info_documents: JSON.stringify(docs),
         caller_memory_enabled: memoryEl.checked ? '1' : '0',
@@ -2065,6 +2079,70 @@ jQuery(function($) {
     render();
   })();
 
+
+  /* ── Feedback ────────────────────────────────────────────────────────────
+     Deliberately does NOT clear the textarea on failure: the owner has just
+     typed the only description of a bug that exists, and losing it to a
+     network blip would mean losing the report as well. It clears on success
+     only, which is also the only case where the text is safely elsewhere. */
+  (function () {
+    var sendBtn = document.getElementById('smva-fb-send');
+    if (!sendBtn) return;
+
+    var msgEl   = document.getElementById('smva-fb-msg');
+    var label   = sendBtn.querySelector('.smva-fb-label');
+    var spinner = sendBtn.querySelector('.smva-fb-spinner');
+    var diagBox = document.getElementById('smva-fb-diag');
+    var diagList = document.getElementById('smva-fb-diag-list');
+
+    function say(ok, text) {
+      msgEl.className = 'smva-int-msg' + (text ? (ok ? ' ok' : ' err') : '');
+      msgEl.textContent = text || '';
+    }
+
+    // Unticking hides the list rather than leaving a promise on screen about
+    // data that is no longer going anywhere.
+    if (diagBox && diagList) {
+      diagBox.addEventListener('change', function () {
+        diagList.classList.toggle('smva-hidden', !diagBox.checked);
+      });
+    }
+
+    sendBtn.addEventListener('click', function () {
+      var message = (document.getElementById('smva-fb-message').value || '').trim();
+      if (message.length < 10) {
+        say(false, tr('feedbackTooShort', 'Please describe it in a little more detail.'));
+        return;
+      }
+
+      sendBtn.disabled = true;
+      label.classList.add('smva-hidden');
+      spinner.classList.remove('smva-hidden');
+      say(true, '');
+
+      jQuery.post(window.smvaAdmin.ajaxUrl, {
+        action: 'smva_send_feedback',
+        nonce: window.smvaAdmin.nonce,
+        type: document.getElementById('smva-fb-type').value,
+        message: message,
+        reply_to: document.getElementById('smva-fb-email').value,
+        include_diagnostics: (diagBox && diagBox.checked) ? '1' : ''
+      }).done(function (res) {
+        if (res && res.success) {
+          document.getElementById('smva-fb-message').value = '';
+          say(true, (res.data && res.data.message) || tr('feedbackSent', 'Thank you — your message is on its way.'));
+        } else {
+          say(false, (res && res.data && res.data.message) || tr('couldNotSend', 'Could not send your message.'));
+        }
+      }).fail(function () {
+        say(false, tr('networkErrorRetry', 'Network error. Please try again.'));
+      }).always(function () {
+        sendBtn.disabled = false;
+        label.classList.remove('smva-hidden');
+        spinner.classList.add('smva-hidden');
+      });
+    });
+  })();
 
   // ── Appointments ──────────────────────────────────────────────────────────
   // Working hours are validated and stored on the backend — the availability
@@ -2165,20 +2243,22 @@ jQuery(function($) {
       if (!input || !hint || !labelEl) return;
 
       if (type === 'in_person') {
-        labelEl.textContent = 'Address';
-        input.placeholder   = 'e.g. 12 High Street, Toronto';
-        hint.textContent    = 'Required. This is what the agent tells the visitor and what goes on the calendar event.';
+        labelEl.textContent = tr('apptAddress', 'Address');
+        input.placeholder   = tr('apptAddressPh', 'e.g. 12 High Street, Toronto');
+        hint.textContent    = tr('apptAddressHint', 'Required. This is what the agent tells the visitor and what goes on the calendar event.');
       } else if (type === 'video') {
-        labelEl.textContent = 'Fallback joining link';
-        input.placeholder   = 'e.g. https://zoom.us/j/your-room';
-        hint.textContent    = 'Optional. With a calendar connected below, a Google Meet link is created per appointment and used instead of this.';
+        labelEl.textContent = tr('apptJoinLink', 'Fallback joining link');
+        input.placeholder   = tr('apptJoinLinkPh', 'e.g. https://zoom.us/j/your-room');
+        hint.textContent    = tr('apptJoinLinkHint', 'Optional. With a calendar connected below, a Google Meet link is created per appointment and used instead of this.');
       } else {
-        labelEl.textContent = 'Location';
-        input.placeholder   = 'Not needed for phone appointments';
-        hint.textContent    = 'Nothing to fill in — the business calls the visitor on the number they leave.';
+        labelEl.textContent = tr('apptLocation', 'Location');
+        input.placeholder   = tr('apptLocationPh', 'Not needed for phone appointments');
+        hint.textContent    = tr('apptLocationHint', 'Nothing to fill in — the business calls the visitor on the number they leave.');
       }
       if (type !== 'in_person') clearLocationError();
     }
+
+    // Defined once at file level (see tr() near the top of this file).
 
     function clearLocationError() {
       var input = document.getElementById('smva-appt-location');
@@ -2254,7 +2334,7 @@ jQuery(function($) {
           var hint  = document.getElementById('smva-appt-location-hint');
           if (input) { input.classList.add('smva-field-invalid'); input.focus(); }
           if (hint) hint.classList.add('smva-field-warn');
-          setMsg(msg, false, 'Add the address visitors should come to, or change the meeting type.');
+          setMsg(msg, false, tr('apptAddressRequired', 'Add the address visitors should come to, or change the meeting type.'));
           return;
         }
 
@@ -2271,17 +2351,17 @@ jQuery(function($) {
           saveLabel.classList.remove('smva-hidden');
           saveSpin.classList.add('smva-hidden');
           if (res.success) {
-            setMsg(msg, true, 'Saved.');
+            setMsg(msg, true, tr('saved', 'Saved.'));
             refreshPreview();
           } else {
             var detail = res.data && res.data.details ? ' (' + res.data.details + ')' : '';
-            setMsg(msg, false, ((res.data && res.data.message) || 'Could not save.') + detail);
+            setMsg(msg, false, ((res.data && res.data.message) || tr('couldNotSave', 'Could not save.')) + detail);
           }
         }).catch(function () {
           saveBtn.disabled = false;
           saveLabel.classList.remove('smva-hidden');
           saveSpin.classList.add('smva-hidden');
-          setMsg(msg, false, 'Network error. Please try again.');
+          setMsg(msg, false, tr('networkErrorRetry', 'Network error. Please try again.'));
         });
       });
     }
@@ -2335,17 +2415,28 @@ jQuery(function($) {
       }).join('');
     }
 
-    function refreshPreview() {
+    /**
+     * @param {boolean} live  true only when the owner pressed Refresh, which
+     *   is what makes the backend re-ask Google instead of serving its cache.
+     *   Every other caller here is an incidental redraw (page load, save,
+     *   calendar connect) and has no reason to spend a Google round trip.
+     */
+    function refreshPreview(live) {
       var el = document.getElementById('smva-appt-preview');
       if (el) el.innerHTML = '<div class="smva-appt-preview-empty">Loading...</div>';
-      post('smva_booking_slots', { booking_config: JSON.stringify(readConfigFromUI()) }).then(function (res) {
+      var args = { booking_config: JSON.stringify(readConfigFromUI()) };
+      if (live === true) args.refresh = '1';
+      post('smva_booking_slots', args).then(function (res) {
         if (res.success) renderPreview(res.data);
         else if (el) el.innerHTML = '<div class="smva-appt-preview-empty">Could not load availability.</div>';
       });
     }
 
     var refreshBtn = document.getElementById('smva-appt-refresh');
-    if (refreshBtn) refreshBtn.addEventListener('click', refreshPreview);
+    // Not `addEventListener('click', refreshPreview)`: that hands the click
+    // event itself in as the first argument, which is truthy, so every
+    // incidental redraw would look like a deliberate Refresh.
+    if (refreshBtn) refreshBtn.addEventListener('click', function () { refreshPreview(true); });
 
     // ── Google Calendar connection ──────────────────────────────────────────
     var gcalSub    = document.getElementById('smva-gcal-sub');
@@ -2376,7 +2467,7 @@ jQuery(function($) {
         gcalBadge.className   = 'smva-int-badge-connected';
         gcalBadge.textContent = '✓ Connected';
         gcalBadge.classList.remove('smva-hidden');
-        gcalSub.textContent = d.account_email || 'Connected';
+        gcalSub.textContent = d.account_email || tr('connected', 'Connected');
         gcalHint.textContent = 'New appointments are added to this calendar, and busy times are kept off the availability shown to visitors.';
       } else {
         gcalBadge.classList.add('smva-hidden');
@@ -2412,12 +2503,12 @@ jQuery(function($) {
 
     if (gcalDisc) {
       gcalDisc.addEventListener('click', function () {
-        if (!confirm('Disconnect Google Calendar? Booking will keep working from your working hours alone.')) return;
+        if (!confirm(tr('confirmDisconnectGcal', 'Disconnect Google Calendar? Booking will keep working from your working hours alone.'))) return;
         gcalDisc.disabled = true;
-        gcalDisc.textContent = 'Disconnecting...';
+        gcalDisc.textContent = tr('disconnecting', 'Disconnecting...');
         post('smva_calendar_disconnect').then(function (res) {
           gcalDisc.disabled = false;
-          gcalDisc.textContent = 'Disconnect';
+          gcalDisc.textContent = tr('disconnect', 'Disconnect');
           if (res.success) { loadCalendarStatus(); refreshPreview(); }
           else setMsg(gcalMsg, false, (res.data && res.data.message) || 'Could not disconnect.');
         });

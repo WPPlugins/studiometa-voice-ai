@@ -382,6 +382,7 @@ class SMVA_Plugin {
         add_action( 'wp_ajax_smva_info_docs_get',           array( $this, 'ajax_info_docs_get' ) );
         add_action( 'wp_ajax_smva_info_docs_save',          array( $this, 'ajax_info_docs_save' ) );
         add_action( 'wp_ajax_smva_booking_slots',           array( $this, 'ajax_booking_slots' ) );
+        add_action( 'wp_ajax_smva_send_feedback',          array( $this, 'ajax_send_feedback' ) );
         add_action( 'wp_ajax_smva_calendar_status',         array( $this, 'ajax_calendar_status' ) );
         add_action( 'wp_ajax_smva_calendar_connect_url',    array( $this, 'ajax_calendar_connect_url' ) );
         add_action( 'wp_ajax_smva_calendar_disconnect',     array( $this, 'ajax_calendar_disconnect' ) );
@@ -943,6 +944,54 @@ class SMVA_Plugin {
                 'timezoneLabel'            => __( 'Timezone: %s', 'studiometa-voice-ai' ),
                 /* translators: %d: number of days */
                 'showingLastDays'          => __( 'Showing last %d days by default', 'studiometa-voice-ai' ),
+
+                // Appointments -> the Address field, which means a different
+                // thing per meeting type and is relabelled by admin.js as the
+                // owner switches. PHP renders the resting label; every other
+                // state comes from here, so without these the field would drop
+                // back to English the moment it was touched.
+                'apptAddress'              => __( 'Address', 'studiometa-voice-ai' ),
+                'apptAddressPh'            => __( 'e.g. 12 High Street, Toronto', 'studiometa-voice-ai' ),
+                'apptAddressHint'          => __( 'Required. This is what the agent tells the visitor and what goes on the calendar event.', 'studiometa-voice-ai' ),
+                'apptJoinLink'             => __( 'Fallback joining link', 'studiometa-voice-ai' ),
+                'apptJoinLinkPh'           => __( 'e.g. https://zoom.us/j/your-room', 'studiometa-voice-ai' ),
+                'apptJoinLinkHint'         => __( 'Optional. With a calendar connected below, a Google Meet link is created per appointment and used instead of this.', 'studiometa-voice-ai' ),
+                'apptLocation'             => __( 'Location', 'studiometa-voice-ai' ),
+                'apptLocationPh'           => __( 'Not needed for phone appointments', 'studiometa-voice-ai' ),
+                'apptLocationHint'         => __( 'Nothing to fill in — the business calls the visitor on the number they leave.', 'studiometa-voice-ai' ),
+                'apptAddressRequired'      => __( 'Add the address visitors should come to, or change the meeting type.', 'studiometa-voice-ai' ),
+                'saved'                    => __( 'Saved.', 'studiometa-voice-ai' ),
+                'couldNotSave'             => __( 'Could not save.', 'studiometa-voice-ai' ),
+                'networkErrorRetry'        => __( 'Network error. Please try again.', 'studiometa-voice-ai' ),
+                'saveWorkingHours'         => __( 'Save Working Hours', 'studiometa-voice-ai' ),
+
+                // Integrations -> the parts of the tab JavaScript builds: the
+                // transfer-department editor, the confirm dialogs, and the
+                // labels swapped in while a request is in flight.
+                'connected'                => __( 'Connected', 'studiometa-voice-ai' ),
+                'connect'                  => __( 'Connect', 'studiometa-voice-ai' ),
+                'disconnect'               => __( 'Disconnect', 'studiometa-voice-ai' ),
+                'disconnecting'            => __( 'Disconnecting...', 'studiometa-voice-ai' ),
+                'verifying'                => __( 'Verifying...', 'studiometa-voice-ai' ),
+                'confirmDisconnectHubspot' => __( 'Disconnect HubSpot? Leads will no longer sync automatically.', 'studiometa-voice-ai' ),
+                'confirmDisconnectPhone'   => __( 'Disconnect this number? Calls to it will no longer be answered by your agent.', 'studiometa-voice-ai' ),
+                'confirmDisconnectGcal'    => __( 'Disconnect Google Calendar? Booking will keep working from your working hours alone.', 'studiometa-voice-ai' ),
+                'noDepartments'            => __( 'No departments yet. Add one to let the agent transfer callers.', 'studiometa-voice-ai' ),
+                'newDepartment'            => __( 'New department', 'studiometa-voice-ai' ),
+                'remove'                   => __( 'Remove', 'studiometa-voice-ai' ),
+                'department'               => __( 'Department', 'studiometa-voice-ai' ),
+                'departmentPh'             => __( 'Sales', 'studiometa-voice-ai' ),
+                'phoneNumber'              => __( 'Phone number', 'studiometa-voice-ai' ),
+                'whenToTransfer'           => __( 'When to transfer here', 'studiometa-voice-ai' ),
+                'whenToTransferPh'         => __( 'pricing, quotes, new orders', 'studiometa-voice-ai' ),
+                'hoursOptional'            => __( 'Hours (optional)', 'studiometa-voice-ai' ),
+                'hoursOptionalPh'          => __( 'Mon-Fri 9-5', 'studiometa-voice-ai' ),
+                'savingEllipsis'           => __( 'Saving…', 'studiometa-voice-ai' ),
+
+                // Feedback card (Health tab).
+                'feedbackTooShort'         => __( 'Please describe it in a little more detail.', 'studiometa-voice-ai' ),
+                'feedbackSent'             => __( 'Thank you — your message is on its way.', 'studiometa-voice-ai' ),
+                'couldNotSend'             => __( 'Could not send your message.', 'studiometa-voice-ai' ),
             ),
         ) );
     }
@@ -1008,6 +1057,9 @@ class SMVA_Plugin {
 
         wp_localize_script( 'smva-widget', 'smvaConfig', array(
             'pluginVersion'     => SMVA_VERSION,
+            // Absolute, because widget.js writes its own @font-face and runs on
+            // pages whose base URL has nothing to do with this directory.
+            'assetsUrl'         => SMVA_URL . 'assets/',
             'internalToken'     => $token,
             'licenseKey'        => get_option( 'smva_license_key', '' ),
             'wsUrl'             => SMVA_WS_URL,
@@ -2326,6 +2378,63 @@ class SMVA_Plugin {
         ) );
     }
 
+    /**
+     * Send the owner's feedback to the backend, which mails it on.
+     *
+     * The diagnostics are assembled HERE rather than taken from the browser:
+     * the card shows the owner the exact values it will attach, and a client
+     * that could choose them itself would make that display a promise the
+     * plugin does not keep. The checkbox decides whether they are sent at all,
+     * and nothing else about this payload is caller-controlled except the
+     * message and the reply address.
+     */
+    public function ajax_send_feedback() {
+        check_ajax_referer( 'smva_nonce', 'nonce' );
+        $this->require_admin_capability();
+
+        $creds = $this->get_api_credentials();
+        if ( empty( $creds['license_key'] ) || empty( $creds['internal_token'] ) ) {
+            wp_send_json_error( array( 'message' => __( 'Activate your license first.', 'studiometa-voice-ai' ) ) );
+        }
+
+        $message = isset( $_POST['message'] ) ? sanitize_textarea_field( wp_unslash( $_POST['message'] ) ) : '';
+        if ( mb_strlen( trim( $message ) ) < 10 ) {
+            wp_send_json_error( array( 'message' => __( 'Please describe it in a little more detail.', 'studiometa-voice-ai' ) ) );
+        }
+
+        $type  = isset( $_POST['type'] ) ? sanitize_key( wp_unslash( $_POST['type'] ) ) : 'question';
+        $email = isset( $_POST['reply_to'] ) ? sanitize_email( wp_unslash( $_POST['reply_to'] ) ) : '';
+
+        $payload = array_merge( $creds, array(
+            'type'     => $type,
+            'message'  => $message,
+            'reply_to' => is_email( $email ) ? $email : '',
+        ) );
+
+        if ( ! empty( $_POST['include_diagnostics'] ) ) {
+            $payload['diagnostics'] = array(
+                'plugin_version' => SMVA_VERSION,
+                'wp_version'     => get_bloginfo( 'version' ),
+                'php_version'    => PHP_VERSION,
+                'site_url'       => get_site_url(),
+                'locale'         => get_locale(),
+                'plan'           => get_option( 'smva_plan', '' ),
+            );
+        }
+
+        $response = $this->api_post_json( '/plugin/feedback', $payload, 15 );
+        if ( is_wp_error( $response ) ) {
+            wp_send_json_error( array( 'message' => __( 'Connection error.', 'studiometa-voice-ai' ) ) );
+        }
+
+        $data = json_decode( wp_remote_retrieve_body( $response ), true );
+        if ( wp_remote_retrieve_response_code( $response ) !== 200 ) {
+            wp_send_json_error( array( 'message' => $data['error'] ?? __( 'Could not send your message.', 'studiometa-voice-ai' ) ) );
+        }
+
+        wp_send_json_success( array( 'message' => __( 'Thank you — your message is on its way.', 'studiometa-voice-ai' ) ) );
+    }
+
     public function ajax_booking_slots() {
         check_ajax_referer( 'smva_nonce', 'nonce' );
         $this->require_admin_capability();
@@ -2336,6 +2445,14 @@ class SMVA_Plugin {
         }
 
         $payload = array_merge( $creds, array( 'days' => 7 ) );
+
+        // Only an explicit press of Refresh bypasses the backend's busy-time
+        // cache. Without this the button could return a 90-second-old answer,
+        // which reads as "the plugin ignores my calendar" to an owner who has
+        // just blocked out an afternoon and pressed it to check.
+        if ( ! empty( $_POST['refresh'] ) ) {
+            $payload['refresh'] = true;
+        }
 
         // An unsaved config previews the effect of an edit before committing it.
         if ( ! empty( $_POST['booking_config'] ) ) {
