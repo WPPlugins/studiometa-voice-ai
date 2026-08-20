@@ -1,43 +1,59 @@
 === StudioMeta Voice AI ===
 Contributors: studiometa, stdmeta
 Donate link: https://studiometa.io/
-Tags: chatbot, live chat, voice assistant, ai chatbot, chat widget
+Tags: ai voice agent, ai chatbot, voice assistant, appointment booking, live chat
 Requires at least: 6.0
 Tested up to: 7.0
-Stable tag: 1.7.8
+Stable tag: 1.7.9
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-AI voice & chat widget for your site. Free trial included: 30 voice minutes + 100 chat messages, no credit card required.
+AI voice & chat receptionist for WordPress. Answers calls and chat 24/7, books real appointments, and reads your own site content.
 
 == Description ==
 
-**StudioMeta Voice AI** adds a natural, conversational voice and chat assistant to your WordPress site. Visitors can have a real spoken conversation with an AI agent trained on your content, or chat by typing — all from a small floating widget.
+**StudioMeta Voice AI** turns your WordPress site into a 24/7 AI receptionist — a real-time AI voice agent and AI chat widget that answers visitors by voice or text, books real appointments on your calendar, and only hands off to a human when it should.
 
-The assistant understands context, answers in multiple languages, and can be customized to match your brand.
+Unlike a scripted chatbot, StudioMeta reads your own site content, docs and pages to build its knowledge base automatically — so it answers from what you've actually published, not a canned script.
 
 **Every install includes a free trial — no signup, no credit card required.** Click "Start Free Trial" in the admin panel to activate 30 voice minutes and 100 chat messages before deciding on a paid plan.
 
-= Why StudioMeta Voice AI? =
+= Why an AI voice agent, not just another chat widget? =
 
-* **Real voice, not just text** — most WordPress chatbot plugins only type back; your visitors can actually talk to this one and hear a spoken reply
+* **Answers by real-time voice, not just text** — most WordPress chatbot plugins only type back; your visitors can actually talk to this one, like a phone call, right in the browser
+* **Books real appointments** — checks your working hours and books open calendar slots on the spot, no calendar tool or webhook required
+* **Trained on your own content** — point it at your site, docs or PDFs and it builds a knowledge base in one click
 * **No API key to manage** — the AI runs on our hosted infrastructure, so there's nothing to sign up for or configure outside this plugin
 * **No coding required** — install, click Start Free Trial, and the widget is live
 * **Try before you buy** — 30 voice minutes and 100 chat messages, no credit card
 
 = Key features =
 
-* **Voice conversations** — visitors talk to your AI agent, the agent talks back (real-time, streaming)
-* **Text chat** — classic chat widget for visitors who prefer typing
-* **Multi-language** — English, Persian (فارسی), Arabic, French, Spanish, and more
+* **AI voice agent** — visitors talk to your AI agent, the agent talks back (real-time, streaming) — like a phone call to your front desk
+* **AI live chat** — the same agent in a classic chat widget, for visitors who prefer typing
+* **Appointment booking** — checks your working hours and books real calendar slots during the conversation
+* **Google Calendar sync** — connect in one click, no API key; busy times stay off what visitors are offered
+* **Multi-language** — English, Persian (فارسی), Arabic, French, Spanish, and more, auto-detected per visitor
 * **Knowledge base import** — auto-crawl your site to train the agent on your content
-* **Customizable widget** — color, position (bottom-left/right), style (FAB or pill)
+* **Customizable widget** — color, position (bottom-left/right), style (FAB or pill), six ready themes
 * **Suggested questions** — chips that prompt visitors with common questions
 * **Agent customization** — name, voice, response style, system prompt, timezone
-* **Custom tools** — connect your agent to external APIs via webhooks (n8n, Make, Zapier)
+* **CRM integration** — every call and chat logs automatically as a contact with notes
+* **Custom tools & automation** — connect your agent to external APIs via webhooks (n8n, Make, Zapier)
 * **Usage dashboard** — see voice minutes used, sessions, and remaining quota
 * **Smart fallback** — when one quota is exhausted, the other stays available
+
+= Built for =
+
+* Healthcare & dental clinics — books appointments, screens intake questions
+* Real estate agencies — qualifies leads, schedules showings
+* Law firms — takes after-hours intake through the site
+* Restaurants — handles reservations and hours questions
+* Automotive shops — books service slots, answers inventory questions
+* Salons & spas — fills last-minute cancellations
+* Ecommerce stores — answers order and shipping questions
+* Any small business that doesn't want to miss another website inquiry
 
 = How the trial works =
 
@@ -253,6 +269,9 @@ The full source code of this plugin, including the unminified version of widget.
 https://github.com/Pejvak2001/studiometa-voice-ai
 
 == Changelog ==
+
+= 1.7.9 =
+* Housekeeping: rewrote the plugin description and tags for better discoverability in WordPress.org search
 
 = 1.7.8 =
 * New: **Send Feedback** — a form at the bottom of Voice AI → Health for reporting a problem or suggesting something. Technical details (plugin, WordPress and PHP versions, site address, language, plan) are listed with their actual values before you send, and can be left out with one tick. No customer data, conversations or recordings are ever included.
