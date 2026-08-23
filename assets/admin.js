@@ -511,21 +511,9 @@ jQuery(function($) {
         .always(function() { $btn.prop('disabled', false).text(smvaAdmin.i18n.saveWidgetSettings); setTimeout(function() { $msg.text(''); }, 3000); });
     });
 
-    // Crawl Site
-    $('#smva-crawl-btn').on('click', function() {
-        var $btn = $(this);
-        var $msg = $('#smva-agent-msg');
-        var siteUrl = $('#smva-crawl-url').val().trim() || (window.smvaAdmin && window.smvaAdmin.siteUrl) || window.location.origin;
-        if (!confirm('Import KB from:\n' + siteUrl)) return;
-        $btn.prop('disabled', true).text('🔄 Crawling...');
-        showLoading('Crawling website pages, this may take up to 60 seconds...');
-        $.post(window.smvaAdmin.ajaxUrl, {action:'smva_crawl_site', nonce:window.smvaAdmin.nonce, site_url_b64:btoa(unescape(encodeURIComponent(siteUrl)))})
-        .done(function(res) {
-            if (res.success && res.data.knowledge_base) { $('[name=knowledge_base]').val(res.data.knowledge_base); $msg.text('Imported from ' + (res.data.pages_crawled||'?') + ' pages!').css('color', '#059669'); }
-            else $msg.text('Error: ' + (res.data && res.data.message ? res.data.message : 'Failed')).css('color', '#dc2626');
-        }).fail(function() { hideLoading(); $msg.text(smvaAdmin.i18n.connectionError).css('color', '#dc2626'); })
-        .always(function() { hideLoading(); $btn.prop('disabled', false).text('🌐 Import KB from Website'); setTimeout(function() { $msg.text('').css('color', ''); }, 6000); });
-    });
+    // (the old "Crawl automatically, no page picking" button was removed —
+    // "Select Pages to Train From" below now covers both cases: it asks for
+    // a URL, then always lets you pick which of its pages to use.)
 
     // Save Lead Notification Settings (Leads tab)
     $('#smva-leads-settings-form').on('submit', function(e) {
@@ -543,102 +531,9 @@ jQuery(function($) {
         .always(function() { $btn.prop('disabled', false).text(smvaAdmin.i18n.saveNotificationSettings); setTimeout(function() { $msg.text(''); }, 3000); });
     });
 
-    // ── KB page picker ─────────────────────────────────────────────────────
-    // Builds the knowledge base from content read straight out of WordPress,
-    // so the admin can exclude things like news posts that the crawler would
-    // otherwise sweep up.
-
-    function smvaUpdatePagesCount() {
-        var n = $('#smva-pages-list input[type=checkbox]:checked').length;
-        $('#smva-pages-count').text(n + ' selected');
-        $('#smva-pages-apply').prop('disabled', n === 0)
-            .text(n ? 'Build Knowledge Base (' + n + ')' : 'Build Knowledge Base');
-    }
-
-    function smvaRenderPagesList(groups) {
-        var html = '';
-        (groups || []).forEach(function(group) {
-            // Pages are evergreen business content, so default them on. Posts
-            // and custom types stay off until the admin opts in.
-            var onByDefault = group.type === 'page';
-            html += '<div style="margin-bottom:14px">';
-            html += '<label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#0f172a;text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px;cursor:pointer">';
-            html += '<input type="checkbox" class="smva-pages-group" data-group="' + group.type + '"' + (onByDefault ? ' checked' : '') + ' style="width:15px;height:15px;cursor:pointer"> ';
-            html += '<span>' + $('<div>').text(group.label).html() + ' (' + group.items.length + ')</span></label>';
-            html += '<div style="display:flex;flex-direction:column;gap:5px;padding-left:8px">';
-            group.items.forEach(function(item) {
-                html += '<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#374151;cursor:pointer;padding:6px 9px;background:#fff;border:1px solid #e2e8f0;border-radius:7px">';
-                html += '<input type="checkbox" class="smva-page-item" data-group="' + group.type + '" value="' + parseInt(item.id, 10) + '"' + (onByDefault ? ' checked' : '') + ' style="width:15px;height:15px;cursor:pointer;flex:none"> ';
-                html += '<span style="flex:1">' + $('<div>').text(item.title).html() + '</span>';
-                html += '<span style="font-size:11px;color:#9ca3af;flex:none">' + $('<div>').text(item.date || '').html() + '</span></label>';
-            });
-            html += '</div></div>';
-        });
-        $('#smva-pages-list').html(html || '<p style="font-size:13px;color:#9ca3af;margin:0">No published content found.</p>');
-        smvaUpdatePagesCount();
-    }
-
-    $('#smva-select-pages-btn').on('click', function() {
-        $('#smva-pages-error').hide();
-        $('#smva-pages-list').empty();
-        $('#smva-pages-loading').show();
-        $('#smva-pages-count').text('');
-        $('#smva-pages-modal').css('display', 'flex');
-
-        $.post(ajaxUrl, {action: 'smva_list_content', nonce: nonce})
-        .done(function(res) {
-            if (res.success && res.data) smvaRenderPagesList(res.data.groups);
-            else $('#smva-pages-error').text(res.data && res.data.message ? res.data.message : 'Could not load your content.').show();
-        })
-        .fail(function() { $('#smva-pages-error').text(smvaAdmin.i18n.connectionError).show(); })
-        .always(function() { $('#smva-pages-loading').hide(); });
-    });
-
-    // Group checkbox toggles every item beneath it.
-    $(document).on('change', '.smva-pages-group', function() {
-        var g = $(this).data('group');
-        $('#smva-pages-list .smva-page-item[data-group="' + g + '"]').prop('checked', $(this).prop('checked'));
-        smvaUpdatePagesCount();
-    });
-
-    // Keep each group checkbox in sync when items are toggled individually.
-    $(document).on('change', '.smva-page-item', function() {
-        var g = $(this).data('group');
-        var $items = $('#smva-pages-list .smva-page-item[data-group="' + g + '"]');
-        $('#smva-pages-list .smva-pages-group[data-group="' + g + '"]')
-            .prop('checked', $items.length === $items.filter(':checked').length);
-        smvaUpdatePagesCount();
-    });
-
-    $('#smva-pages-cancel').on('click', function() { $('#smva-pages-modal').hide(); });
-    $('#smva-pages-modal').on('click', function(e) {
-        if ($(e.target).is('#smva-pages-modal')) $(this).hide();
-    });
-
-    $('#smva-pages-apply').on('click', function() {
-        var ids = $('#smva-pages-list input.smva-page-item:checked').map(function() {
-            return parseInt($(this).val(), 10);
-        }).get();
-        if (!ids.length) return;
-
-        var $btn = $(this).prop('disabled', true).text('Building...');
-        var $msg = $('#smva-agent-msg');
-        showLoading('Reading selected pages and building the knowledge base...');
-
-        $.post(ajaxUrl, {action: 'smva_build_kb_from_pages', nonce: nonce, post_ids: JSON.stringify(ids)})
-        .done(function(res) {
-            if (res.success && res.data.knowledge_base) {
-                $('[name=knowledge_base]').val(res.data.knowledge_base);
-                $('#smva-pages-modal').hide();
-                $msg.text('Built from ' + (res.data.pages_used || ids.length) + ' pages!').css('color', '#059669');
-                setTimeout(function() { $msg.text('').css('color', ''); }, 6000);
-            } else {
-                $('#smva-pages-error').text(res.data && res.data.message ? res.data.message : 'Failed to build knowledge base.').show();
-            }
-        })
-        .fail(function() { $('#smva-pages-error').text(smvaAdmin.i18n.connectionError).show(); })
-        .always(function() { hideLoading(); $btn.prop('disabled', false); smvaUpdatePagesCount(); });
-    });
+    // (the standalone KB page picker that used to live here was removed —
+    // the Train My Agent wizard's own URL+picker step is now the one place
+    // to import from a URL and pick specific pages.)
 
     // Optimize
     $('#smva-optimize-btn').on('click', function() {
@@ -664,17 +559,160 @@ jQuery(function($) {
     var trainResult = {};
 
     function smvaShowTrainStep(step) {
-        $('#smva-train-step1, #smva-train-step2, #smva-train-step3').hide();
+        $('#smva-train-step0, #smva-train-step1, #smva-train-step2, #smva-train-step3').hide();
         $('#smva-train-step' + step).show();
     }
 
+    function smvaTrainUpdatePagesCount() {
+        var n = $('#smva-train-pages-list input[type=checkbox]:checked').length;
+        $('#smva-train-pages-count').text(n + ' selected');
+        $('#smva-train-pages-continue').prop('disabled', n === 0)
+            .html((n ? '🚀 Train from Selected Pages (' + n + ')' : '🚀 Train from Selected Pages'));
+    }
+
+    var smvaTrainDiscoveredUrls = [];
+
+    // Individual blog posts, the blog index, and category/tag archives all
+    // change constantly and rarely make good evergreen training content —
+    // default those off so the admin has to opt in rather than opt out.
+    // `type` comes from which WP sitemap (post-sitemap, page-sitemap, ...)
+    // the URL was found in; the path check is a fallback for when no
+    // sitemap was available (that path always tags items 'page').
+    function smvaTrainIsOffByDefault(item) {
+        if (item.type === 'post' || item.type === 'category' || item.type === 'post_tag') return true;
+        var t = (item.title || '').replace(/^\/+/, '');
+        return t === 'blog' || /^blog\//.test(t) || /^category\//.test(t);
+    }
+
+    function smvaTrainRenderPagesList(items) {
+        var html = '';
+        (items || []).forEach(function(item, i) {
+            var onByDefault = !smvaTrainIsOffByDefault(item);
+            html += '<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#374151;cursor:pointer;padding:6px 9px;background:#fff;border:1px solid #e2e8f0;border-radius:7px;margin-bottom:5px">';
+            html += '<input type="checkbox" class="smva-train-page-item" value="' + i + '"' + (onByDefault ? ' checked' : '') + ' style="width:15px;height:15px;cursor:pointer;flex:none"> ';
+            html += '<span style="flex:1;word-break:break-all">' + $('<div>').text(item.title).html() + '</span></label>';
+        });
+        $('#smva-train-pages-list').html(html || '<p style="font-size:13px;color:#9ca3af;margin:0">No pages found.</p>');
+        smvaTrainUpdatePagesCount();
+    }
+
+    $(document).on('change', '.smva-train-page-item', smvaTrainUpdatePagesCount);
+
     $('#smva-auto-train-open').on('click', function() {
         trainResult = {};
-        smvaShowTrainStep(1);
+        smvaShowTrainStep(0);
         $('#smva-train-modal').css('display', 'flex');
+        $('#smva-train-pages-error').hide();
+        $('#smva-train-pages-list').empty();
+        $('#smva-train-pages-count').text('');
+        smvaTrainDiscoveredUrls = [];
+        $('#smva-train-pages-continue').prop('disabled', true);
     });
 
-    $('#smva-train-cancel1, #smva-train-cancel3').on('click', function() {
+    $('#smva-train-find-pages-btn').on('click', function() {
+        var url = $('#smva-train-pages-url').val().trim();
+        if (!url) { $('#smva-train-pages-error').text('Enter a website URL first.').show(); return; }
+
+        var $btn = $(this).prop('disabled', true).text('Finding...');
+        $('#smva-train-pages-error').hide();
+        $('#smva-train-pages-list').empty();
+        $('#smva-train-pages-loading').show();
+        $('#smva-train-pages-count').text('');
+
+        $.post(window.smvaAdmin.ajaxUrl, {action: 'smva_discover_urls', nonce: window.smvaAdmin.nonce, site_url_b64: btoa(unescape(encodeURIComponent(url)))})
+        .done(function(res) {
+            if (res.success && res.data && res.data.items) {
+                smvaTrainDiscoveredUrls = res.data.items;
+                smvaTrainRenderPagesList(smvaTrainDiscoveredUrls);
+            } else {
+                smvaTrainDiscoveredUrls = [];
+                $('#smva-train-pages-error').text(res.data && res.data.message ? res.data.message : 'Could not find pages at that URL.').show();
+            }
+        })
+        .fail(function() { $('#smva-train-pages-error').text(smvaAdmin.i18n.connectionError).show(); })
+        .always(function() { $('#smva-train-pages-loading').hide(); $btn.prop('disabled', false).text('Find Pages'); });
+    });
+
+    // Build the KB from the picked live pages, then let the AI write a
+    // matching system prompt from that same content — and, in parallel (not
+    // after, so it doesn't add to the wait), asks the backend's full-crawl
+    // endpoint for suggested questions, keeping only that field from it since
+    // its own system_prompt/knowledge_base would ignore the page selection.
+    $('#smva-train-pages-continue').on('click', function() {
+        var urls = $('#smva-train-pages-list input.smva-train-page-item:checked').map(function() {
+            var item = smvaTrainDiscoveredUrls[parseInt($(this).val(), 10)];
+            return item ? item.url : null;
+        }).get().filter(Boolean);
+        if (!urls.length) return;
+        var siteUrl = $('#smva-train-pages-url').val().trim();
+
+        smvaShowTrainStep(2);
+        $('#smva-train-progress-bar').css('width', '20%');
+        $('#smva-train-progress-text').text('📚 Reading selected pages...');
+
+        $.post(window.smvaAdmin.ajaxUrl, {action: 'smva_build_kb_from_urls', nonce: window.smvaAdmin.nonce, urls: JSON.stringify(urls)})
+        .done(function(kbRes) {
+            if (!kbRes.success || !kbRes.data.knowledge_base) {
+                smvaShowTrainStep(0);
+                alert('Error: ' + (kbRes.data && kbRes.data.message ? kbRes.data.message : 'Could not build knowledge base from those pages.'));
+                return;
+            }
+            var kb = kbRes.data.knowledge_base;
+            $('#smva-train-progress-bar').css('width', '55%');
+            $('#smva-train-progress-text').text('🧠 Writing system prompt & suggesting questions...');
+
+            var optimizeCall = $.post(window.smvaAdmin.ajaxUrl, {
+                action: 'smva_optimize_agent',
+                nonce: window.smvaAdmin.nonce,
+                system_prompt_b64: btoa(unescape(encodeURIComponent(''))),
+                knowledge_base_b64: btoa(unescape(encodeURIComponent(kb)))
+            });
+            var questionsCall = $.post(window.smvaAdmin.ajaxUrl, {
+                action: 'smva_suggest_questions',
+                nonce: window.smvaAdmin.nonce,
+                site_url_b64: btoa(unescape(encodeURIComponent(siteUrl)))
+            });
+
+            $.when(optimizeCall, questionsCall).done(function(optResArr, qResArr) {
+                $('#smva-train-progress-bar').css('width', '100%');
+                var optRes = optResArr[0], qRes = qResArr[0];
+
+                if (!optRes.success || !optRes.data) {
+                    smvaShowTrainStep(0);
+                    alert('Error: ' + (optRes.data && optRes.data.message ? optRes.data.message : 'Could not write a system prompt for those pages.'));
+                    return;
+                }
+
+                var questions = (qRes.success && qRes.data && qRes.data.suggested_questions) ? qRes.data.suggested_questions : [];
+                trainResult = { system_prompt: optRes.data.system_prompt || '', knowledge_base: optRes.data.knowledge_base || kb, suggested_questions: questions };
+
+                setTimeout(function() {
+                    $('#smva-train-result-prompt').val(trainResult.system_prompt);
+                    $('#smva-train-result-kb').val(trainResult.knowledge_base);
+                    $('#smva-train-pages-info').text('Built from ' + (kbRes.data.pages_used || urls.length) + ' selected page(s).');
+
+                    var html = '';
+                    questions.forEach(function(q, i) {
+                        html += '<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#374151;cursor:pointer;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px">';
+                        html += '<input type="checkbox" checked data-q="' + i + '" style="width:16px;height:16px;cursor:pointer"> ';
+                        html += '<span>' + $('<div>').text(q).html() + '</span></label>';
+                    });
+                    $('#smva-train-result-questions').html(html || '<p style="font-size:13px;color:#9ca3af">Could not generate suggestions — edit them by hand below.</p>');
+                    $('#smva-train-error').hide();
+                    smvaShowTrainStep(3);
+                }, 300);
+            }).fail(function() {
+                smvaShowTrainStep(0);
+                alert(smvaAdmin.i18n.connectionError);
+            });
+        })
+        .fail(function() {
+            smvaShowTrainStep(0);
+            alert(smvaAdmin.i18n.connectionError);
+        });
+    });
+
+    $('#smva-train-cancel0, #smva-train-cancel3').on('click', function() {
         $('#smva-train-modal').hide();
     });
 
@@ -682,67 +720,9 @@ jQuery(function($) {
         if ($(e.target).is('#smva-train-modal')) $(this).hide();
     });
 
-    $('#smva-train-start').on('click', function() {
-        var siteUrl = $('#smva-train-url').val().trim();
-        if (!siteUrl) { alert('Please enter a website URL.'); return; }
-        smvaShowTrainStep(2);
-        $('#smva-train-progress-bar').css('width', '10%');
-        $('#smva-train-progress-text').text('📥 Reading your website...');
-
-        // Animate progress
-        var prog = 10;
-        var progMessages = [
-            [30, '📥 Pages crawled, analyzing content...'],
-            [55, '🧠 Writing system prompt...'],
-            [75, '📚 Building knowledge base...'],
-            [90, '💡 Generating suggested questions...'],
-        ];
-        var progTimer = setInterval(function() {
-            if (prog < 88) {
-                prog += 3;
-                $('#smva-train-progress-bar').css('width', prog + '%');
-                progMessages.forEach(function(m) {
-                    if (prog >= m[0] && prog < m[0] + 4) $('#smva-train-progress-text').text(m[1]);
-                });
-            }
-        }, 1200);
-
-        $.post(window.smvaAdmin.ajaxUrl, {
-            action: 'smva_auto_train',
-            nonce: window.smvaAdmin.nonce,
-            site_url_b64: btoa(unescape(encodeURIComponent(siteUrl)))
-        }).done(function(res) {
-            clearInterval(progTimer);
-            $('#smva-train-progress-bar').css('width', '100%');
-            if (res.success && res.data) {
-                trainResult = res.data;
-                setTimeout(function() {
-                    // Populate step 3
-                    $('#smva-train-result-prompt').val(res.data.system_prompt || '');
-                    $('#smva-train-result-kb').val(res.data.knowledge_base || '');
-                    $('#smva-train-pages-info').text('Read ' + (res.data.pages_crawled || '?') + ' pages from your website.');
-                    // Render suggested questions as checkboxes
-                    var qs = res.data.suggested_questions || [];
-                    var html = '';
-                    qs.forEach(function(q, i) {
-                        html += '<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#374151;cursor:pointer;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px">';
-                        html += '<input type="checkbox" checked data-q="' + i + '" style="width:16px;height:16px;cursor:pointer"> ';
-                        html += '<span>' + $('<div>').text(q).html() + '</span></label>';
-                    });
-                    $('#smva-train-result-questions').html(html || '<p style="font-size:13px;color:#9ca3af">No suggestions generated.</p>');
-                    $('#smva-train-error').hide();
-                    smvaShowTrainStep(3);
-                }, 400);
-            } else {
-                smvaShowTrainStep(1);
-                alert('Error: ' + (res.data && res.data.message ? res.data.message : 'Training failed. Please try again.'));
-            }
-        }).fail(function() {
-            clearInterval(progTimer);
-            smvaShowTrainStep(1);
-            alert('Connection error. Please try again.');
-        });
-    });
+    // (the old "Crawl entire site instead" fallback that used to live here —
+    // a blind crawl via smva_auto_train, no page picking — was removed; Step
+    // 0's URL+picker above is now the only training path.)
 
     $('#smva-train-apply').on('click', function() {
         var $btn = $(this).prop('disabled', true).text(smvaAdmin.i18n.saving);

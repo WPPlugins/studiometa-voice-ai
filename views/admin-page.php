@@ -818,31 +818,38 @@ if ( ! defined( 'ABSPATH' ) ) exit;
     <div id="smva-train-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99999;align-items:center;justify-content:center">
         <div style="background:#fff;border-radius:16px;padding:32px;width:620px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:0 24px 64px rgba(0,0,0,.2)">
 
-            <!-- Step 1: Setup -->
-            <div id="smva-train-step1">
-                <div style="text-align:center;margin-bottom:24px">
+            <!-- Step 0: URL first, then which of its real pages feed the training run -->
+            <div id="smva-train-step0">
+                <div style="text-align:center;margin-bottom:20px">
                     <div style="font-size:40px;margin-bottom:12px">🚀</div>
                     <h2 style="font-size:20px;font-weight:700;color:#0f172a;margin:0 0 8px"><?php esc_html_e( 'Train My Agent', 'studiometa-voice-ai' ); ?></h2>
-                    <p style="font-size:14px;color:#6b7280;margin:0"><?php esc_html_e( "We'll automatically read your website and set up your AI assistant in about 30 seconds.", 'studiometa-voice-ai' ); ?></p>
+                    <p style="font-size:14px;color:#6b7280;margin:0"><?php esc_html_e( "Enter a website URL, then tick the real pages found there that your agent should learn from.", 'studiometa-voice-ai' ); ?></p>
                 </div>
-                <div style="margin-bottom:20px">
-                    <label style="display:block;font-size:13px;font-weight:500;color:#374151;margin-bottom:6px"><?php esc_html_e( 'Website URL to train from:', 'studiometa-voice-ai' ); ?></label>
-                    <input type="text" id="smva-train-url" class="smva-input" value="<?php echo esc_attr( get_site_url() ); ?>" placeholder="https://yoursite.com" style="width:100%">
-                </div>
-                <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:14px;margin-bottom:24px">
-                    <div style="font-size:12px;font-weight:600;color:#64748b;margin-bottom:8px;text-transform:uppercase;letter-spacing:.04em"><?php esc_html_e( "What we'll do:", 'studiometa-voice-ai' ); ?></div>
-                    <div style="display:flex;flex-direction:column;gap:8px">
-                        <div style="display:flex;align-items:center;gap:10px;font-size:13px;color:#374151"><span style="font-size:16px">📥</span> <?php esc_html_e( 'Read up to 10 pages from your website', 'studiometa-voice-ai' ); ?></div>
-                        <div style="display:flex;align-items:center;gap:10px;font-size:13px;color:#374151"><span style="font-size:16px">🧠</span> <?php esc_html_e( 'Write a system prompt for your agent', 'studiometa-voice-ai' ); ?></div>
-                        <div style="display:flex;align-items:center;gap:10px;font-size:13px;color:#374151"><span style="font-size:16px">📚</span> <?php esc_html_e( 'Build a clean knowledge base', 'studiometa-voice-ai' ); ?></div>
-                        <div style="display:flex;align-items:center;gap:10px;font-size:13px;color:#374151"><span style="font-size:16px">💡</span> <?php esc_html_e( 'Suggest questions for your visitors', 'studiometa-voice-ai' ); ?></div>
+
+                <div style="margin-bottom:16px">
+                    <label style="display:block;font-size:12px;color:#6b7280;margin-bottom:6px"><?php esc_html_e( 'Website URL:', 'studiometa-voice-ai' ); ?></label>
+                    <div style="display:flex;gap:8px">
+                        <input type="text" id="smva-train-pages-url" class="smva-input" value="<?php echo esc_attr( get_site_url() ); ?>" placeholder="https://yoursite.com" style="flex:1">
+                        <button type="button" id="smva-train-find-pages-btn" class="smva-btn smva-btn-green" style="flex:none"><?php esc_html_e( 'Find Pages', 'studiometa-voice-ai' ); ?></button>
                     </div>
                 </div>
-                <div style="display:flex;gap:10px;justify-content:flex-end">
-                    <button type="button" id="smva-train-cancel1" class="smva-btn" style="background:#f3f4f6;color:#374151"><?php esc_html_e( 'Cancel', 'studiometa-voice-ai' ); ?></button>
-                    <button type="button" id="smva-train-start" class="smva-btn smva-btn-primary" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);border:none">🚀 <?php esc_html_e( 'Start Training', 'studiometa-voice-ai' ); ?></button>
+
+                <div id="smva-train-pages-loading" style="display:none;padding:32px 0;text-align:center;font-size:13px;color:#6b7280"><?php esc_html_e( 'Finding pages…', 'studiometa-voice-ai' ); ?></div>
+                <div id="smva-train-pages-error" style="display:none;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:12px;font-size:13px;color:#dc2626;margin-bottom:12px"></div>
+                <div id="smva-train-pages-list" style="overflow-y:auto;min-height:60px;max-height:34vh;border:1px solid #e2e8f0;border-radius:8px;padding:12px;background:#f8fafc;margin-bottom:16px"></div>
+
+                <div style="display:flex;gap:10px;justify-content:space-between;align-items:center">
+                    <span id="smva-train-pages-count" style="font-size:12px;color:#6b7280"></span>
+                    <div style="display:flex;gap:10px">
+                        <button type="button" id="smva-train-cancel0" class="smva-btn" style="background:#f3f4f6;color:#374151"><?php esc_html_e( 'Cancel', 'studiometa-voice-ai' ); ?></button>
+                        <button type="button" id="smva-train-pages-continue" class="smva-btn smva-btn-primary" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);border:none" disabled>🚀 <?php esc_html_e( 'Train from Selected Pages', 'studiometa-voice-ai' ); ?></button>
+                    </div>
                 </div>
             </div>
+
+            <!-- (the old "Crawl Entire Site" fallback step that used to live here —
+                 blind crawl by URL, no page picking, via ajax_auto_train — was
+                 removed; Step 0 above always lets you pick which pages to use.) -->
 
             <!-- Step 2: Progress -->
             <div id="smva-train-step2" style="display:none;text-align:center;padding:16px 0">
@@ -888,27 +895,9 @@ if ( ! defined( 'ABSPATH' ) ) exit;
         </div>
     </div>
 
-    <!-- Page picker: build the knowledge base from selected WordPress content -->
-    <div id="smva-pages-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99999;align-items:center;justify-content:center">
-        <div style="background:#fff;border-radius:16px;padding:32px;width:620px;max-width:95vw;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 24px 64px rgba(0,0,0,.2)">
-            <div style="margin-bottom:16px">
-                <h2 style="font-size:20px;font-weight:700;color:#0f172a;margin:0 0 8px"><?php esc_html_e( 'Select Pages to Train From', 'studiometa-voice-ai' ); ?></h2>
-                <p style="font-size:13px;color:#6b7280;margin:0"><?php esc_html_e( 'Only the content you tick is read into the knowledge base. Pages are selected by default; posts are not, so news and blog archives stay out unless you add them.', 'studiometa-voice-ai' ); ?></p>
-            </div>
-
-            <div id="smva-pages-loading" style="padding:32px 0;text-align:center;font-size:13px;color:#6b7280"><?php esc_html_e( 'Loading your content…', 'studiometa-voice-ai' ); ?></div>
-            <div id="smva-pages-error" style="display:none;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:12px;font-size:13px;color:#dc2626;margin-bottom:12px"></div>
-            <div id="smva-pages-list" style="flex:1;overflow-y:auto;min-height:120px;max-height:46vh;border:1px solid #e2e8f0;border-radius:8px;padding:12px;background:#f8fafc"></div>
-
-            <div style="display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:16px">
-                <span id="smva-pages-count" style="font-size:12px;color:#6b7280"></span>
-                <div style="display:flex;gap:10px">
-                    <button type="button" id="smva-pages-cancel" class="smva-btn" style="background:#f3f4f6;color:#374151"><?php esc_html_e( 'Cancel', 'studiometa-voice-ai' ); ?></button>
-                    <button type="button" id="smva-pages-apply" class="smva-btn smva-btn-primary" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);border:none"><?php esc_html_e( 'Build Knowledge Base', 'studiometa-voice-ai' ); ?></button>
-                </div>
-            </div>
-        </div>
-    </div>
+    <!-- (the standalone "Select Pages to Train From" URL+picker modal that used
+         to live here was removed — the Train My Agent wizard above is now the
+         one place to import from a URL and pick specific pages.) -->
 
     <form id="smva-agent-form">
 
@@ -919,21 +908,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
             </div>
             <p class="smva-desc"><?php esc_html_e( 'Add your business information here. The more detail, the better your agent will perform. You can import it automatically from your website.', 'studiometa-voice-ai' ); ?></p>
 
-            <div class="smva-field smva-field-full" style="margin-bottom:12px">
-                <label style="font-size:12px;color:#6b7280;margin-bottom:4px;display:block"><?php esc_html_e( 'Website URL to import from:', 'studiometa-voice-ai' ); ?></label>
-                <div style="display:flex;gap:8px">
-                    <input type="text" id="smva-crawl-url" class="smva-input" placeholder="<?php echo esc_attr( get_site_url() ); ?>" value="<?php echo esc_attr( get_site_url() ); ?>" style="flex:1">
-                    <button type="button" id="smva-crawl-btn" class="smva-btn smva-btn-green" style="flex:none" title="<?php esc_attr_e( 'Crawl your website and build knowledge base automatically', 'studiometa-voice-ai' ); ?>">
-                        &#127760; <?php esc_html_e( 'Import from Website', 'studiometa-voice-ai' ); ?>
-                    </button>
-                </div>
-                <div style="margin-top:8px">
-                    <button type="button" id="smva-select-pages-btn" class="smva-btn" style="background:#f3f4f6;color:#374151" title="<?php esc_attr_e( 'Pick exactly which pages and posts feed the knowledge base', 'studiometa-voice-ai' ); ?>">
-                        &#128196; <?php esc_html_e( 'Select Pages to Train From', 'studiometa-voice-ai' ); ?>
-                    </button>
-                    <span style="font-size:11px;color:#9ca3af;margin-left:8px"><?php esc_html_e( "Choose specific content instead of crawling the whole site — useful if you publish news or blog posts the agent shouldn't quote.", 'studiometa-voice-ai' ); ?></span>
-                </div>
-            </div>
+            <p class="smva-desc" style="margin-top:-4px"><?php esc_html_e( 'To import from a website, use the Train My Agent wizard above — it lets you pick exactly which pages to use.', 'studiometa-voice-ai' ); ?></p>
             <div class="smva-field smva-field-full" style="margin-bottom:12px">
                 <label style="font-size:12px;color:#6b7280;margin-bottom:4px;display:block"><?php esc_html_e( 'Upload a file to add to knowledge base:', 'studiometa-voice-ai' ); ?></label>
                 <div style="display:flex;gap:8px;align-items:center">

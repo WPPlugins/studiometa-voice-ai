@@ -324,11 +324,10 @@ class SMVA_Plugin {
         add_action( 'wp_ajax_smva_deactivate_license', array( $this, 'ajax_deactivate' ) );
         add_action( 'wp_ajax_smva_save_settings',      array( $this, 'ajax_save_settings' ) );
         add_action( 'wp_ajax_smva_save_agent',         array( $this, 'ajax_save_agent' ) );
-        add_action( 'wp_ajax_smva_crawl_site',         array( $this, 'ajax_crawl_site' ) );
-        add_action( 'wp_ajax_smva_list_content',       array( $this, 'ajax_list_content' ) );
-        add_action( 'wp_ajax_smva_build_kb_from_pages', array( $this, 'ajax_build_kb_from_pages' ) );
+        add_action( 'wp_ajax_smva_discover_urls',      array( $this, 'ajax_discover_urls' ) );
+        add_action( 'wp_ajax_smva_build_kb_from_urls', array( $this, 'ajax_build_kb_from_urls' ) );
         add_action( 'wp_ajax_smva_optimize_agent',     array( $this, 'ajax_optimize_agent' ) );
-        add_action( 'wp_ajax_smva_auto_train',         array( $this, 'ajax_auto_train' ) );
+        add_action( 'wp_ajax_smva_suggest_questions',  array( $this, 'ajax_suggest_questions' ) );
         add_action( 'wp_ajax_smva_refresh_quota',      array( $this, 'ajax_refresh_quota' ) );
         add_action( 'wp_ajax_smva_tts_preview',        array( $this, 'ajax_tts_preview' ) );
         add_action( 'wp_ajax_smva_get_voices',         array( $this, 'ajax_get_voices' ) );
@@ -1843,148 +1842,219 @@ class SMVA_Plugin {
         }
     }
 
-    // ── AJAX: Crawl Site ────────────────────────────────────────────────────
+    // ── (the old blind "crawl entire site automatically, no page picking"
+    //    endpoint that used to live here was removed — ajax_discover_urls +
+    //    ajax_build_kb_from_urls below now always let the admin pick which
+    //    pages to use, whether it's a quick pass or a curated one.)
 
-    public function ajax_crawl_site() {
-        check_ajax_referer( 'smva_nonce', 'nonce' );
-        $this->require_admin_capability();
-        $license_key    = get_option( 'smva_license_key', '' );
-        $internal_token = get_option( 'smva_internal_token', '' );
-        $site_url_raw   = sanitize_text_field( $this->decode_b64_field( 'site_url' ) ?? get_site_url() );
-        if ( ! empty( $site_url_raw ) && ! preg_match( '/^https?:\/\//i', $site_url_raw ) ) {
-            $site_url_raw = 'https://' . $site_url_raw;
-        }
-        $site_url = $site_url_raw;
-
-        $response = wp_remote_post( SMVA_API_URL . '/plugin/license/crawl-site', array(
-            'headers' => array( 'Content-Type' => 'application/json' ),
-            'body'    => wp_json_encode( array( 'license_key' => $license_key, 'internal_token' => $internal_token, 'site_url' => $site_url ) ),
-            'timeout' => 75,
-        ) );
-
-        if ( is_wp_error( $response ) ) wp_send_json_error( array( 'message' => 'Connection error.' ) );
-
-        $data   = json_decode( wp_remote_retrieve_body( $response ), true );
-        $status = wp_remote_retrieve_response_code( $response );
-
-        if ( $status === 200 && ! empty( $data['knowledge_base'] ) ) {
-            wp_send_json_success( array( 'knowledge_base' => $data['knowledge_base'], 'pages_crawled' => $data['pages_crawled'] ?? 0 ) );
-        } else {
-            wp_send_json_error( array( 'message' => $data['error'] ?? 'Failed to crawl site.' ) );
-        }
-    }
-
-    // ── AJAX: List site content for the KB page picker ──────────────────────
+    // ── (the old local-DB "list content" / "build KB from post IDs" pickers
+    //    that used to live here were replaced by ajax_discover_urls and
+    //    ajax_build_kb_from_urls below — both page pickers now discover real
+    //    live URLs instead of reading local post rows, so the flow is
+    //    identical whether the admin is training from this site or another.) ──
 
     /**
-     * Return published content grouped by post type, for the "Select Pages"
-     * picker. Titles and IDs only — bodies are fetched later, and only for the
-     * pages the admin actually selects.
+     * Read a sitemap index URL and return every URL found in its sub-sitemaps,
+     * mapped to a best-guess content type ('post', 'page', 'category', ...).
+     * Two naming conventions cover every major source: Yoast SEO, Rank Math,
+     * and AIOSEO all use "{type}-sitemap.xml"; WordPress core's own generator
+     * uses "wp-sitemap-{group}-{type}-{n}.xml". Returns [] on any failure —
+     * callers try the next candidate index URL rather than erroring here.
      */
-    public function ajax_list_content() {
+    private function discover_sitemap_urls( $index_url ) {
+        $urls  = array();
+        $index = wp_remote_get( $index_url, array( 'timeout' => 15, 'redirection' => 3 ) );
+        if ( is_wp_error( $index ) || 200 !== wp_remote_retrieve_response_code( $index ) ) {
+            return $urls;
+        }
+        $index_xml = simplexml_load_string( wp_remote_retrieve_body( $index ) );
+        if ( ! $index_xml || ! isset( $index_xml->sitemap ) ) {
+            return $urls;
+        }
+        foreach ( $index_xml->sitemap as $sitemap ) {
+            $loc = (string) $sitemap->loc;
+            if ( preg_match( '/\/([a-z0-9_]+)-sitemap(?:-\d+)?\.xml(?:\?|$)/i', $loc, $m ) ) {
+                $type = strtolower( $m[1] );
+            } elseif ( preg_match( '/\/wp-sitemap-[a-z]+-([a-z0-9_]+)-\d+\.xml(?:\?|$)/i', $loc, $m ) ) {
+                $type = strtolower( $m[1] );
+            } else {
+                continue; // not a recognizable post-type/taxonomy sub-sitemap
+            }
+            $sub = wp_remote_get( $loc, array( 'timeout' => 15, 'redirection' => 3 ) );
+            if ( is_wp_error( $sub ) ) {
+                continue;
+            }
+            $sub_xml = simplexml_load_string( wp_remote_retrieve_body( $sub ) );
+            if ( ! $sub_xml ) {
+                continue;
+            }
+            foreach ( $sub_xml->url as $entry ) {
+                $urls[ (string) $entry->loc ] = $type;
+            }
+            if ( count( $urls ) >= self::KB_PICKER_MAX_LISTED ) {
+                break;
+            }
+        }
+        return $urls;
+    }
+
+    // ── AJAX: Discover pages at a URL ────────────────────────────────────────
+
+    /**
+     * Find real page URLs at a given site by reading its WordPress XML
+     * sitemap (falling back to scraping same-host links off the homepage),
+     * so the admin can pick specific live pages instead of crawling blind.
+     */
+    public function ajax_discover_urls() {
         check_ajax_referer( 'smva_nonce', 'nonce' );
         $this->require_admin_capability();
 
-        $groups = array();
-        $types  = get_post_types( array( 'public' => true ), 'objects' );
+        $site_url = sanitize_text_field( $this->decode_b64_field( 'site_url' ) ?? get_site_url() );
+        if ( '' === $site_url ) {
+            wp_send_json_error( array( 'message' => 'Enter a website URL first.' ) );
+        }
+        if ( ! preg_match( '/^https?:\/\//i', $site_url ) ) {
+            $site_url = 'https://' . $site_url;
+        }
+        $site_url = esc_url_raw( untrailingslashit( $site_url ) );
+        $host     = wp_parse_url( $site_url, PHP_URL_HOST );
+        if ( ! $host ) {
+            wp_send_json_error( array( 'message' => 'That does not look like a valid URL.' ) );
+        }
 
-        foreach ( $types as $type ) {
-            if ( 'attachment' === $type->name ) {
-                continue;
+        // Try, in order, every sitemap index URL a WordPress site is likely to
+        // serve: core's own ("wp-sitemap.xml", which Yoast/Rank Math redirect
+        // to their own index from when active), then the two index paths
+        // Yoast/Rank Math and AIOSEO use directly in case that redirect isn't
+        // there (e.g. the plugin disabled core's sitemap outright instead of
+        // redirecting it). First one that yields any URLs wins.
+        $urls = array();
+        foreach ( array( '/wp-sitemap.xml', '/sitemap_index.xml', '/sitemap.xml' ) as $index_path ) {
+            $urls = $this->discover_sitemap_urls( $site_url . $index_path );
+            if ( ! empty( $urls ) ) {
+                break;
             }
+        }
 
-            $posts = get_posts( array(
-                'post_type'        => $type->name,
-                'post_status'      => 'publish',
-                'numberposts'      => self::KB_PICKER_MAX_LISTED,
-                'orderby'          => 'title',
-                'order'            => 'ASC',
-                'suppress_filters' => false,
-            ) );
-
-            if ( empty( $posts ) ) {
-                continue;
+        // No sitemap (or empty) — fall back to scraping same-host links off the homepage.
+        // Type is unknown here, so these are left unmarked (treated as 'page' —
+        // opted in by default — since there's no signal to say otherwise).
+        if ( empty( $urls ) ) {
+            $home = wp_remote_get( $site_url . '/', array( 'timeout' => 15, 'redirection' => 3 ) );
+            if ( is_wp_error( $home ) ) {
+                wp_send_json_error( array( 'message' => 'Could not reach that website.' ) );
             }
-
-            $items = array();
-            foreach ( $posts as $post ) {
-                $items[] = array(
-                    'id'    => absint( $post->ID ),
-                    'title' => sanitize_text_field( $post->post_title ) ?: '(no title)',
-                    'date'  => mysql2date( 'Y-m-d', $post->post_date ),
-                );
+            $html = wp_remote_retrieve_body( $home );
+            if ( preg_match_all( '/href=["\']([^"\'#]+)["\']/i', $html, $matches ) ) {
+                foreach ( $matches[1] as $href ) {
+                    $abs = $this->resolve_url( $href, $site_url );
+                    if ( $abs && wp_parse_url( $abs, PHP_URL_HOST ) === $host ) {
+                        $urls[ $abs ] = 'page';
+                    }
+                }
             }
+        }
 
-            $groups[] = array(
-                'type'  => sanitize_key( $type->name ),
-                'label' => sanitize_text_field( $type->labels->name ?? $type->name ),
-                'items' => $items,
+        $urls = array_slice( $urls, 0, self::KB_PICKER_MAX_LISTED, true );
+        if ( empty( $urls ) ) {
+            wp_send_json_error( array( 'message' => 'No pages found at that URL.' ) );
+        }
+
+        $items = array();
+        foreach ( $urls as $u => $type ) {
+            $path    = wp_parse_url( $u, PHP_URL_PATH );
+            $items[] = array(
+                'url'   => esc_url_raw( $u ),
+                'title' => $path && '/' !== $path ? trim( $path, '/' ) : '(home)',
+                'type'  => sanitize_key( $type ),
             );
         }
 
-        wp_send_json_success( array( 'groups' => $groups ) );
+        wp_send_json_success( array( 'items' => $items ) );
     }
 
-    // ── AJAX: Build knowledge base from selected pages ──────────────────────
+    /** Resolve a possibly-relative href against a base URL. */
+    private function resolve_url( $href, $base ) {
+        if ( preg_match( '/^https?:\/\//i', $href ) ) {
+            return $href;
+        }
+        if ( 0 === strpos( $href, '//' ) ) {
+            return ( wp_parse_url( $base, PHP_URL_SCHEME ) ?: 'https' ) . ':' . $href;
+        }
+        $base_parts = wp_parse_url( $base );
+        if ( empty( $base_parts['host'] ) ) {
+            return null;
+        }
+        $scheme = $base_parts['scheme'] ?? 'https';
+        $host   = $base_parts['host'];
+        if ( 0 === strpos( $href, '/' ) ) {
+            return $scheme . '://' . $host . $href;
+        }
+        $base_path = isset( $base_parts['path'] ) ? preg_replace( '#/[^/]*$#', '/', $base_parts['path'] ) : '/';
+        return $scheme . '://' . $host . $base_path . $href;
+    }
+
+    // ── AJAX: Build knowledge base from discovered URLs ──────────────────────
 
     /**
-     * Assemble a knowledge base blob from the specific posts/pages the admin
-     * picked, read straight out of WordPress rather than crawled over HTTP.
+     * Fetch specific live URLs (picked from ajax_discover_urls) and turn their
+     * rendered HTML into knowledge-base text — for training from a URL that
+     * isn't necessarily this WordPress install's own post content.
      */
-    public function ajax_build_kb_from_pages() {
+    public function ajax_build_kb_from_urls() {
         check_ajax_referer( 'smva_nonce', 'nonce' );
         $this->require_admin_capability();
 
-        $ids = array();
-        if ( isset( $_POST['post_ids'] ) ) {
-            // JSON blob: decoded, then keys, values and nested structure are all
-            // sanitized by sanitize_json_recursive() before use.
+        $urls = array();
+        if ( isset( $_POST['urls'] ) ) {
             $decoded = $this->sanitize_json_recursive(
-                json_decode( sanitize_textarea_field( wp_unslash( $_POST['post_ids'] ) ), true )
+                json_decode( sanitize_textarea_field( wp_unslash( $_POST['urls'] ) ), true )
             );
             if ( is_array( $decoded ) ) {
-                $ids = array_values( array_filter( array_map( 'absint', $decoded ) ) );
+                foreach ( $decoded as $u ) {
+                    $u = esc_url_raw( $u );
+                    if ( $u && preg_match( '/^https?:\/\//i', $u ) ) {
+                        $urls[] = $u;
+                    }
+                }
             }
         }
+        $urls = array_slice( array_unique( $urls ), 0, self::KB_PICKER_MAX_SELECTED );
 
-        $ids = array_slice( array_unique( $ids ), 0, self::KB_PICKER_MAX_SELECTED );
-
-        if ( empty( $ids ) ) {
+        if ( empty( $urls ) ) {
             wp_send_json_error( array( 'message' => 'No pages selected.' ) );
         }
 
         $blocks = array();
-        foreach ( $ids as $id ) {
-            // Never let unpublished content reach a visitor-facing agent, even
-            // though only administrators can reach this handler.
-            if ( 'publish' !== get_post_status( $id ) ) {
+        foreach ( $urls as $url ) {
+            $response = wp_remote_get( $url, array( 'timeout' => 15, 'redirection' => 3 ) );
+            if ( is_wp_error( $response ) || 200 !== wp_remote_retrieve_response_code( $response ) ) {
                 continue;
             }
+            $html = wp_remote_retrieve_body( $response );
 
-            $raw = get_post_field( 'post_content', $id );
-            // Running core's own `the_content` filter (not declaring a new hook —
-            // the sniff misreads it) so shortcodes and page-builder output resolve
-            // to the text a visitor would actually read. Page builders such as
-            // Elementor render entirely through this filter, and their pages would
-            // otherwise come back empty.
-            // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
-            $text = wp_strip_all_tags( apply_filters( 'the_content', $raw ) );
-            $text = trim( preg_replace( '/\n{3,}/', "\n\n", $text ) );
+            $title = '';
+            if ( preg_match( '/<title[^>]*>(.*?)<\/title>/is', $html, $m ) ) {
+                $title = sanitize_text_field( html_entity_decode( trim( $m[1] ), ENT_QUOTES ) );
+            }
+
+            // Drop non-content chrome before stripping tags, so nav/menu/footer
+            // boilerplate doesn't repeat in every single page's block.
+            $body = preg_replace( '/<(script|style|nav|header|footer)\b[^>]*>.*?<\/\1>/is', ' ', $html );
+            $text = trim( preg_replace( '/\n{3,}/', "\n\n", wp_strip_all_tags( $body ) ) );
 
             if ( '' === $text ) {
                 continue;
             }
-
             if ( strlen( $text ) > self::KB_PICKER_MAX_CHARS_PER_PAGE ) {
                 $text = substr( $text, 0, self::KB_PICKER_MAX_CHARS_PER_PAGE ) . '…';
             }
 
-            $title    = get_the_title( $id ) ?: '(no title)';
-            $blocks[] = '## ' . sanitize_text_field( $title ) . "\n\n" . $text;
+            $blocks[] = '## ' . ( $title ?: $url ) . "\n" . $url . "\n\n" . $text;
         }
 
         if ( empty( $blocks ) ) {
-            wp_send_json_error( array( 'message' => 'Selected pages have no readable content.' ) );
+            wp_send_json_error( array( 'message' => 'Could not read any content from the selected pages.' ) );
         }
 
         wp_send_json_success( array(
@@ -1998,6 +2068,12 @@ class SMVA_Plugin {
     public function ajax_optimize_agent() {
         check_ajax_referer( 'smva_nonce', 'nonce' );
         $this->require_admin_capability();
+        // The optimize call is LLM-backed and can occasionally take longer than PHP's
+        // default 30s execution limit — raise it so a slow-but-successful backend
+        // response isn't killed mid-request (some hosts cap this hard regardless).
+        if ( function_exists( 'set_time_limit' ) ) {
+            @set_time_limit( 100 );
+        }
         $license_key    = get_option( 'smva_license_key', '' );
         $internal_token = get_option( 'smva_internal_token', '' );
 
@@ -2009,10 +2085,17 @@ class SMVA_Plugin {
                 'system_prompt'  => sanitize_textarea_field( $this->decode_b64_field( 'system_prompt' ) ?? '' ),
                 'knowledge_base' => sanitize_textarea_field( $this->decode_b64_field( 'knowledge_base' ) ?? '' ),
             ) ),
-            'timeout' => 30,
+            'timeout' => 90,
         ) );
 
-        if ( is_wp_error( $response ) ) wp_send_json_error( array( 'message' => 'Connection error.' ) );
+        if ( is_wp_error( $response ) ) {
+            $is_timeout = false !== strpos( strtolower( $response->get_error_message() ), 'timed out' );
+            wp_send_json_error( array(
+                'message' => $is_timeout
+                    ? 'The AI took too long to respond. This can happen with a large knowledge base — please try again.'
+                    : 'Connection error: ' . $response->get_error_message(),
+            ) );
+        }
 
         $data   = json_decode( wp_remote_retrieve_body( $response ), true );
         $status = wp_remote_retrieve_response_code( $response );
@@ -2024,8 +2107,26 @@ class SMVA_Plugin {
         }
     }
 
-    // ── AJAX: Auto-train Agent (crawl + optimize + suggest questions) ──────
-    public function ajax_auto_train() {
+    // ── (the old "auto-train" endpoint — blind crawl + optimize + suggest
+    //    questions in one backend call, no page picking — was removed along
+    //    with the "Crawl entire site instead" fallback UI that called it.
+    //    ajax_discover_urls + ajax_build_kb_from_urls + ajax_optimize_agent
+    //    now cover the same ground, always with the admin picking pages.) ───
+
+    // ── AJAX: Suggest Questions ──────────────────────────────────────────────
+
+    /**
+     * The backend has no endpoint that generates suggested questions from a
+     * pre-built knowledge base — only /plugin/license/auto-train does, and it
+     * always crawls the site itself (ignoring any knowledge_base we pass),
+     * discarding whatever page selection the admin made. So this calls that
+     * same endpoint but keeps only its suggested_questions — the system
+     * prompt and knowledge base it also returns are thrown away in favor of
+     * the curated ones ajax_build_kb_from_urls + ajax_optimize_agent produce.
+     * The wizard fires this in parallel with those two, not after, so the
+     * extra backend round trip doesn't add to the wait.
+     */
+    public function ajax_suggest_questions() {
         check_ajax_referer( 'smva_nonce', 'nonce' );
         $this->require_admin_capability();
         $license_key    = get_option( 'smva_license_key', '' );
@@ -2034,6 +2135,7 @@ class SMVA_Plugin {
         if ( ! empty( $site_url_raw ) && ! preg_match( '/^https?:\/\//i', $site_url_raw ) ) {
             $site_url_raw = 'https://' . $site_url_raw;
         }
+
         $response = wp_remote_post( SMVA_API_URL . '/plugin/license/auto-train', array(
             'headers' => array( 'Content-Type' => 'application/json' ),
             'body'    => wp_json_encode( array(
@@ -2041,22 +2143,20 @@ class SMVA_Plugin {
                 'internal_token' => $internal_token,
                 'site_url'       => $site_url_raw,
             ) ),
-            'timeout' => 120,
+            'timeout' => 90,
         ) );
+
         if ( is_wp_error( $response ) ) {
             wp_send_json_error( array( 'message' => 'Connection error.' ) );
         }
         $data   = json_decode( wp_remote_retrieve_body( $response ), true );
         $status = wp_remote_retrieve_response_code( $response );
-        if ( $status === 200 && is_array( $data ) ) {
+        if ( $status === 200 && is_array( $data ) && ! empty( $data['suggested_questions'] ) ) {
             wp_send_json_success( array(
-                'system_prompt'        => $data['system_prompt'] ?? '',
-                'knowledge_base'       => $data['knowledge_base'] ?? '',
-                'suggested_questions'  => is_array( $data['suggested_questions'] ?? null ) ? $data['suggested_questions'] : array(),
-                'pages_crawled'        => intval( $data['pages_crawled'] ?? 0 ),
+                'suggested_questions' => is_array( $data['suggested_questions'] ) ? $data['suggested_questions'] : array(),
             ) );
         }
-        wp_send_json_error( array( 'message' => $data['error'] ?? 'Auto-train failed.' ) );
+        wp_send_json_error( array( 'message' => $data['error'] ?? 'Could not generate suggested questions.' ) );
     }
 
     // ── Dashboard Data ──────────────────────────────────────────────────────

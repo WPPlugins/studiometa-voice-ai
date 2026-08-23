@@ -4,7 +4,7 @@ Donate link: https://studiometa.io/
 Tags: ai voice agent, ai chatbot, voice assistant, appointment booking, live chat
 Requires at least: 6.0
 Tested up to: 7.0
-Stable tag: 1.7.9
+Stable tag: 1.7.10
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -262,13 +262,13 @@ from this plugin folder -- no font CDN is contacted, so no visitor or
 administrator IP address is sent to a third party.
 Source: https://github.com/rastikerdar/vazirmatn
 
-== Source Code ==
-
-The full source code of this plugin, including the unminified version of widget.js and all build tools, is publicly available on GitHub:
-
-https://github.com/Pejvak2001/studiometa-voice-ai
-
 == Changelog ==
+
+= 1.7.10 =
+* Improved: the "Train My Agent" wizard and the page-selection tool now share one flow — enter a URL, then pick from the real pages found there (via the site's XML sitemap, supporting Yoast SEO, Rank Math, AIOSEO and WordPress core's own sitemap format), instead of crawling blind. Individual blog posts, the blog index, and category/tag archives are unchecked by default.
+* Improved: Suggested Questions are generated automatically again as part of that flow, without adding to the wait.
+* Fixed: the "Optimize with AI" button could time out and report a generic "Connection error" on a large knowledge base even when the request was still succeeding; the timeout is longer now and a real "took too long" message is shown when it genuinely does time out.
+* Removed: the old "crawl the entire site automatically, no page picking" options and the backend calls they used, since the new flow always lets you choose.
 
 = 1.7.9 =
 * Housekeeping: rewrote the plugin description and tags for better discoverability in WordPress.org search
