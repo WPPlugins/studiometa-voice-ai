@@ -1,10 +1,10 @@
 === StudioMeta Voice AI ===
 Contributors: studiometa, stdmeta
 Donate link: https://studiometa.io/
-Tags: ai voice agent, ai chatbot, voice assistant, appointment booking, live chat
+Tags: ai voice agent, ai chatbot, voice assistant, appointment booking, gutenberg block
 Requires at least: 6.0
 Tested up to: 7.0
-Stable tag: 1.7.10
+Stable tag: 1.7.11
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -37,6 +37,7 @@ Unlike a scripted chatbot, StudioMeta reads your own site content, docs and page
 * **Multi-language** — English, Persian (فارسی), Arabic, French, Spanish, and more, auto-detected per visitor
 * **Knowledge base import** — auto-crawl your site to train the agent on your content
 * **Customizable widget** — color, position (bottom-left/right), style (FAB or pill), six ready themes
+* **Gutenberg block** — drag a "Voice AI Widget" block into any page or post to place the widget inline, no shortcode needed
 * **Suggested questions** — chips that prompt visitors with common questions
 * **Agent customization** — name, voice, response style, system prompt, timezone
 * **CRM integration** — every call and chat logs automatically as a contact with notes
@@ -185,7 +186,7 @@ If you do not want the plugin to contact these services, simply deactivate and u
 2. Activate the plugin through the **Plugins** menu in WordPress
 3. Click **Start Free Trial** in the admin notice to activate your free trial — you'll see the **Voice AI** menu item in your WordPress admin sidebar
 4. Click **Voice AI → My Agent** to customize your assistant's name, voice, and knowledge base
-5. The widget appears as a floating button on every page of your site (or use the shortcode `[smva_widget]` to place it manually)
+5. The widget appears as a floating button on every page of your site — or place it inline with the **Voice AI Widget** block in the block editor, or the shortcode `[smva_widget]`
 
 == Frequently Asked Questions ==
 
@@ -227,7 +228,11 @@ English, Persian (فارسی), Arabic, French, Spanish, and more. Set the langua
 
 = Can I add the widget to specific pages only? =
 
-Yes. By default the widget appears site-wide. You can disable that and use the shortcode `[smva_widget]` to place it manually on selected pages.
+Yes. By default the widget appears site-wide. You can disable that and use the shortcode `[smva_widget]`, or the **Voice AI Widget** Gutenberg block, to place it manually on selected pages.
+
+= Is there a Gutenberg block? =
+
+Yes. Search for "Voice AI Widget" in the block inserter and drag it into any page or post to place the widget at that exact spot — no shortcode needed. It works the same as the `[smva_widget]` shortcode.
 
 = Does this work on mobile? =
 
@@ -252,6 +257,7 @@ Visit [studiometa.io/contact](https://studiometa.io/contact/) or use the support
 3. Admin dashboard — usage stats, session history, and quota tracking
 4. Agent customization — knowledge base import, system prompt, and suggested questions
 5. Widget appearance — six visual themes to match your brand
+6. Voice AI Widget block — place the widget at an exact spot on a page from the block inserter
 
 == Third-Party Assets ==
 
@@ -262,7 +268,16 @@ from this plugin folder -- no font CDN is contacted, so no visitor or
 administrator IP address is sent to a third party.
 Source: https://github.com/rastikerdar/vazirmatn
 
+== Source Code ==
+
+The full source code of this plugin, including the unminified version of widget.js and all build tools, is publicly available on GitHub:
+
+https://github.com/Pejvak2001/studiometa-voice-ai
+
 == Changelog ==
+
+= 1.7.11 =
+* New: "Voice AI Widget" Gutenberg block — place the widget at an exact spot in a page or post from the block inserter, instead of only site-wide or via shortcode.
 
 = 1.7.10 =
 * Improved: the "Train My Agent" wizard and the page-selection tool now share one flow — enter a URL, then pick from the real pages found there (via the site's XML sitemap, supporting Yoast SEO, Rank Math, AIOSEO and WordPress core's own sitemap format), instead of crawling blind. Individual blog posts, the blog index, and category/tag archives are unchecked by default.

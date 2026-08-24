@@ -1,0 +1,13 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "studiometa-voice-ai/widget",
+	"title": "Voice AI Widget",
+	"category": "widgets",
+	"icon": "microphone",
+	"description": "Places the StudioMeta Voice AI chat/voice widget at this exact spot on the page.",
+	"keywords": [ "voice", "chat", "ai", "assistant", "receptionist" ],
+	"textdomain": "studiometa-voice-ai",
+	"editorScript": "file:./index.js",
+	"render": "file:./render.php"
+}

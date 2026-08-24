@@ -306,8 +306,17 @@ class SMVA_Plugin {
         load_plugin_textdomain( 'studiometa-voice-ai', false, dirname( plugin_basename( SMVA_PATH . 'studiometa-voice-ai.php' ) ) . '/languages' );
     }
 
+    /**
+     * Gutenberg block so the widget can be placed inline via the block
+     * inserter, not just the [smva_widget] shortcode.
+     */
+    public function register_block() {
+        register_block_type( SMVA_PATH . 'blocks/widget' );
+    }
+
     private function __construct() {
         add_action( 'init',                  array( $this, 'load_textdomain' ) );
+        add_action( 'init',                  array( $this, 'register_block' ) );
         add_action( 'admin_menu',            array( $this, 'admin_menu' ) );
         add_action( 'admin_enqueue_scripts', array( $this, 'admin_assets' ) );
         add_action( 'wp_enqueue_scripts',    array( $this, 'widget_assets' ) );
