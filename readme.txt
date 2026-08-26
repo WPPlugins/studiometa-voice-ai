@@ -3,8 +3,8 @@ Contributors: studiometa, stdmeta
 Donate link: https://studiometa.io/
 Tags: ai voice agent, ai chatbot, voice assistant, appointment booking, gutenberg block
 Requires at least: 6.0
-Tested up to: 7.0
-Stable tag: 1.7.12
+Tested up to: 7.1
+Stable tag: 1.7.13
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -275,6 +275,11 @@ The full source code of this plugin, including the unminified version of widget.
 https://github.com/Pejvak2001/studiometa-voice-ai
 
 == Changelog ==
+
+= 1.7.13 =
+* Fixed: updated "Tested up to" to the current WordPress version.
+* Improved: removed a redundant textdomain load — WordPress.org already loads plugin translations automatically.
+* Improved: replaced a discouraged execution-time call with a safer equivalent, with no behavior change.
 
 = 1.7.12 =
 * Improved: API calls now target a versioned backend endpoint (/v1), laying the groundwork for future backend changes without disrupting existing installs.

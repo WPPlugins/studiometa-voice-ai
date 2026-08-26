@@ -298,15 +298,6 @@ class SMVA_Plugin {
     }
 
     /**
-     * Without this, every __()/_e()/esc_html__() call in the plugin resolves
-     * to its English fallback regardless of site language — WordPress has no
-     * other way to find this plugin's .mo files.
-     */
-    public function load_textdomain() {
-        load_plugin_textdomain( 'studiometa-voice-ai', false, dirname( plugin_basename( SMVA_PATH . 'studiometa-voice-ai.php' ) ) . '/languages' );
-    }
-
-    /**
      * Gutenberg block so the widget can be placed inline via the block
      * inserter, not just the [smva_widget] shortcode.
      */
@@ -315,7 +306,6 @@ class SMVA_Plugin {
     }
 
     private function __construct() {
-        add_action( 'init',                  array( $this, 'load_textdomain' ) );
         add_action( 'init',                  array( $this, 'register_block' ) );
         add_action( 'admin_menu',            array( $this, 'admin_menu' ) );
         add_action( 'admin_enqueue_scripts', array( $this, 'admin_assets' ) );
@@ -2081,10 +2071,9 @@ class SMVA_Plugin {
         $this->require_admin_capability();
         // The optimize call is LLM-backed and can occasionally take longer than PHP's
         // default 30s execution limit — raise it so a slow-but-successful backend
-        // response isn't killed mid-request (some hosts cap this hard regardless).
-        if ( function_exists( 'set_time_limit' ) ) {
-            @set_time_limit( 100 );
-        }
+        // response isn't killed mid-request (some hosts disable ini_set or cap this
+        // hard regardless, in which case this silently no-ops).
+        @ini_set( 'max_execution_time', '100' );
         $license_key    = get_option( 'smva_license_key', '' );
         $internal_token = get_option( 'smva_internal_token', '' );
 
