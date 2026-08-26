@@ -4,7 +4,7 @@ Donate link: https://studiometa.io/
 Tags: ai voice agent, ai chatbot, voice assistant, appointment booking, gutenberg block
 Requires at least: 6.0
 Tested up to: 7.0
-Stable tag: 1.7.11
+Stable tag: 1.7.12
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -275,6 +275,9 @@ The full source code of this plugin, including the unminified version of widget.
 https://github.com/Pejvak2001/studiometa-voice-ai
 
 == Changelog ==
+
+= 1.7.12 =
+* Improved: API calls now target a versioned backend endpoint (/v1), laying the groundwork for future backend changes without disrupting existing installs.
 
 = 1.7.11 =
 * New: "Voice AI Widget" Gutenberg block — place the widget at an exact spot in a page or post from the block inserter, instead of only site-wide or via shortcode.

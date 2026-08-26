@@ -627,7 +627,9 @@
         var toSave = chatHistory.slice(chatSavedCount);
         if (!toSave.length) return;
         var savedBefore = chatHistory.length;
-        fetch(CONFIG.apiUrl + '/plugin/license/chat/save', {
+        // apiUrl stays the bare host (its hardcoded fallback above depends on
+        // that), so the API version goes here.
+        fetch(CONFIG.apiUrl + '/v1/plugin/license/chat/save', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({

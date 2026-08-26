@@ -24,7 +24,7 @@ if ( $smva_phone_connected ) {
 	$smva_it = get_option( 'smva_internal_token', '' );
 	if ( $smva_lk && $smva_it ) {
 		$smva_r = wp_remote_post(
-			SMVA_API_URL . '/plugin/license/agent/get',
+			SMVA_API_V1 . '/plugin/license/agent/get',
 			array(
 				'headers' => array( 'Content-Type' => 'application/json' ),
 				'body'    => wp_json_encode( array( 'license_key' => $smva_lk, 'internal_token' => $smva_it ) ),

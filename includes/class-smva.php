@@ -541,7 +541,7 @@ class SMVA_Plugin {
         if ( $existing_token ) {
             $license_key = get_option( 'smva_license_key', '' );
             if ( $license_key ) {
-                $check = wp_remote_post( SMVA_API_URL . '/plugin/license/quota-status', array(
+                $check = wp_remote_post( SMVA_API_V1 . '/plugin/license/quota-status', array(
                     'headers' => array( 'Content-Type' => 'application/json' ),
                     'body'    => wp_json_encode( array(
                         'license_key'    => $license_key,
@@ -574,7 +574,7 @@ class SMVA_Plugin {
 
         update_option( 'smva_trial_last_attempt', time() );
 
-        $response = wp_remote_post( SMVA_API_URL . '/plugin/license/trial-activate', array(
+        $response = wp_remote_post( SMVA_API_V1 . '/plugin/license/trial-activate', array(
             'headers' => array( 'Content-Type' => 'application/json' ),
             'body'    => wp_json_encode( array(
                 'site_url'         => get_site_url(),
@@ -647,7 +647,7 @@ class SMVA_Plugin {
         $internal_token = get_option( 'smva_internal_token', '' );
         if ( empty( $license_key ) || empty( $internal_token ) ) return;
 
-        $r = wp_remote_post( SMVA_API_URL . '/plugin/license/agent/get', array(
+        $r = wp_remote_post( SMVA_API_V1 . '/plugin/license/agent/get', array(
             'headers' => array( 'Content-Type' => 'application/json' ),
             'body'    => wp_json_encode( array(
                 'license_key'    => $license_key,
@@ -1148,7 +1148,7 @@ class SMVA_Plugin {
             }
         }
 
-        $response = wp_remote_post( SMVA_API_URL . '/plugin/voices', array(
+        $response = wp_remote_post( SMVA_API_V1 . '/plugin/voices', array(
             'headers' => array( 'Content-Type' => 'application/json' ),
             'body'    => wp_json_encode( array(
                 'license_key'    => $creds['license_key'],
@@ -1217,8 +1217,10 @@ class SMVA_Plugin {
         );
     }
 
+    // Every caller passes a /plugin/* path, so the version belongs here rather
+    // than repeated at each call site.
     private function api_post_json( $path, $payload, $timeout = 8 ) {
-        return wp_remote_post( SMVA_API_URL . $path, array(
+        return wp_remote_post( SMVA_API_V1 . $path, array(
             'headers' => array( 'Content-Type' => 'application/json' ),
             'body'    => wp_json_encode( $payload ),
             'timeout' => $timeout,
@@ -1312,7 +1314,7 @@ class SMVA_Plugin {
             return array( 'error' => 'No license' );
         }
 
-        $response = wp_remote_post( SMVA_API_URL . '/plugin/license/quota-status', array(
+        $response = wp_remote_post( SMVA_API_V1 . '/plugin/license/quota-status', array(
             'headers' => array( 'Content-Type' => 'application/json' ),
             'body'    => wp_json_encode( array(
                 'license_key'    => $license_key,
@@ -1426,7 +1428,7 @@ class SMVA_Plugin {
         update_option( 'smva_site_replaced_message', '' );
 
         // Call activate with confirm_replace=true
-        $response = wp_remote_post( SMVA_API_URL . '/plugin/license/activate', array(
+        $response = wp_remote_post( SMVA_API_V1 . '/plugin/license/activate', array(
             'headers' => array( 'Content-Type' => 'application/json' ),
             'body'    => wp_json_encode( array(
                 'license_key'      => $license_key,
@@ -1532,7 +1534,7 @@ class SMVA_Plugin {
         );
 
         if ( $license_key && $internal_token ) {
-            $r = wp_remote_post( SMVA_API_URL . '/plugin/license/quota-status', array(
+            $r = wp_remote_post( SMVA_API_V1 . '/plugin/license/quota-status', array(
                 'headers' => array( 'Content-Type' => 'application/json' ),
                 'body'    => wp_json_encode( array( 'license_key' => $license_key, 'internal_token' => $internal_token, 'plugin_version' => SMVA_VERSION ) ),
                 'timeout' => 8,
@@ -1588,7 +1590,7 @@ class SMVA_Plugin {
             'confirm_replace'  => $confirm_replace,
         );
 
-        $response = wp_remote_post( SMVA_API_URL . '/plugin/license/activate', array(
+        $response = wp_remote_post( SMVA_API_V1 . '/plugin/license/activate', array(
             'headers' => array( 'Content-Type' => 'application/json' ),
             'body'    => wp_json_encode( $body ),
             'timeout' => 15,
@@ -1648,7 +1650,7 @@ class SMVA_Plugin {
         $key      = get_option( 'smva_license_key', '' );
         $site_url = get_site_url();
 
-        wp_remote_post( SMVA_API_URL . '/plugin/license/deactivate', array(
+        wp_remote_post( SMVA_API_V1 . '/plugin/license/deactivate', array(
             'headers' => array( 'Content-Type' => 'application/json' ),
             'body'    => wp_json_encode( array( 'license_key' => $key, 'site_url' => $site_url ) ),
             'timeout' => 10,
@@ -1703,7 +1705,7 @@ class SMVA_Plugin {
         $lic_key = get_option( 'smva_license_key', '' );
         $lic_tok = get_option( 'smva_internal_token', '' );
         if ( $lic_key && $lic_tok && isset( $_POST['smva_lang'] ) ) {
-            wp_remote_post( SMVA_API_URL . '/plugin/license/agent/settings', array(
+            wp_remote_post( SMVA_API_V1 . '/plugin/license/agent/settings', array(
                 'headers' => array( 'Content-Type' => 'application/json' ),
                 'body'    => wp_json_encode( array(
                     'license_key'    => $lic_key,
@@ -1824,7 +1826,7 @@ class SMVA_Plugin {
             $payload['suggested_questions'] = array_values( array_filter( array_map( 'sanitize_text_field', explode( "\n", $raw ) ) ) );
         }
 
-        $response = wp_remote_post( SMVA_API_URL . '/plugin/license/agent/settings', array(
+        $response = wp_remote_post( SMVA_API_V1 . '/plugin/license/agent/settings', array(
             'headers' => array( 'Content-Type' => 'application/json' ),
             'body'    => wp_json_encode( $payload ),
             'timeout' => 15,
@@ -2086,7 +2088,7 @@ class SMVA_Plugin {
         $license_key    = get_option( 'smva_license_key', '' );
         $internal_token = get_option( 'smva_internal_token', '' );
 
-        $response = wp_remote_post( SMVA_API_URL . '/plugin/license/optimize-agent', array(
+        $response = wp_remote_post( SMVA_API_V1 . '/plugin/license/optimize-agent', array(
             'headers' => array( 'Content-Type' => 'application/json' ),
             'body'    => wp_json_encode( array(
                 'license_key'    => $license_key,
@@ -2145,7 +2147,7 @@ class SMVA_Plugin {
             $site_url_raw = 'https://' . $site_url_raw;
         }
 
-        $response = wp_remote_post( SMVA_API_URL . '/plugin/license/auto-train', array(
+        $response = wp_remote_post( SMVA_API_V1 . '/plugin/license/auto-train', array(
             'headers' => array( 'Content-Type' => 'application/json' ),
             'body'    => wp_json_encode( array(
                 'license_key'    => $license_key,
@@ -2215,7 +2217,7 @@ class SMVA_Plugin {
             wp_send_json_error( array( 'message' => 'Missing parameters.' ) );
         }
 
-        $response = wp_remote_post( SMVA_API_URL . '/plugin/tts/preview', array(
+        $response = wp_remote_post( SMVA_API_V1 . '/plugin/tts/preview', array(
             'headers' => array( 'Content-Type' => 'application/json' ),
             'body'    => wp_json_encode( array(
                 'license_key'    => $license_key,
@@ -2275,7 +2277,7 @@ class SMVA_Plugin {
             wp_send_json_success( array( 'agent_tools' => array() ) );
         }
 
-        $r = wp_remote_post( SMVA_API_URL . '/plugin/license/agent/get', array(
+        $r = wp_remote_post( SMVA_API_V1 . '/plugin/license/agent/get', array(
             'headers' => array( 'Content-Type' => 'application/json' ),
             'body'    => wp_json_encode( array(
                 'license_key'    => $license_key,
@@ -2688,7 +2690,7 @@ class SMVA_Plugin {
             wp_send_json_error( array( 'message' => 'Missing parameters.' ) );
         }
 
-        $response = wp_remote_post( SMVA_API_URL . '/stripe/checkout', array(
+        $response = wp_remote_post( SMVA_API_V1 . '/stripe/checkout', array(
             'headers' => array( 'Content-Type' => 'application/json' ),
             'body'    => wp_json_encode( array(
                 'license_key'    => $license_key,
@@ -2721,7 +2723,7 @@ class SMVA_Plugin {
         check_ajax_referer( 'smva_nonce', 'nonce' );
         $this->require_admin_capability();
 
-        $response = wp_remote_get( SMVA_API_URL . '/stripe/plans', array( 'timeout' => 10 ) );
+        $response = wp_remote_get( SMVA_API_V1 . '/stripe/plans', array( 'timeout' => 10 ) );
 
         if ( is_wp_error( $response ) ) {
             wp_send_json_error( array( 'message' => 'Could not fetch plans.' ) );
@@ -2753,7 +2755,7 @@ class SMVA_Plugin {
         }
 
         // Ask backend if a new license was created for this trial
-        $response = wp_remote_post( SMVA_API_URL . '/stripe/poll-new-license', array(
+        $response = wp_remote_post( SMVA_API_V1 . '/stripe/poll-new-license', array(
             'headers' => array( 'Content-Type' => 'application/json' ),
             'body'    => wp_json_encode( array(
                 'trial_license_key' => $license_key,
@@ -2791,7 +2793,7 @@ class SMVA_Plugin {
             wp_send_json_error( array( 'message' => 'No active license.' ) );
         }
 
-        $response = wp_remote_post( SMVA_API_URL . '/stripe/portal', array(
+        $response = wp_remote_post( SMVA_API_V1 . '/stripe/portal', array(
             'headers' => array( 'Content-Type' => 'application/json' ),
             'body'    => wp_json_encode( array(
                 'license_key'    => $license_key,
@@ -2831,7 +2833,7 @@ class SMVA_Plugin {
             wp_send_json_error( [ 'message' => 'Not activated' ] );
         }
 
-        $response = wp_remote_post( SMVA_API_URL . '/plugin/license/chat/history', [
+        $response = wp_remote_post( SMVA_API_V1 . '/plugin/license/chat/history', [
             'timeout' => 15,
             'headers' => [ 'Content-Type' => 'application/json' ],
             'body'    => wp_json_encode( [
@@ -2855,7 +2857,7 @@ class SMVA_Plugin {
         if ( ! current_user_can( 'manage_options' ) ) { wp_send_json_error( 'Unauthorized', 403 ); }
         $license_key    = get_option( 'smva_license_key', '' );
         $internal_token = get_option( 'smva_internal_token', '' );
-        $api_url        = SMVA_API_URL;
+        $api_url        = SMVA_API_V1;
         $page        = isset( $_GET['page_num'] ) ? intval( $_GET['page_num'] ) : 1;
         $date_from   = sanitize_text_field( wp_unslash( $_GET['date_from'] ?? '' ) );
         $date_to     = sanitize_text_field( wp_unslash( $_GET['date_to']   ?? '' ) );
@@ -2893,7 +2895,7 @@ class SMVA_Plugin {
         check_ajax_referer( 'smva_nonce', 'nonce' );
         if ( ! current_user_can( 'manage_options' ) ) { wp_send_json_error( 'Unauthorized', 403 ); }
         $license_key = get_option( 'smva_license_key', '' );
-        $api_url     = SMVA_API_URL;
+        $api_url     = SMVA_API_V1;
         $session_id  = sanitize_text_field( wp_unslash( $_GET['session_id'] ?? '' ) );
         if ( ! $session_id ) { wp_send_json_error( 'Missing session_id' ); }
         $response = wp_remote_get(
@@ -2909,7 +2911,7 @@ class SMVA_Plugin {
         check_ajax_referer( 'smva_nonce', 'nonce' );
         if ( ! current_user_can( 'manage_options' ) ) { wp_send_json_error( 'Unauthorized', 403 ); }
         $license_key = get_option( 'smva_license_key', '' );
-        $api_url     = SMVA_API_URL;
+        $api_url     = SMVA_API_V1;
         $session_id  = sanitize_text_field( wp_unslash( $_POST['session_id'] ?? '' ) );
         if ( ! $session_id ) { wp_send_json_error( 'Missing session_id' ); }
         $response = wp_remote_post(
@@ -2984,6 +2986,9 @@ class SMVA_Plugin {
             return false;
         }
 
+        // Host comparison only, so this stays on the unversioned constant on
+        // purpose: a recording URL handed back by the backend may point at
+        // either prefix, and both are equally ours.
         $api_host = wp_parse_url( SMVA_API_URL, PHP_URL_HOST );
         $url_host = wp_parse_url( $url, PHP_URL_HOST );
         $scheme   = wp_parse_url( $url, PHP_URL_SCHEME );
@@ -2994,7 +2999,7 @@ class SMVA_Plugin {
     private function voice_recording_candidates( $session_id, $track, $source_url = '' ) {
         $license_key    = get_option( 'smva_license_key', '' );
         $internal_token = get_option( 'smva_internal_token', '' );
-        $api_url        = untrailingslashit( SMVA_API_URL );
+        $api_url        = untrailingslashit( SMVA_API_V1 );
         $session_id_enc = rawurlencode( $session_id );
         $track_enc      = rawurlencode( $track );
         $license_qs     = 'license_key=' . rawurlencode( $license_key ) . '&internal_token=' . rawurlencode( $internal_token );
@@ -3298,7 +3303,7 @@ class SMVA_Plugin {
         // Read file contents and encode as base64
         $file_data = base64_encode( file_get_contents( $file['tmp_name'] ) );
 
-        $response = wp_remote_post( SMVA_API_URL . '/plugin/knowledge/upload', array(
+        $response = wp_remote_post( SMVA_API_V1 . '/plugin/knowledge/upload', array(
             'headers' => array( 'Content-Type' => 'application/json' ),
             'body'    => wp_json_encode( array(
                 'license_key'    => $license_key,

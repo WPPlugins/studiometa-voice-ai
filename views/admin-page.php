@@ -477,7 +477,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
         $internal_token = get_option( 'smva_internal_token', '' );
         $agent = array();
         if ( $license_key && $internal_token ) {
-            $r = wp_remote_post( SMVA_API_URL . '/plugin/license/agent/get', array(
+            $r = wp_remote_post( SMVA_API_V1 . '/plugin/license/agent/get', array(
                 'headers' => array( 'Content-Type' => 'application/json' ),
                 'body'    => wp_json_encode( array( 'license_key' => $license_key, 'internal_token' => $internal_token ) ),
                 'timeout' => 10,
@@ -795,7 +795,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
         $internal_token = get_option( 'smva_internal_token', '' );
         $agent = array();
         if ( $license_key && $internal_token ) {
-            $r = wp_remote_post( SMVA_API_URL . '/plugin/license/agent/get', array(
+            $r = wp_remote_post( SMVA_API_V1 . '/plugin/license/agent/get', array(
                 'headers' => array( 'Content-Type' => 'application/json' ),
                 'body'    => wp_json_encode( array( 'license_key' => $license_key, 'internal_token' => $internal_token ) ),
                 'timeout' => 10,
@@ -1170,7 +1170,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
         $internal_token = get_option( 'smva_internal_token', '' );
         $adata = array();
         if ( $license_key && $internal_token ) {
-            $r = wp_remote_post( SMVA_API_URL . '/plugin/license/agent/get', array(
+            $r = wp_remote_post( SMVA_API_V1 . '/plugin/license/agent/get', array(
                 'headers' => array( 'Content-Type' => 'application/json' ),
                 'body'    => wp_json_encode( array( 'license_key' => $license_key, 'internal_token' => $internal_token ) ),
                 'timeout' => 10,
