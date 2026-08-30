@@ -808,6 +808,13 @@
             '#smva-text-panel.show{display:flex}',
             '#smva-text-label{font-size:12px;font-weight:600;color:'+c+';letter-spacing:-.01em}',
             '.smva-text-input-row{display:flex;gap:8px;align-items:center}',
+            '#smva-text-fields{display:none;flex-direction:column;gap:8px}',
+            '#smva-text-fields.show{display:flex}',
+            '.smva-tf-label{font-size:11px;font-weight:600;color:'+c+';opacity:.85;margin-bottom:3px}',
+            '.smva-tf-input{width:100%;box-sizing:border-box;border:1.5px solid '+c+'55;border-radius:10px;padding:9px 12px;font-size:13px;font-family:inherit;background:#fff;direction:'+(isRTL?'rtl':'ltr')+';transition:border-color .2s;color:#111827}',
+            '.smva-tf-input:focus{outline:none;border-color:'+c+';box-shadow:0 0 0 3px '+c+'18}',
+            '.smva-tf-input:disabled{opacity:.5;cursor:not-allowed}',
+            '.smva-text-input-row.smva-hide-single #smva-text-input{display:none}',
             '#smva-text-input{flex:1;border:1.5px solid '+c+'55;border-radius:10px;padding:9px 12px;font-size:13px;font-family:inherit;background:#fff;direction:'+(isRTL?'rtl':'ltr')+';transition:border-color .2s;color:#111827}',
             '#smva-text-input:focus{outline:none;border-color:'+c+';box-shadow:0 0 0 3px '+c+'18}',
             '#smva-text-input:disabled{opacity:.5;cursor:not-allowed}',
@@ -918,6 +925,10 @@
         const textInputPanel = caps.voice
             ? '<div id="smva-text-panel">'
                 + '<div id="smva-text-label">' + t('type_response') + '</div>'
+                // Populated only when the agent asks for several values at once
+                // (request_text_input with `fields`). Empty for a single value,
+                // which keeps that case rendering exactly as it always has.
+                + '<div id="smva-text-fields"></div>'
                 + '<div class="smva-text-input-row">'
                     + '<input type="text" id="smva-text-input" placeholder="" autocomplete="off">'
                     + '<button id="smva-text-send">' + SEND_IC + '</button>'
@@ -1036,8 +1047,66 @@
             const textInput   = h('smva-text-input');
             if (textSendBtn && textInput) {
                 function submitTextInput() {
+                    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+
+                    // Multi-field submit. Every value goes in one message, so
+                    // the agent receives the whole form as a single authoritative
+                    // answer rather than a stream of half-updates it might act
+                    // on before the visitor has finished.
+                    const extraEl = h('smva-text-fields');
+                    const extraInputs = extraEl && extraEl.classList.contains('show')
+                        ? Array.prototype.slice.call(extraEl.querySelectorAll('.smva-tf-input'))
+                        : [];
+
+                    if (extraInputs.length) {
+                        const values = {};
+                        let filled = 0;
+                        extraInputs.forEach(function (inp) {
+                            const v = inp.value.trim();
+                            if (v) { values[inp.dataset.field] = v; filled++; }
+                        });
+                        // Every field is required: a form submitted half-empty
+                        // makes the agent ask again for what it just asked for.
+                        if (filled !== extraInputs.length) {
+                            const firstEmpty = extraInputs.filter(function (i) { return !i.value.trim(); })[0];
+                            if (firstEmpty) firstEmpty.focus();
+                            return;
+                        }
+
+                        const summary = extraInputs.map(function (inp) {
+                            return (inp.dataset.label || inp.dataset.field) + ': ' + inp.value.trim();
+                        }).join(', ');
+
+                        extraInputs.forEach(function (inp) {
+                            saveLeadFragment(inp.dataset.field, inp.dataset.label || '', inp.value.trim(), 'Voice typed response');
+                        });
+
+                        ws.send(JSON.stringify({
+                            type: 'text_response',
+                            legacyType: 'text_input',
+                            eventId: 'txt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+                            sessionId: widgetSessionId,
+                            values: values,
+                            text: summary,
+                            source: 'widget_text_panel_multi'
+                        }));
+
+                        extraInputs.forEach(function (inp) { inp.value = ''; inp.disabled = true; });
+                        textSendBtn.disabled = true;
+                        const vsMulti = h('smva-voice-status');
+                        if (vsMulti) vsMulti.textContent = 'Thanks — one moment…';
+                        setTimeout(function () {
+                            const p = h('smva-text-panel');
+                            if (p) p.classList.remove('show');
+                            if (extraEl) { extraEl.innerHTML = ''; extraEl.classList.remove('show'); }
+                            const row = textInput.parentElement;
+                            if (row) row.classList.remove('smva-hide-single');
+                        }, 400);
+                        return;
+                    }
+
                     const val = textInput.value.trim();
-                    if (!val || !ws || ws.readyState !== WebSocket.OPEN) return;
+                    if (!val) return;
                     const field = textInput.dataset.field || '';
                     const label = textInput.dataset.label || '';
                     const eventId = 'txt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
@@ -1101,6 +1170,24 @@
                 textInput.addEventListener('keydown', (e) => {
                     if (e.key === 'Enter') { e.preventDefault(); submitTextInput(); }
                 });
+                // The dynamic inputs are rebuilt on every multi-field request,
+                // so Enter is delegated to their container, which is not. Bound
+                // to the container rather than each input for the same reason
+                // the card clicks are: the nodes do not survive a re-render.
+                const extraFields = h('smva-text-fields');
+                if (extraFields) {
+                    extraFields.addEventListener('keydown', function (e) {
+                        if (e.key !== 'Enter' || !e.target.classList.contains('smva-tf-input')) return;
+                        e.preventDefault();
+                        // Enter moves to the next empty field and only submits
+                        // from the last one — otherwise filling in a name and
+                        // pressing Enter sends a form with no email in it.
+                        const inputs = Array.prototype.slice.call(extraFields.querySelectorAll('.smva-tf-input'));
+                        const next = inputs.filter(function (i) { return !i.value.trim(); })[0];
+                        if (next && next !== e.target) { next.focus(); return; }
+                        submitTextInput();
+                    });
+                }
             }
         }
 
@@ -1295,15 +1382,55 @@
                         const label   = h('smva-text-label');
                         const input   = h('smva-text-input');
                         const sendBtn = h('smva-text-send');
+                        const extra   = h('smva-text-fields');
                         if (panel && label && input) {
-                            label.textContent   = data.label       || t('type_response');
-                            input.placeholder   = data.placeholder || '';
-                            input.dataset.field = data.field       || '';
-                            input.dataset.label = data.label       || '';
+                            // `fields` is the multi-value form. Anything older
+                            // sends only field/label, which is the single input
+                            // this panel has always rendered.
+                            const fields = Array.isArray(data.fields) && data.fields.length > 1
+                                ? data.fields
+                                : null;
+                            const row = input.parentElement;
+
+                            if (extra) { extra.innerHTML = ''; extra.classList.remove('show'); }
+                            if (row) row.classList.remove('smva-hide-single');
+
+                            if (fields && extra) {
+                                // Every value gets its own labelled input, and
+                                // the panel's single input is hidden rather than
+                                // removed — the send button lives in its row and
+                                // the single-value path still needs it.
+                                label.textContent = data.label || t('type_response');
+                                fields.forEach(function (f, i) {
+                                    const wrap = document.createElement('div');
+                                    const lbl  = document.createElement('div');
+                                    const inp  = document.createElement('input');
+                                    lbl.className   = 'smva-tf-label';
+                                    lbl.textContent = f.label || f.field || '';
+                                    inp.className   = 'smva-tf-input';
+                                    inp.type        = 'text';
+                                    inp.autocomplete = 'off';
+                                    inp.placeholder = f.placeholder || '';
+                                    inp.dataset.field = f.field || ('field_' + i);
+                                    inp.dataset.label = f.label || '';
+                                    wrap.appendChild(lbl);
+                                    wrap.appendChild(inp);
+                                    extra.appendChild(wrap);
+                                });
+                                extra.classList.add('show');
+                                if (row) row.classList.add('smva-hide-single');
+                            } else {
+                                label.textContent   = data.label       || t('type_response');
+                                input.placeholder   = data.placeholder || '';
+                                input.dataset.field = data.field       || '';
+                                input.dataset.label = data.label       || '';
+                            }
+
                             input.disabled      = false;
                             if (sendBtn) sendBtn.disabled = false;
                             panel.classList.add('show');
-                            setTimeout(() => input.focus(), 100);
+                            const first = (extra && extra.querySelector('.smva-tf-input')) || input;
+                            setTimeout(() => first.focus(), 100);
                             // Silence the mic for as long as the prompt is open. Left
                             // live, ambient sound while the visitor types becomes a
                             // second, competing account of the same turn.
@@ -1313,6 +1440,8 @@
                     // ── Feature B: backend confirmed receipt → re-enable input ──
                     } else if (data.type === 'display_text') { renderDisplayText(data);
                     } else if (data.type === 'options') { renderOptions(data);
+                    } else if (data.type === 'options_resolved') {
+                        if (typeof window.__smvaRetireOptions === 'function') window.__smvaRetireOptions();
                     } else if (data.type === 'text_input_received' || data.type === 'text_response_received' || data.type === 'lead_captured') {
                         if (data.type === 'lead_captured' && data.lead) {
                             saveLeadComplete(data.lead, 'Voice lead capture');
@@ -1321,6 +1450,12 @@
                         const sendBtn = h('smva-text-send');
                         if (input)   { input.disabled = false; input.value = ''; }
                         if (sendBtn) sendBtn.disabled = false;
+                        // A multi-field form is spent once acknowledged: clear it
+                        // out so the next request_text_input starts from an empty
+                        // panel rather than inheriting the last one's inputs.
+                        const extraAck = h('smva-text-fields');
+                        if (extraAck) { extraAck.innerHTML = ''; extraAck.classList.remove('show'); }
+                        if (input && input.parentElement) input.parentElement.classList.remove('smva-hide-single');
                         const panel = h('smva-text-panel');
                         if (panel && (data.type === 'lead_captured' || data.closePanel)) panel.classList.remove('show');
                         const vs = h('smva-voice-status');
@@ -2018,6 +2153,26 @@
         updateChatUI();
     };
 
+    /**
+     * Retire every slot picker still on screen.
+     *
+     * The tap handler marks its own card consumed, which covers a visitor who
+     * clicks a chip. It does not cover the ordinary case for a voice
+     * assistant: the visitor SAYS "nine thirty please", the model books it,
+     * and the panel never hears about it — so the offered times stayed live
+     * and re-tappable for the rest of the conversation, after the appointment
+     * had already been made.
+     *
+     * The backend sends `options_resolved` once book_appointment succeeds.
+     */
+    window.__smvaRetireOptions = function () {
+        let changed = false;
+        chatMessages.forEach(function (m) {
+            if (m.kind === 'options' && !m.consumed) { m.consumed = true; changed = true; }
+        });
+        if (changed) updateChatUI();
+    };
+
     window.__smvaOptionTap = function (label) {
         addChatMessage('user', label);
         chatHistory.push({ role: 'user', content: label });
@@ -2063,6 +2218,8 @@
                     // using display_text) showed nothing at all in chat-only mode.
                     } else if (data.type === 'display_text') { renderDisplayText(data);
                     } else if (data.type === 'options') { renderOptions(data);
+                    } else if (data.type === 'options_resolved') {
+                        if (typeof window.__smvaRetireOptions === 'function') window.__smvaRetireOptions();
                     } else if (data.type === 'error' && data.code === 'quota_exceeded') { isTyping = false; addChatMessage('bot', '⚠️ ' + t('chat_unavailable')); setTimeout(refreshQuota, 500);
                     } else if (data.type === 'error') { isTyping = false; var msg = data.message || 'Error'; addChatMessage('bot', '⚠️ ' + msg); }
                 } catch (err) { console.error('[SMVA] Chat parse error:', err); }
@@ -2138,7 +2295,20 @@
             // until the agent's next reply: the slot chips appeared and then
             // vanished a second later, as soon as the model said "I've put the
             // rest on screen". Anything rendered here survives every rebuild.
-            if (msg.kind === 'options') { html += smvaOptionsCardHtml(msg.payload, idx, msg.picked); return; }
+            // A spent slot picker is dropped from the panel rather than left
+            // greyed out. The chosen time is already in the transcript as the
+            // visitor's own message, so nothing is lost by removing the list,
+            // and a booked conversation should not keep a wall of dead times
+            // in the middle of it.
+            //
+            // The entry itself stays in chatMessages: __smvaPushCard dedupes
+            // against this array, and a provider re-delivering the same tool
+            // result on a reconnect would otherwise put the picker straight
+            // back.
+            if (msg.kind === 'options') {
+                if (!msg.consumed) html += smvaOptionsCardHtml(msg.payload, idx, msg.picked);
+                return;
+            }
             if (msg.kind === 'display_text') { html += smvaDisplayTextCardHtml(msg.payload); return; }
             const cls = msg.role === 'user' ? 'smva-msg-user' : 'smva-msg-bot';
             // Per-message, not the widget-wide isRTL: the agent replies in
@@ -2182,6 +2352,7 @@
                 // scratch, and the picked/disabled state has to come back with
                 // them or every slot becomes tappable again.
                 entry.picked = opt.label;
+                entry.consumed = true;
                 if (typeof window.__smvaOptionTap === 'function') window.__smvaOptionTap(opt.label);
                 return;
             }
