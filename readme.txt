@@ -4,7 +4,7 @@ Donate link: https://studiometa.io/
 Tags: ai voice agent, ai chatbot, voice assistant, appointment booking, gutenberg block
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 1.7.15
+Stable tag: 1.7.16
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -275,6 +275,9 @@ The full source code of this plugin, including the unminified version of widget.
 https://github.com/Pejvak2001/studiometa-voice-ai
 
 == Changelog ==
+
+= 1.7.16 =
+* Fixed: the microphone no longer cuts out while the typed-answer box is open. Asking for contact details used to silence it, so a visitor who answered out loud got no response at all — every word was dropped before it left the browser. You can now answer by voice, by typing, or start one way and finish the other.
 
 = 1.7.15 =
 * Added: the typed-answer box can now ask for several things at once. Booking an appointment opens one box with both a name and an email field instead of asking for the name aloud and the email separately.

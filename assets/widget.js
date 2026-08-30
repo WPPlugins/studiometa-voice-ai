@@ -182,13 +182,20 @@
     let audioCaptureSource = null;
     let audioCaptureNode = null;
     let mediaStream = null;
-    // While the visitor is answering a request_text_input prompt, the mic
-    // keeps streaming underneath the panel — nothing before this silenced it.
-    // Typed and spoken input landing in the same turn is exactly the kind of
-    // thing that leaves a realtime model unsure which one to trust, and it's
-    // the one difference between this path and every other text message sent
-    // during a call (display_text, lead_captured, etc. don't compete with a
-    // live turn the way an open text prompt does).
+    // Kept, but nothing sets it while a text prompt is open any more.
+    //
+    // It used to: the mic was silenced for as long as request_text_input had a
+    // panel up, on the reasoning that typed and spoken answers arriving in the
+    // same turn leave a realtime model unsure which to trust. That reasoning
+    // was sound when there was no rule about which one wins. There is now — the
+    // backend labels typed values as authoritative when it injects them, and
+    // the agent is told to discard a spoken value that disagrees.
+    //
+    // Muting also broke something worse than it fixed: the agent asked for
+    // contact details, the visitor answered out loud, and nothing happened at
+    // all. Every word was dropped before it reached the socket, with no
+    // indication the mic was off. The box is offered because typing an email is
+    // more reliable, not because speaking is forbidden.
     let micMuted = false;
     let activeTab = CONFIG.defaultTab;
     if (activeTab === 'voice' && !caps.voice) activeTab = 'chat';
@@ -1431,10 +1438,11 @@
                             panel.classList.add('show');
                             const first = (extra && extra.querySelector('.smva-tf-input')) || input;
                             setTimeout(() => first.focus(), 100);
-                            // Silence the mic for as long as the prompt is open. Left
-                            // live, ambient sound while the visitor types becomes a
-                            // second, competing account of the same turn.
-                            micMuted = true;
+                            // The mic deliberately stays live while the panel is
+                            // open, so the visitor can answer by voice, by
+                            // typing, or start one way and finish the other.
+                            // See the note on micMuted's declaration.
+                            micMuted = false;
                         }
 
                     // ── Feature B: backend confirmed receipt → re-enable input ──
