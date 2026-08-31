@@ -335,59 +335,71 @@ jQuery(function($) {
         $('#smva-preview-greeting-btn').prop('disabled', true).text('Loading...');
         $('#smva-stop-preview-btn').hide();
 
-        // Use the StudioMeta AI Engine TTS via backend — supports all languages and all 30 voices
-        $.ajax({
-            url: window.smvaAdmin.ajaxUrl,
-            method: 'POST',
-            data: {
-                action: 'smva_tts_preview',
-                nonce: window.smvaAdmin.nonce,
-                text: text,
-                voice_id: voiceId
-            },
-            xhrFields: { responseType: 'blob' },
-            success: function(blob) {
-                if (!blob || !blob.size) {
-                    $('#smva-preview-greeting-btn').prop('disabled', false).text('▶ Preview Greeting');
-                    setPreviewStatus('Preview returned an empty audio file.', true);
-                    return;
-                }
-                if (blob.type && blob.type.indexOf('audio/') !== 0) {
-                    $('#smva-preview-greeting-btn').prop('disabled', false).text('▶ Preview Greeting');
-                    setPreviewStatus('Preview returned a non-audio response. Please check the backend TTS settings.', true);
-                    return;
-                }
-                var url = URL.createObjectURL(blob);
-                var audio = new Audio(url);
-                smvaPreviewAudio = audio;
-                audio.onplay = function() {
-                    $('#smva-preview-greeting-btn').prop('disabled', true).text('Playing...');
-                    $('#smva-stop-preview-btn').show();
-                    setPreviewStatus('Previewing ' + meta.label + ' — ' + meta.tone + '.', false);
-                };
-                audio.onended = function() {
-                    smvaPreviewAudio = null;
-                    URL.revokeObjectURL(url);
-                    $('#smva-preview-greeting-btn').prop('disabled', false).text('▶ Preview Greeting');
-                    $('#smva-stop-preview-btn').hide();
-                    setPreviewStatus('Preview finished.', false);
-                };
-                audio.onerror = function() {
-                    smvaPreviewAudio = null;
-                    URL.revokeObjectURL(url);
-                    $('#smva-preview-greeting-btn').prop('disabled', false).text('▶ Preview Greeting');
-                    $('#smva-stop-preview-btn').hide();
+        // Played straight from a same-origin URL rather than fetched into a
+        // blob: URL first, for the same reason as the call recordings: blob:
+        // is not 'self', so a site whose Content-Security-Policy omits
+        // media-src — it then falls back to default-src 'self' — has the
+        // preview blocked outright, failing instantly and looking like broken
+        // audio. An admin-ajax URL is same-origin and every such policy
+        // already permits it.
+        var previewUrl = window.smvaAdmin.ajaxUrl +
+            (window.smvaAdmin.ajaxUrl.indexOf('?') === -1 ? '?' : '&') +
+            'action=smva_tts_preview' +
+            '&nonce=' + encodeURIComponent(window.smvaAdmin.nonce) +
+            '&voice_id=' + encodeURIComponent(voiceId) +
+            '&text=' + encodeURIComponent(text) +
+            // Defeats any caching of a previous voice or wording; the endpoint
+            // is generated fresh each time and cheap to re-request.
+            '&_=' + Date.now();
+
+        var audio = new Audio(previewUrl);
+        smvaPreviewAudio = audio;
+
+        var resetPreviewButton = function() {
+            smvaPreviewAudio = null;
+            $('#smva-preview-greeting-btn').prop('disabled', false).text('▶ Preview Greeting');
+            $('#smva-stop-preview-btn').hide();
+        };
+
+        audio.onplay = function() {
+            $('#smva-preview-greeting-btn').prop('disabled', true).text('Playing...');
+            $('#smva-stop-preview-btn').show();
+            setPreviewStatus('Previewing ' + meta.label + ' — ' + meta.tone + '.', false);
+        };
+        audio.onended = function() {
+            resetPreviewButton();
+            setPreviewStatus('Preview finished.', false);
+        };
+        audio.onerror = function() {
+            resetPreviewButton();
+            // The endpoint answers with JSON on failure, so ask it what went
+            // wrong rather than guessing. Only on failure — the happy path
+            // stays a single request.
+            fetch(previewUrl, { credentials: 'same-origin', cache: 'no-store' })
+                .then(function(r) { return r.text(); })
+                .then(function(body) {
+                    var message = 'Preview could not be played.';
+                    try {
+                        var parsed = JSON.parse(body);
+                        if (parsed && parsed.data && parsed.data.message) {
+                            message = 'Preview failed: ' + parsed.data.message;
+                        }
+                    } catch (e) {
+                        // Not JSON, so the response was audio the browser
+                        // refused. On a site with a strict policy that is
+                        // almost always the policy itself.
+                        message = 'Preview could not be played. If this site sets a Content-Security-Policy, it needs "media-src \'self\'".';
+                    }
+                    setPreviewStatus(message, true);
+                })
+                .catch(function() {
                     setPreviewStatus('Preview could not be played.', true);
-                };
-                audio.play().catch(function(err) {
-                    setPreviewStatus('Playback blocked by browser: ' + err.message, true);
-                    $('#smva-preview-greeting-btn').prop('disabled', false).text('▶ Preview Greeting');
                 });
-            },
-            error: function() {
-                $('#smva-preview-greeting-btn').prop('disabled', false).text('▶ Preview Greeting');
-                setPreviewStatus('Could not load preview. Please try again.', true);
-            }
+        };
+
+        audio.play().catch(function(err) {
+            resetPreviewButton();
+            setPreviewStatus('Playback blocked by browser: ' + err.message, true);
         });
     }
 
@@ -1344,7 +1356,10 @@ function tr(key, fallback) {
     });
   }
 
-  function vsShowRecordingPlayer(sessionId, audioUrl, statusText) {
+  // onError, when given, is called if the audio element cannot play. It
+  // receives a callback to hand back a server-side detail string, so the
+  // diagnostic request is made only after playback has actually failed.
+  function vsShowRecordingPlayer(sessionId, audioUrl, statusText, onError) {
     var $popup = $('<div style="position:fixed;bottom:20px;right:20px;background:#fff;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.2);padding:16px;z-index:999999;min-width:340px;max-width:420px;">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">' +
       '<strong style="font-size:13px;">Recording: ' + escHtml(sessionId.substring(0,8)) + '…</strong>' +
@@ -1358,10 +1373,35 @@ function tr(key, fallback) {
     var audio = $popup.find('audio').get(0);
     audio.addEventListener('loadedmetadata', function(){ $popup.find('.smva-player-status').text('Ready to play.'); });
     audio.addEventListener('error', function(){
-      var text = 'Recording could not be played. The browser could not read the returned audio file.';
       $popup.find('.smva-player-status').text('Recording failed.');
-      $popup.find('.smva-player-error').text(text).show();
       window.SMVAAdminDebug.voiceSummary.lastAudioError = { sessionId: sessionId, src: audio.currentSrc || audioUrl, at: Date.now() };
+
+      // A blob: source that fails immediately is almost always the site's own
+      // Content-Security-Policy rather than anything wrong with the audio —
+      // media-src falls back to default-src 'self', and blob: is not 'self'.
+      // Worth naming, because the browser reports it only in the console and
+      // the symptom otherwise looks like a corrupt file.
+      var isBlob = String(audioUrl).indexOf('blob:') === 0;
+      var text = isBlob
+        ? 'Recording could not be played. If this site sets a Content-Security-Policy, it likely needs "media-src \'self\' blob:".'
+        : 'Recording could not be played.';
+
+      $popup.find('.smva-player-error').text(text).show();
+
+      if (typeof onError === 'function') {
+        onError(function(detail, status) {
+          var extra = '';
+          if (status && status >= 400) {
+            extra = ' The backend returned HTTP ' + status + ' for this recording.';
+          }
+          $popup.find('.smva-player-error').text(text + extra).show();
+          if (detail) {
+            $popup.find('.smva-player-error').append(
+              $('<pre style="white-space:pre-wrap;background:#f6f7f7;border:1px solid #dcdcde;padding:8px;margin:8px 0 0;max-height:120px;overflow:auto;font-size:11px;"></pre>').text(detail)
+            );
+          }
+        });
+      }
     });
     $popup.find('.smva-close-player').on('click', function() {
       if (audioUrl && audioUrl.indexOf('blob:') === 0) { URL.revokeObjectURL(audioUrl); }
@@ -1415,34 +1455,38 @@ function tr(key, fallback) {
           return;
         }
 
-        // For the WordPress proxy URL, fetch first so a missing backend recording shows a friendly
-        // admin message instead of only a red 404 in the browser console/audio element.
-        window.SMVAAdminDebug.voiceSummary.lastRecordingFetchStart = Date.now();
-        fetch(res.data.url, { credentials: 'same-origin', cache: 'no-store' })
-          .then(function(response) {
-            window.SMVAAdminDebug.voiceSummary.lastRecordingFetchStatus = response.status;
-            window.SMVAAdminDebug.voiceSummary.lastRecordingFetchContentType = response.headers.get('content-type') || '';
-            if (!response.ok) {
+        // Play straight from the proxy URL rather than downloading the file and
+        // handing <audio> a blob: URL.
+        //
+        // The blob was there so a missing recording could be reported nicely
+        // instead of as a bare console error, and it cost more than it gave. A
+        // blob: URL is not 'self', so any site with a Content-Security-Policy
+        // that omits media-src — it then falls back to default-src 'self' —
+        // has playback blocked outright, with the audio element failing
+        // instantly and no hint as to why. That is a real site, not a
+        // hypothetical one. It also meant downloading the whole recording
+        // before the first second could play, and 30 MB again on every replay.
+        //
+        // The proxy URL is same-origin, so it satisfies media-src 'self'
+        // everywhere, and the browser streams it by range. The friendly error
+        // is preserved below: the diagnostic fetch now happens only when
+        // playback has actually failed, which is the one time it is worth
+        // paying for.
+        window.SMVAAdminDebug.voiceSummary.lastRecordingDirectProxyUrl = res.data.url;
+        vsShowRecordingPlayer(sessionId, res.data.url, 'Loading recording…', function(onDetail) {
+          fetch(res.data.url, { credentials: 'same-origin', cache: 'no-store' })
+            .then(function(response) {
+              window.SMVAAdminDebug.voiceSummary.lastRecordingFetchStatus = response.status;
+              window.SMVAAdminDebug.voiceSummary.lastRecordingFetchContentType = response.headers.get('content-type') || '';
               return response.text().then(function(text) {
-                throw { status: response.status, text: text };
+                onDetail(response.ok ? '' : String(text).substring(0, 1000), response.status);
               });
-            }
-            return response.blob();
-          })
-          .then(function(blob) {
-            window.SMVAAdminDebug.voiceSummary.lastRecordingBlob = { size: blob.size, type: blob.type || '', at: Date.now() };
-            if (!blob || !blob.size) {
-              throw { status: 0, text: 'The recording response was empty.' };
-            }
-            var blobUrl = URL.createObjectURL(blob);
-            vsShowRecordingPlayer(sessionId, blobUrl, 'Recording loaded.');
-          })
-          .catch(function(error) {
-            var detail = error && error.text ? String(error.text).substring(0, 1000) : '';
-            var msg = 'Recording was not returned by the voice backend for this session. This usually means call recording is not being stored/enabled on the backend, or this session has no saved audio file yet.';
-            window.SMVAAdminDebug.voiceSummary.lastRecordingFetchError = { sessionId: sessionId, status: error && error.status, text: detail, at: Date.now() };
-            vsShowRecordingError(sessionId, msg, detail);
-          });
+            })
+            .catch(function(error) {
+              window.SMVAAdminDebug.voiceSummary.lastRecordingFetchError = { sessionId: sessionId, error: String(error), at: Date.now() };
+              onDetail('', 0);
+            });
+        });
       },
       error: function(xhr, status, err) {
         window.SMVAAdminDebug.voiceSummary.lastRecordingUrlError = { status: status, error: err, httpStatus: xhr && xhr.status, responseText: xhr && xhr.responseText, at: Date.now() };

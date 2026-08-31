@@ -4,7 +4,7 @@ Donate link: https://studiometa.io/
 Tags: ai voice agent, ai chatbot, voice assistant, appointment booking, gutenberg block
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 1.7.16
+Stable tag: 1.7.17
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -275,6 +275,12 @@ The full source code of this plugin, including the unminified version of widget.
 https://github.com/Pejvak2001/studiometa-voice-ai
 
 == Changelog ==
+
+= 1.7.17 =
+* Fixed: call recordings now play on sites that set a Content-Security-Policy. Playback used a blob: URL, which such a policy blocks unless it names "media-src ... blob:" — the player failed instantly and reported it as an unreadable audio file. It now plays from the plugin's own same-origin URL, which every policy already allows.
+* Improved: recordings stream by byte range instead of being downloaded whole before the first second plays. Seeking works, replays no longer re-download the file, and a long recording no longer has to fit in PHP's memory on every request.
+* Fixed: the "Preview Greeting" button had the same problem and now plays the same way, so voice previews work under a strict policy too.
+* Improved: if playback does fail, the message now points at the likely cause instead of blaming the audio file.
 
 = 1.7.16 =
 * Fixed: the microphone no longer cuts out while the typed-answer box is open. Asking for contact details used to silence it, so a visitor who answered out loud got no response at all — every word was dropped before it left the browser. You can now answer by voice, by typing, or start one way and finish the other.

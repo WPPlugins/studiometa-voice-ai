@@ -2199,8 +2199,15 @@ class SMVA_Plugin {
 
         $license_key    = get_option( 'smva_license_key', '' );
         $internal_token = get_option( 'smva_internal_token', '' );
-        $text           = sanitize_text_field( wp_unslash( $_POST['text']     ?? '' ) );
-        $voice_id       = sanitize_text_field( wp_unslash( $_POST['voice_id'] ?? 'Aoede' ) );
+        // $_REQUEST, not $_POST: the preview is now loaded as an <audio> src,
+        // which is a GET. A blob: URL — what this used to hand the player —
+        // is not 'self', so any site whose Content-Security-Policy omits
+        // media-src has preview playback blocked outright. POST still works
+        // for anything already calling it that way.
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- check_ajax_referer above
+        $text           = sanitize_text_field( wp_unslash( $_REQUEST['text']     ?? '' ) );
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- check_ajax_referer above
+        $voice_id       = sanitize_text_field( wp_unslash( $_REQUEST['voice_id'] ?? 'Aoede' ) );
 
         if ( empty( $license_key ) || empty( $internal_token ) || empty( $text ) ) {
             wp_send_json_error( array( 'message' => 'Missing parameters.' ) );
@@ -3029,6 +3036,17 @@ class SMVA_Plugin {
             'x-internal-token' => $internal_token,
         );
 
+        // Forward the browser's Range header. The <audio> element asks for
+        // byte ranges as it plays and seeks, and the backend answers them, so
+        // passing it through means each request pulls a slice rather than the
+        // whole recording. Without it a five-minute call was 30 MB in a PHP
+        // string on every single request, and seeking did not work at all.
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- matched against a strict pattern below
+        $range = isset( $_SERVER['HTTP_RANGE'] ) ? wp_unslash( $_SERVER['HTTP_RANGE'] ) : '';
+        if ( is_string( $range ) && preg_match( '/^bytes=\d*-\d*$/', trim( $range ) ) ) {
+            $headers['Range'] = trim( $range );
+        }
+
         foreach ( $this->voice_recording_candidates( $session_id, $track, $source_url ) as $url ) {
             $response = wp_remote_get( $url, array( 'timeout' => 30, 'headers' => $headers ) );
             if ( is_wp_error( $response ) ) {
@@ -3040,10 +3058,20 @@ class SMVA_Plugin {
             $last_code = $code;
             $last_body = $body;
 
-            if ( 200 === $code && ! empty( $body ) ) {
+            // 206 is success too, and is what every playing browser gets.
+            if ( ( 200 === $code || 206 === $code ) && ! empty( $body ) ) {
                 $content_type = wp_remote_retrieve_header( $response, 'content-type' );
                 if ( empty( $content_type ) ) {
                     $content_type = 'audio/wav';
+                }
+
+                $content_range = wp_remote_retrieve_header( $response, 'content-range' );
+
+                if ( 206 === $code ) {
+                    status_header( 206 );
+                    if ( ! empty( $content_range ) ) {
+                        header( 'Content-Range: ' . sanitize_text_field( $content_range ) );
+                    }
                 }
 
                 header( 'Content-Type: ' . sanitize_text_field( $content_type ) );
