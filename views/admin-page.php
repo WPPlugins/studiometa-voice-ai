@@ -514,6 +514,12 @@ if ( ! defined( 'ABSPATH' ) ) exit;
                     <input type="text" name="smva_business_name" class="smva-input" value="<?php echo esc_attr( get_option('smva_business_name','') ); ?>" placeholder="<?php echo esc_attr( get_bloginfo('name') ); ?>">
                 </div>
 
+                <div class="smva-field">
+                    <label><?php esc_html_e( 'Business Phone', 'studiometa-voice-ai' ); ?> <span>— <?php esc_html_e( 'optional', 'studiometa-voice-ai' ); ?></span></label>
+                    <input type="tel" name="smva_business_phone" class="smva-input" value="<?php echo esc_attr( get_option('smva_business_phone','') ); ?>" placeholder="+14385551234">
+                    <p class="smva-hint"><?php esc_html_e( 'The only number your agent will ever give out. Include the country code. Leave it empty if you have no public phone number — the agent will say so plainly instead of offering one.', 'studiometa-voice-ai' ); ?></p>
+                </div>
+
                 <div class="smva-field smva-field-full">
                     <label><?php esc_html_e( 'Chat Greeting', 'studiometa-voice-ai' ); ?> <span>— <?php esc_html_e( 'shown when chat widget opens', 'studiometa-voice-ai' ); ?></span></label>
                     <input type="text" name="smva_greeting" class="smva-input" value="<?php echo esc_attr( get_option('smva_greeting', __( 'Hello! How can I help you?', 'studiometa-voice-ai' ) ) ); ?>">

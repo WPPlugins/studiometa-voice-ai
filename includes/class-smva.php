@@ -1660,6 +1660,39 @@ class SMVA_Plugin {
         check_ajax_referer( 'smva_nonce', 'nonce' );
         $this->require_admin_capability();
 
+        // Validated before anything is written, so a typo means nothing saves
+        // and the owner is told why — rather than the rest of the form landing
+        // while the number silently doesn't. The agent reads this out loud to
+        // visitors, so a wrong number here sends them to a stranger; that is
+        // worth one blocking error in the settings screen.
+        $business_phone = null;
+        if ( isset( $_POST['smva_business_phone'] ) ) {
+            $raw = trim( sanitize_text_field( wp_unslash( $_POST['smva_business_phone'] ) ) );
+            if ( '' === $raw ) {
+                // A deliberate "we have no public phone number", which is a real
+                // answer the agent is built to give — not a missing value.
+                $business_phone = '';
+            } else {
+                // Strip what people actually type — spaces, dashes, dots,
+                // brackets — then accept '00' as the international prefix, which
+                // is how much of the world writes what North America writes '+'.
+                $normalized = preg_replace( '/[\s().\-]/', '', $raw );
+                if ( 0 === strpos( $normalized, '00' ) ) {
+                    $normalized = '+' . substr( $normalized, 2 );
+                }
+                // Same E.164 shape the backend enforces, checked here too so the
+                // owner gets the error next to the field instead of a rejected
+                // sync they never see.
+                if ( ! preg_match( '/^\+[1-9]\d{6,14}$/', $normalized ) ) {
+                    wp_send_json_error( array(
+                        'message' => __( 'Business phone must include the country code, e.g. +14385551234. Leave it empty if you have no public phone number.', 'studiometa-voice-ai' ),
+                    ) );
+                }
+                $business_phone = $normalized;
+            }
+            update_option( 'smva_business_phone', $business_phone );
+        }
+
         $fields = array(
             'smva_widget_color'      => 'smva_widget_color',
             'smva_widget_position'   => 'smva_widget_position',
@@ -1691,17 +1724,29 @@ class SMVA_Plugin {
             update_option( 'smva_lead_email_to', is_email( $lead_to ) ? $lead_to : '' );
         }
 
-        // Sync language and greeting to backend agent
+        // Sync language and the business phone number to the backend agent.
+        // The phone has to travel: it is the agent's prompt and the server-side
+        // check on what it may put on a visitor's screen, so a value that stays
+        // in wp_options only would change nothing about what the agent says.
         $lic_key = get_option( 'smva_license_key', '' );
         $lic_tok = get_option( 'smva_internal_token', '' );
-        if ( $lic_key && $lic_tok && isset( $_POST['smva_lang'] ) ) {
+        if ( $lic_key && $lic_tok && ( isset( $_POST['smva_lang'] ) || null !== $business_phone ) ) {
+            $sync = array(
+                'license_key'    => $lic_key,
+                'internal_token' => $lic_tok,
+            );
+            if ( isset( $_POST['smva_lang'] ) ) {
+                $sync['language'] = sanitize_text_field( wp_unslash( $_POST['smva_lang'] ) );
+            }
+            // Sent even when '' — that empty string is what tells the agent to
+            // say there is no phone number, so it must overwrite whatever the
+            // column held before.
+            if ( null !== $business_phone ) {
+                $sync['business_phone'] = $business_phone;
+            }
             wp_remote_post( SMVA_API_V1 . '/plugin/license/agent/settings', array(
                 'headers' => array( 'Content-Type' => 'application/json' ),
-                'body'    => wp_json_encode( array(
-                    'license_key'    => $lic_key,
-                    'internal_token' => $lic_tok,
-                    'language'       => sanitize_text_field( wp_unslash( $_POST['smva_lang'] ) ),
-                ) ),
+                'body'    => wp_json_encode( $sync ),
                 'timeout' => 10,
             ) );
         }

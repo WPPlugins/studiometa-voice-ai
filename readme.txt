@@ -4,7 +4,7 @@ Donate link: https://studiometa.io/
 Tags: ai voice agent, ai chatbot, voice assistant, appointment booking, gutenberg block
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 1.7.17
+Stable tag: 1.7.18
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -85,7 +85,7 @@ If you want unlimited or higher quotas, visit [studiometa.io/pricing](https://st
 * Every 5 minutes (cached): to check current quota status (decides whether the widget shows voice, chat, both, or an upgrade button)
 * When a visitor uses the voice or chat widget: a WebSocket connection is opened to `wss://api2.studiometa.io/voice` to stream audio and messages
 
-**Data sent:** site URL, admin email, business name, your custom agent configuration (name, voice, system prompt, knowledge base text, suggested questions, custom tools), and during sessions: visitor audio and chat messages (processed only for the duration of the conversation).
+**Data sent:** site URL, admin email, business name, business phone number (only if you enter one), your custom agent configuration (name, voice, system prompt, knowledge base text, suggested questions, custom tools), and during sessions: visitor audio and chat messages (processed only for the duration of the conversation).
 
 **Data NOT sent:** WordPress user passwords, post content (unless you explicitly import it via "Import KB"), visitor IP addresses, visitor names or accounts.
 
@@ -275,6 +275,12 @@ The full source code of this plugin, including the unminified version of widget.
 https://github.com/Pejvak2001/studiometa-voice-ai
 
 == Changelog ==
+
+= 1.7.18 =
+* Added: a Business Phone field in Settings. This is the only number your assistant will ever give a visitor, and it is worth filling in even if the number already appears in your knowledge base.
+* Fixed: the assistant could invent a phone number when asked how to reach you. If it had no number on file it would sometimes supply a plausible-looking one rather than say it had none — sending visitors to a stranger. It now states the number you entered, or says plainly that there is no phone number, and a number that is not yours is blocked from appearing on screen at all.
+* Fixed: internal wording from the assistant's own tools could occasionally appear in the middle of a reply. Replies are now cleaned before they reach the visitor.
+* Improved: the same no-invented-details rules now apply to text chat, which had been relying on the assistant's judgement alone.
 
 = 1.7.17 =
 * Fixed: call recordings now play on sites that set a Content-Security-Policy. Playback used a blob: URL, which such a policy blocks unless it names "media-src ... blob:" — the player failed instantly and reported it as an unreadable audio file. It now plays from the plugin's own same-origin URL, which every policy already allows.
@@ -546,6 +552,9 @@ https://github.com/Pejvak2001/studiometa-voice-ai
 * Initial release
 
 == Upgrade Notice ==
+
+= 1.7.18 =
+Fixes the assistant occasionally inventing a phone number when asked how to reach you. Recommended for all users. After upgrading, set your number in Settings → Business Phone, or leave it empty if you have none.
 
 = 1.2.0 =
 Per-site agent isolation. If you have used the same license on multiple sites, please review your active site after upgrade.

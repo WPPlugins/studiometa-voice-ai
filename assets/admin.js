@@ -484,6 +484,7 @@ jQuery(function($) {
             nonce: window.smvaAdmin.nonce,
             smva_lang: $('[name=smva_lang]').val(),
             smva_business_name: $('[name=smva_business_name]').val(),
+            smva_business_phone: $('[name=smva_business_phone]').val(),
             smva_greeting: $('[name=smva_greeting]').val(),
             smva_widget_color: $('[name=smva_widget_color]').val(),
             smva_widget_position: $('[name=smva_widget_position]').val(),
