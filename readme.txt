@@ -4,7 +4,7 @@ Donate link: https://studiometa.io/
 Tags: ai voice agent, ai chatbot, voice assistant, appointment booking, gutenberg block
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 1.7.18
+Stable tag: 1.7.19
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -275,6 +275,9 @@ The full source code of this plugin, including the unminified version of widget.
 https://github.com/Pejvak2001/studiometa-voice-ai
 
 == Changelog ==
+
+= 1.7.19 =
+* Fixed: a phone number shown on screen in a right-to-left conversation (e.g. Persian, Arabic) could display with the "+" moved to the end, making a correct number look wrong at a glance. The stored and spoken number was never affected — only how it was written on screen. Numbers, email addresses and links now always display left-to-right regardless of the conversation's language.
 
 = 1.7.18 =
 * Added: a Business Phone field in Settings. This is the only number your assistant will ever give a visitor, and it is worth filling in even if the number already appears in your knowledge base.
@@ -552,6 +555,9 @@ https://github.com/Pejvak2001/studiometa-voice-ai
 * Initial release
 
 == Upgrade Notice ==
+
+= 1.7.19 =
+Fixes a phone number sometimes displaying with the "+" in the wrong place in a right-to-left conversation (Persian, Arabic). Cosmetic only — recommended for anyone using a right-to-left language.
 
 = 1.7.18 =
 Fixes the assistant occasionally inventing a phone number when asked how to reach you. Recommended for all users. After upgrading, set your number in Settings → Business Phone, or leave it empty if you have none.

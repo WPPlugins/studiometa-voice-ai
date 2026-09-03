@@ -2589,11 +2589,20 @@ function smvaDisplayTextCardHtml(p){
   else if(kind==='url'){href=/^https?:\/\//i.test(text)?text:'https://'+text;icon='\ud83d\udd17';primary='Open';}
   else if(kind==='address'){href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(text);icon='\ud83d\udccd';primary='Map';}
   var esc=smvaEscHtml;
+  // phone/email/url are always written left-to-right regardless of the
+  // widget's own language, so the value must carry its own dir rather than
+  // inherit the panel's. Left to inherit, a leading '+' in a phone number sat
+  // inside an RTL flow gets reordered to the end by the Unicode bidi
+  // algorithm \u2014 the digits displayed correctly, only the sign moved, which
+  // reads as a wrong number even though the stored value never changed. An
+  // address is free text an owner may have written in the RTL language
+  // itself, so it is left to inherit direction like any other prose.
+  var ltrValue=(kind==='phone'||kind==='email'||kind==='url');
   // The value rides on the element as a data attribute rather than in a
   // closure, because the copy handler is delegated and only ever sees the DOM.
   return '<div class="smva-dt smva-dt-'+esc(kind)+'" data-smva-dt="'+esc(text)+'">'+
     '<div class="smva-dt-icon">'+icon+'</div>'+
-    '<div class="smva-dt-body"><div class="smva-dt-label">'+esc(label)+'</div><div class="smva-dt-value">'+esc(text)+'</div></div>'+
+    '<div class="smva-dt-body"><div class="smva-dt-label">'+esc(label)+'</div><div class="smva-dt-value"'+(ltrValue?' dir="ltr"':'')+'>'+esc(text)+'</div></div>'+
     '<div class="smva-dt-actions">'+
       (href?'<a class="smva-dt-btn smva-dt-primary" href="'+esc(href)+'" target="_blank" rel="noopener">'+esc(primary)+'</a>':'')+
       '<button class="smva-dt-btn smva-dt-copy" type="button">Copy</button>'+
