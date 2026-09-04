@@ -301,11 +301,18 @@ class SMVA_Plugin {
      * Gutenberg block so the widget can be placed inline via the block
      * inserter, not just the [smva_widget] shortcode.
      */
+    public function load_textdomain() {
+        load_plugin_textdomain( 'studiometa-voice-ai', false, dirname( plugin_basename( SMVA_PATH . 'studiometa-voice-ai.php' ) ) . '/languages' );
+    }
+
     public function register_block() {
         register_block_type( SMVA_PATH . 'blocks/widget' );
     }
 
     private function __construct() {
+        // Load the bundled translations (e.g. fa_IR). Without this the .mo files
+        // in /languages never loaded for a non-wordpress.org install.
+        add_action( 'init',                  array( $this, 'load_textdomain' ) );
         add_action( 'init',                  array( $this, 'register_block' ) );
         add_action( 'admin_menu',            array( $this, 'admin_menu' ) );
         add_action( 'admin_enqueue_scripts', array( $this, 'admin_assets' ) );
@@ -348,7 +355,8 @@ class SMVA_Plugin {
 
         // Back-compat: any lead-notification events still queued on older installs
         // are handled synchronously here so they don't get lost after the upgrade.
-        add_action( 'smva_lead_notify_event', array( $this, 'maybe_notify_owner_of_lead' ) );
+        // (Removed a dead cron hook: 'smva_lead_notify_event' was never
+        // scheduled anywhere; lead notification is done inline in ajax_capture_lead.)
         add_action( 'wp_ajax_smva_reactivate_here',     array( $this, 'ajax_reactivate_here' ) );
         add_action( 'wp_ajax_smva_health_check',       array( $this, 'ajax_health_check' ) );
         add_action( 'wp_ajax_smva_get_event_logs',     array( $this, 'ajax_get_event_logs' ) );
@@ -357,6 +365,12 @@ class SMVA_Plugin {
         // AJAX — public (widget quota check)
         add_action( 'wp_ajax_nopriv_smva_widget_quota', array( $this, 'ajax_widget_quota' ) );
         add_action( 'wp_ajax_smva_widget_quota',        array( $this, 'ajax_widget_quota' ) );
+        // Mints the short-lived widget token so the long-lived credentials never
+        // reach the browser. Public, like widget_quota, because a visitor
+        // legitimately needs it to use the widget on this site; the token it
+        // returns is short-lived and origin-scoped, not the reusable secret.
+        add_action( 'wp_ajax_nopriv_smva_ws_token', array( $this, 'ajax_ws_token' ) );
+        add_action( 'wp_ajax_smva_ws_token',        array( $this, 'ajax_ws_token' ) );
         add_action( 'wp_ajax_smva_voice_sessions',   array( $this, 'ajax_voice_sessions' ) );
         add_action( 'wp_ajax_smva_voice_transcript', array( $this, 'ajax_voice_transcript' ) );
         add_action( 'wp_ajax_smva_voice_summarize',  array( $this, 'ajax_voice_summarize' ) );
@@ -1007,7 +1021,15 @@ class SMVA_Plugin {
         $mode = $this->get_widget_mode();
         if ( $mode === 'hidden' ) return;
 
-        wp_enqueue_script( 'smva-widget', SMVA_URL . 'assets/widget.js', array(), SMVA_VERSION, true );
+        // Load in the footer and defer parsing so the 173 KB widget never blocks
+        // first paint. `strategy` needs WP 6.3+; fall back to the plain footer
+        // enqueue below that.
+        global $wp_version;
+        if ( version_compare( $wp_version, '6.3', '>=' ) ) {
+            wp_enqueue_script( 'smva-widget', SMVA_URL . 'assets/widget.js', array(), SMVA_VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
+        } else {
+            wp_enqueue_script( 'smva-widget', SMVA_URL . 'assets/widget.js', array(), SMVA_VERSION, true );
+        }
     }
 
     /**
@@ -1020,7 +1042,14 @@ class SMVA_Plugin {
 
         if ( ! $voice_enabled && ! $chat_enabled ) return 'hidden';
 
-        $quota = $this->get_quota_status();
+        // On a front-end page view, read the cache only — never make the 8s
+        // blocking call (or write options) mid-render. If the cache is cold,
+        // warm it out of band so the next visitor has a fresh value.
+        $on_front = ! is_admin();
+        $quota = $this->get_quota_status( false, ! $on_front );
+        if ( $on_front && ! empty( $quota['error'] ) && $quota['error'] === 'no_cache' ) {
+            $this->warm_quota_cache_async();
+        }
 
         // If backend unavailable, assume everything is fine (graceful)
         if ( empty( $quota ) || ! empty( $quota['error'] ) ) {
@@ -1058,8 +1087,14 @@ class SMVA_Plugin {
             // Absolute, because widget.js writes its own @font-face and runs on
             // pages whose base URL has nothing to do with this directory.
             'assetsUrl'         => SMVA_URL . 'assets/',
-            'internalToken'     => $token,
-            'licenseKey'        => get_option( 'smva_license_key', '' ),
+            // The long-lived internal_token and the license key used to be
+            // printed here, readable by every visitor and every third-party
+            // script on the page. They are gone. The widget now fetches a
+            // short-lived, origin-scoped token at call time via the
+            // smva_ws_token AJAX action, which holds the real credentials
+            // server-side. `ready` just tells the widget a licence is present
+            // (this block only renders when $token is non-empty).
+            'ready'             => true,
             'wsUrl'             => SMVA_WS_URL,
             'apiUrl'            => SMVA_API_URL,
             'ajaxUrl'           => admin_url( 'admin-ajax.php' ),
@@ -1291,10 +1326,34 @@ class SMVA_Plugin {
      *     'expires_at'          => string|null,
      *   )
      */
-    public function get_quota_status( $force_refresh = false ) {
+    /**
+     * Warm the quota cache without blocking the current render. Fires one
+     * non-blocking loopback request to our own admin-ajax endpoint, which does
+     * the real (cached) fetch server-side. A short in-flight flag stops every
+     * visitor on a cold cache from firing one at once.
+     */
+    private function warm_quota_cache_async() {
+        if ( get_transient( 'smva_quota_warming' ) ) return;
+        set_transient( 'smva_quota_warming', 1, 30 );
+        wp_remote_get( admin_url( 'admin-ajax.php?action=smva_widget_quota' ), array(
+            'timeout'   => 0.01,
+            'blocking'  => false,
+            'sslverify' => false,
+        ) );
+    }
+
+    public function get_quota_status( $force_refresh = false, $allow_remote = true ) {
         if ( ! $force_refresh ) {
             $cached = get_transient( $this->quota_cache_key() );
             if ( is_array( $cached ) ) return $cached;
+        }
+
+        // Front-end render must never block on the network (or write options)
+        // while a visitor waits for the page. When the cache is cold and remote
+        // fetching is disallowed, return empty (callers treat this as "assume
+        // available") and warm the cache out of band instead.
+        if ( ! $allow_remote ) {
+            return array( 'error' => 'no_cache' );
         }
 
         $license_key    = get_option( 'smva_license_key', '' );
@@ -1478,6 +1537,52 @@ class SMVA_Plugin {
     }
 
 
+    /**
+     * Mint a short-lived widget token by calling the backend with the real
+     * license key + internal token (held here in options, never sent to the
+     * browser). Cached briefly so a burst of page loads does not hammer the
+     * backend. Returns { token, expires_in } to the widget.
+     */
+    public function ajax_ws_token() {
+        $this->check_public_rate_limit( 'ws_token', 3 );
+
+        $license_key    = get_option( 'smva_license_key', '' );
+        $internal_token = get_option( 'smva_internal_token', '' );
+        if ( empty( $license_key ) || empty( $internal_token ) ) {
+            wp_send_json_error( array( 'message' => 'Widget not configured' ), 403 );
+        }
+
+        // Serve a still-valid cached token rather than minting on every call.
+        $cached = get_transient( 'smva_ws_token_cache' );
+        if ( is_array( $cached ) && ! empty( $cached['token'] ) ) {
+            wp_send_json_success( $cached );
+        }
+
+        $response = wp_remote_post( SMVA_API_V1 . '/plugin/session-token', array(
+            'headers' => array( 'Content-Type' => 'application/json' ),
+            'body'    => wp_json_encode( array(
+                'license_key'    => $license_key,
+                'internal_token' => $internal_token,
+            ) ),
+            'timeout' => 8,
+        ) );
+
+        if ( is_wp_error( $response ) || wp_remote_retrieve_response_code( $response ) !== 200 ) {
+            wp_send_json_error( array( 'message' => 'Could not obtain session token' ), 502 );
+        }
+
+        $data = json_decode( wp_remote_retrieve_body( $response ), true );
+        if ( empty( $data['token'] ) ) {
+            wp_send_json_error( array( 'message' => 'Invalid token response' ), 502 );
+        }
+
+        $expires_in = intval( $data['expires_in'] ?? 900 );
+        $out = array( 'token' => (string) $data['token'], 'expires_in' => $expires_in );
+        // Cache to ~1 minute short of expiry so a returned token is always live.
+        set_transient( 'smva_ws_token_cache', $out, max( 30, $expires_in - 60 ) );
+        wp_send_json_success( $out );
+    }
+
     // ── Health / Event Logs ──────────────────────────────────────────────────
 
     private function add_event_log( $type, $message, $context = array() ) {
@@ -1638,11 +1743,14 @@ class SMVA_Plugin {
         check_ajax_referer( 'smva_nonce', 'nonce' );
         $this->require_admin_capability();
         $key      = get_option( 'smva_license_key', '' );
+        $token    = get_option( 'smva_internal_token', '' );
         $site_url = get_site_url();
 
+        // Send the internal token too: the backend prefers it as the strong
+        // second factor, so a license key alone can no longer deactivate a site.
         wp_remote_post( SMVA_API_V1 . '/plugin/license/deactivate', array(
             'headers' => array( 'Content-Type' => 'application/json' ),
-            'body'    => wp_json_encode( array( 'license_key' => $key, 'site_url' => $site_url ) ),
+            'body'    => wp_json_encode( array( 'license_key' => $key, 'internal_token' => $token, 'site_url' => $site_url ) ),
             'timeout' => 10,
         ) );
 
@@ -2936,12 +3044,15 @@ class SMVA_Plugin {
         check_ajax_referer( 'smva_nonce', 'nonce' );
         if ( ! current_user_can( 'manage_options' ) ) { wp_send_json_error( 'Unauthorized', 403 ); }
         $license_key = get_option( 'smva_license_key', '' );
+        $internal_token = get_option( 'smva_internal_token', '' );
         $api_url     = SMVA_API_V1;
         $session_id  = sanitize_text_field( wp_unslash( $_GET['session_id'] ?? '' ) );
         if ( ! $session_id ) { wp_send_json_error( 'Missing session_id' ); }
+        // Credentials go in headers, never the query string: a key in the URL
+        // lands in the backend's access logs and in redirect Location headers.
         $response = wp_remote_get(
-            "{$api_url}/plugin/voice-summary/sessions/{$session_id}/transcript?license_key=" . urlencode( $license_key ),
-            [ 'timeout' => 15, 'headers' => [ 'x-license-key' => $license_key ] ]
+            "{$api_url}/plugin/voice-summary/sessions/{$session_id}/transcript",
+            [ 'timeout' => 15, 'headers' => [ 'x-license-key' => $license_key, 'x-internal-token' => $internal_token ] ]
         );
         if ( is_wp_error( $response ) ) { wp_send_json_error( $response->get_error_message() ); }
         $body = json_decode( wp_remote_retrieve_body( $response ), true );
@@ -2953,11 +3064,12 @@ class SMVA_Plugin {
         if ( ! current_user_can( 'manage_options' ) ) { wp_send_json_error( 'Unauthorized', 403 ); }
         $license_key = get_option( 'smva_license_key', '' );
         $api_url     = SMVA_API_V1;
+        $internal_token = get_option( 'smva_internal_token', '' );
         $session_id  = sanitize_text_field( wp_unslash( $_POST['session_id'] ?? '' ) );
         if ( ! $session_id ) { wp_send_json_error( 'Missing session_id' ); }
         $response = wp_remote_post(
             "{$api_url}/plugin/voice-summary/sessions/{$session_id}/summarize",
-            [ 'timeout' => 30, 'headers' => [ 'x-license-key' => $license_key, 'Content-Type' => 'application/json' ], 'body' => '{}' ]
+            [ 'timeout' => 30, 'headers' => [ 'x-license-key' => $license_key, 'x-internal-token' => $internal_token, 'Content-Type' => 'application/json' ], 'body' => '{}' ]
         );
         if ( is_wp_error( $response ) ) { wp_send_json_error( $response->get_error_message() ); }
         $body = json_decode( wp_remote_retrieve_body( $response ), true );
@@ -3043,20 +3155,24 @@ class SMVA_Plugin {
         $api_url        = untrailingslashit( SMVA_API_V1 );
         $session_id_enc = rawurlencode( $session_id );
         $track_enc      = rawurlencode( $track );
-        $license_qs     = 'license_key=' . rawurlencode( $license_key ) . '&internal_token=' . rawurlencode( $internal_token );
+        // Credentials are sent as x-license-key / x-internal-token headers by the
+        // proxy below (the backend accepts either). They are deliberately NOT put
+        // in the query string any more: a key in the URL lands in the backend's
+        // access logs and in redirect Location headers.
+        $track_qs       = "track={$track_enc}";
 
         $candidates = array();
         if ( $this->is_allowed_api_url( $source_url ) ) {
             $candidates[] = $source_url;
         }
 
-        $candidates[] = "{$api_url}/plugin/voice-summary/sessions/{$session_id_enc}/recording?{$license_qs}&track={$track_enc}";
-        $candidates[] = "{$api_url}/plugin/voice-summary/sessions/{$session_id_enc}/recording?{$license_qs}";
-        $candidates[] = "{$api_url}/plugin/voice-summary/sessions/{$session_id_enc}/audio?{$license_qs}&track={$track_enc}";
-        $candidates[] = "{$api_url}/plugin/voice-summary/sessions/{$session_id_enc}/audio?{$license_qs}";
-        $candidates[] = "{$api_url}/plugin/voice-summary/recordings/{$session_id_enc}?{$license_qs}&track={$track_enc}";
-        $candidates[] = "{$api_url}/plugin/voice-sessions/{$session_id_enc}/recording?{$license_qs}&track={$track_enc}";
-        $candidates[] = "{$api_url}/plugin/voice-sessions/{$session_id_enc}/audio?{$license_qs}";
+        $candidates[] = "{$api_url}/plugin/voice-summary/sessions/{$session_id_enc}/recording?{$track_qs}";
+        $candidates[] = "{$api_url}/plugin/voice-summary/sessions/{$session_id_enc}/recording";
+        $candidates[] = "{$api_url}/plugin/voice-summary/sessions/{$session_id_enc}/audio?{$track_qs}";
+        $candidates[] = "{$api_url}/plugin/voice-summary/sessions/{$session_id_enc}/audio";
+        $candidates[] = "{$api_url}/plugin/voice-summary/recordings/{$session_id_enc}?{$track_qs}";
+        $candidates[] = "{$api_url}/plugin/voice-sessions/{$session_id_enc}/recording?{$track_qs}";
+        $candidates[] = "{$api_url}/plugin/voice-sessions/{$session_id_enc}/audio";
 
         return array_values( array_unique( $candidates ) );
     }

@@ -10,14 +10,18 @@
     // it. Never hard-code this — a stale version makes every log ambiguous.
     window.SMVAAudioDebug.version = cfg.pluginVersion || 'unknown';
     window.SMVAAudioDebug.hasConfig = !!window.smvaConfig;
-    window.SMVAAudioDebug.hasInternalToken = !!cfg.internalToken;
-    if (!cfg.internalToken) { window.SMVAAudioDebug.loadError = 'Missing internalToken'; console.warn('[SMVA] No token'); return; }
+    // The widget used to require cfg.internalToken here, which meant the
+    // long-lived token had to be printed into page HTML. It no longer is: the
+    // bootstrap now emits a plain `ready` flag (set on the same condition — a
+    // licence is present), and the widget fetches a short-lived token at call
+    // time via getWsToken(). Accept the legacy internalToken as a fallback so an
+    // old bootstrap still loads.
+    window.SMVAAudioDebug.hasInternalToken = !!(cfg.ready || cfg.internalToken);
+    if (!cfg.ready && !cfg.internalToken) { window.SMVAAudioDebug.loadError = 'Widget not ready (no licence)'; console.warn('[SMVA] Not ready'); return; }
 
     const CONFIG = {
         pluginVersion: cfg.pluginVersion || 'unknown',
         assetsUrl: cfg.assetsUrl || '',
-        internalToken: cfg.internalToken,
-        licenseKey: cfg.licenseKey || '',
         wsUrl: cfg.wsUrl || 'wss://api2.studiometa.io/voice',
         apiUrl: cfg.apiUrl || 'https://api2.studiometa.io',
         ajaxUrl: cfg.ajaxUrl || '',
@@ -564,7 +568,7 @@
     const CLOSE_IC = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
 
     function h(id) { return document.getElementById(id); }
-    function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+    function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 
     function saveLeadFragment(field, label, value, source) {
         if (!CONFIG.ajaxUrl || !CONFIG.widgetNonce || !value) return;
@@ -622,6 +626,31 @@
     }
     function setSt(txt) { const e = h('smva-status'); if(e) e.textContent = txt; }
 
+    // Short-lived, origin-scoped credential for the backend, fetched fresh at
+    // call time from the WordPress proxy (which holds the real license key and
+    // internal token server-side). The widget never sees those long-lived
+    // secrets, so they no longer sit in page source for any visitor or
+    // third-party script to lift and replay from another origin.
+    var _wsToken = null, _wsTokenExp = 0;
+    async function getWsToken() {
+        var now = Date.now();
+        if (_wsToken && now < _wsTokenExp) return _wsToken;
+        if (!CONFIG.ajaxUrl) return null;
+        try {
+            var res = await fetch(CONFIG.ajaxUrl + '?action=smva_ws_token', { method: 'GET', credentials: 'same-origin' });
+            var j = await res.json();
+            // WordPress wp_send_json_success wraps the payload in { success, data }.
+            var data = (j && j.data) ? j.data : j;
+            if (data && data.token) {
+                _wsToken = data.token;
+                // Refresh a minute before the server's own expiry.
+                _wsTokenExp = now + Math.max(0, ((data.expires_in || 900) - 60) * 1000);
+                return _wsToken;
+            }
+        } catch (e) {}
+        return null;
+    }
+
     function saveChatHistory() {
         if (!chatHistory.length || !CONFIG.ajaxUrl) return;
         if (!chatSessionId) {
@@ -640,8 +669,7 @@
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                license_key: CONFIG.licenseKey,
-                internal_token: CONFIG.internalToken,
+                session_token: _wsToken,
                 session_id: chatSessionId,
                 messages: chatHistory.slice(chatSavedCount),
             })
@@ -865,7 +893,7 @@
     function buildCTA() {
         const w = document.createElement('div'); w.id = 'smva';
         w.innerHTML = ''
-            + '<div id="smva-panel" class="hide">'
+            + '<div id="smva-panel" class="hide" role="dialog" aria-modal="true" aria-label="AI assistant">'
                 + '<div class="smva-hdr"><div class="smva-av">' + GEM_IC + '</div><div class="smva-hi"><span class="smva-hn">' + esc(CONFIG.businessName) + '</span><span class="smva-hs">' + esc(t('limit_reached')) + '</span></div><button class="smva-x" id="smva-x">' + CLOSE_IC + '</button></div>'
                 + '<div class="smva-cta-body"><div class="smva-cta-icon">💎</div><h3 class="smva-cta-title">' + esc(t('upgrade_title')) + '</h3><p>' + esc(t('upgrade_body')) + '</p><a class="smva-cta-btn" href="' + esc(CONFIG.pricingUrl) + '" target="_blank" rel="noopener">' + esc(t('upgrade_btn')) + ' →</a></div>'
             + '</div>'
@@ -912,7 +940,7 @@
                     + '<div class="smva-viz" id="smva-viz"><span class="smva-bar"></span><span class="smva-bar" style="animation-delay:.1s"></span><span class="smva-bar" style="animation-delay:.2s"></span><span class="smva-bar" style="animation-delay:.3s"></span><span class="smva-bar" style="animation-delay:.4s"></span></div>'
                     + '<div class="smva-timer" id="smva-timer">00:00</div>'
                     + '<div class="smva-progress" id="smva-progress"><div class="smva-progress-fill" id="smva-progress-fill"></div></div>'
-                    + '<div class="smva-status-text" id="smva-voice-status">' + t('ready') + '</div>'
+                    + '<div class="smva-status-text" id="smva-voice-status" aria-live="polite">' + t('ready') + '</div>'
                     + '<div class="smva-speak-hint" id="smva-speak-hint" style="display:none;font-size:11px;color:' + c + ';background:' + c + '11;border:1px solid ' + c + '33;border-radius:20px;padding:5px 14px;margin-top:4px;text-align:center;opacity:0;transition:opacity 1s ease">' + t('speak_hint') + '</div>'
                 + '</div>'
                 + '<div class="smva-voice-ft">'
@@ -945,7 +973,7 @@
 
         const chatPanel = caps.chat
             ? '<div class="smva-tab-content ' + (activeTab==='chat'?'active':'') + '" id="smva-chat-tab">'
-                + '<div class="smva-msgs" id="smva-msgs"></div>'
+                + '<div class="smva-msgs" id="smva-msgs" role="log" aria-live="polite" aria-relevant="additions"></div>'
                 + chipsHtml
                 + '<div class="smva-chat-ft"><div class="smva-input-row"><textarea class="smva-input" id="smva-input" placeholder="' + t('placeholder') + '" rows="1"></textarea><button class="smva-send" id="smva-send">' + SEND_IC + '</button></div></div>'
               + '</div>'
@@ -953,8 +981,8 @@
 
         const w = document.createElement('div'); w.id = 'smva';
         w.innerHTML = ''
-            + '<div id="smva-panel" class="hide">'
-                + '<div class="smva-hdr"><div class="smva-av">' + GEM_IC + '</div><div class="smva-hi"><span class="smva-hn">' + esc(CONFIG.businessName) + '</span><span class="smva-hs" id="smva-status">' + t('online') + '</span></div><button class="smva-x" id="smva-x">' + CLOSE_IC + '</button></div>'
+            + '<div id="smva-panel" class="hide" role="dialog" aria-modal="true" aria-label="AI assistant">'
+                + '<div class="smva-hdr"><div class="smva-av">' + GEM_IC + '</div><div class="smva-hi"><span class="smva-hn">' + esc(CONFIG.businessName) + '</span><span class="smva-hs" id="smva-status" aria-live="polite">' + t('online') + '</span></div><button class="smva-x" id="smva-x">' + CLOSE_IC + '</button></div>'
                 + tabsBar + voicePanel + chatPanel + textInputPanel
             + '</div>'
             + (CONFIG.widgetStyle === 'pill'
@@ -1304,11 +1332,13 @@
             traceAdd('mic_ready', { waitMs: Math.round(traceNow() - micRequestedAt) });
 
             const wsOpenedAt = traceNow();
-            ws = new WebSocket(CONFIG.wsUrl + '?token=' + CONFIG.internalToken);
+            const voiceTok = await getWsToken();
+            if (!voiceTok) { setSt(t('error') || 'Error'); endCall('token_error'); return; }
+            ws = new WebSocket(CONFIG.wsUrl + '?token=' + encodeURIComponent(voiceTok));
 
             ws.onopen = () => {
                 traceAdd('ws_open', { connectMs: Math.round(traceNow() - wsOpenedAt) });
-                ws.send(JSON.stringify({ type: 'start', licenseKey: CONFIG.internalToken, sessionId: widgetSessionId, sessionType: 'voice', isChatOnly: false, callCooldown: CONFIG.callCooldown || 20, maxCallDuration: CONFIG.maxCallDuration || 10, silenceTimeout: CONFIG.silenceTimeout || 60 }));
+                ws.send(JSON.stringify({ type: 'start', licenseKey: voiceTok, sessionId: widgetSessionId, sessionType: 'voice', isChatOnly: false, callCooldown: CONFIG.callCooldown || 20, maxCallDuration: CONFIG.maxCallDuration || 10, silenceTimeout: CONFIG.silenceTimeout || 60 }));
                 voiceState = 'active';
                 setSt(t('on_call'));
                 h('smva-voice-status').textContent = t('on_call');
@@ -2212,9 +2242,11 @@
     async function connectChatSession(firstMessage) {
         try {
             if (chatWs) { chatWs.close(); chatWs = null; }
-            chatWs = new WebSocket(CONFIG.wsUrl + '?token=' + CONFIG.internalToken);
+            const chatTok = await getWsToken();
+            if (!chatTok) { return; }
+            chatWs = new WebSocket(CONFIG.wsUrl + '?token=' + encodeURIComponent(chatTok));
             let pendingMessage = firstMessage;
-            chatWs.onopen = () => { chatWs.send(JSON.stringify({ type: 'start', licenseKey: CONFIG.internalToken, sessionType: 'chat', isChatOnly: true })); };
+            chatWs.onopen = () => { chatWs.send(JSON.stringify({ type: 'start', licenseKey: chatTok, sessionType: 'chat', isChatOnly: true })); };
             chatWs.onmessage = (e) => {
                 try {
                     const data = JSON.parse(e.data);

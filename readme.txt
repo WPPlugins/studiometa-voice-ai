@@ -4,7 +4,7 @@ Donate link: https://studiometa.io/
 Tags: ai voice agent, ai chatbot, voice assistant, appointment booking, gutenberg block
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 1.7.19
+Stable tag: 1.7.21
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -275,6 +275,18 @@ The full source code of this plugin, including the unminified version of widget.
 https://github.com/Pejvak2001/studiometa-voice-ai
 
 == Changelog ==
+
+= 1.7.21 =
+* Privacy: uninstalling the plugin now removes all stored data, including captured leads and any connected HubSpot token. Only your license credentials are kept so a reinstall restores your plan.
+* Performance: the widget script now loads deferred, and the front end no longer makes a blocking network call while a page renders — quota is read from cache and refreshed in the background.
+* Accessibility: the assistant panel and transcript now expose dialog and live-region roles for screen readers.
+* Fixed: bundled translations (e.g. Persian) now load correctly, and removed an unused internal event hook.
+* Hardening: additional server-side input limits and safer error handling.
+
+= 1.7.20 =
+* Improved security: the widget no longer places long-lived credentials in page HTML. It now requests a short-lived, single-site access token at the moment a conversation starts, so nothing reusable is exposed to visitors or other scripts on the page.
+* Improved: voice and chat sessions are now tied to the site they were issued for, and admin requests for transcripts and recordings send their credentials in headers rather than the URL.
+* Hardened: assorted server-side checks around license activation and knowledge-base website crawling.
 
 = 1.7.19 =
 * Fixed: a phone number shown on screen in a right-to-left conversation (e.g. Persian, Arabic) could display with the "+" moved to the end, making a correct number look wrong at a glance. The stored and spoken number was never affected — only how it was written on screen. Numbers, email addresses and links now always display left-to-right regardless of the conversation's language.

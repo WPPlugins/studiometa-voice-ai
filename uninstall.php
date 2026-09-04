@@ -35,82 +35,45 @@ if ( $license_key && $internal_token ) {
     ) );
 }
 
-// ── Delete all plugin options ───────────────────────────────────────────────
-$options = array(
-    // License / trial state — NOTE: smva_license_key and smva_internal_token
-    // are intentionally kept so reinstalling restores the existing license.
-    'smva_plan',
-    'smva_engine',
-    'smva_engine_label',
-    'smva_trial_attempted',
-    'smva_trial_last_attempt',
-    'smva_trial_notice_dismissed',
-    'smva_review_notice_dismissed',
-    'smva_review_first_seen',
-    'smva_review_notice_next',
-    'smva_synced_from_backend',
-    'smva_site_replaced_notice',
-    'smva_site_replaced_message',
+// ── Delete ALL plugin data ──────────────────────────────────────────────────
+//
+// Only the two license credentials are kept, so reinstalling restores the
+// existing license. EVERYTHING else is removed — including visitor PII
+// (smva_local_leads: names, emails, phone numbers) and the third-party
+// integration secret (smva_hubspot_token), both of which used to be left behind
+// on a site the owner had explicitly deleted the plugin from.
+//
+// A prefix sweep rather than a hand-maintained list, so an option added in a
+// future version cannot be forgotten here.
+$smva_keep = array( 'smva_license_key', 'smva_internal_token' );
 
-    // Widget settings
-    'smva_widget_color',
-    'smva_widget_position',
-    'smva_widget_style',
-    'smva_default_tab',
-    'smva_voice_enabled',
-    'smva_chat_enabled',
-    'smva_max_call_duration',
-    'smva_silence_timeout',
-    'smva_call_cooldown',
-
-    // Appointments — local mirrors only. The real working hours live on the
-    // backend against the license, so deleting these loses nothing: they are
-    // refetched when the license is re-activated.
-    'smva_booking_enabled',
-    'smva_booking_config',
-    'smva_info_documents',
-    'smva_caller_memory_enabled',
-
-    // Phone (Twilio) — display mirrors only, no secret among them: the auth
-    // token lives encrypted on the backend and was never stored here.
-    'smva_phone_connected',
-    'smva_phone_number',
-    'smva_phone_sid_masked',
-
-    // Content settings — intentionally kept because they're synced from backend
-    // and will be restored when the license is re-activated.
-    // 'smva_lang',
-    // 'smva_greeting',
-    // 'smva_business_name',
-    // 'smva_suggested_questions',
-);
-
-foreach ( $options as $option ) {
-    delete_option( $option );
-    // For multisite (just in case)
-    delete_site_option( $option );
+if ( ! function_exists( 'smva_purge_options' ) ) {
+    function smva_purge_options( $keep ) {
+        global $wpdb;
+        // Regular options (includes transients, stored as _transient_smva_*
+        // and _transient_timeout_smva_*).
+        $names = $wpdb->get_col(
+            "SELECT option_name FROM {$wpdb->options}
+             WHERE option_name LIKE 'smva\\_%'
+                OR option_name LIKE '\\_transient\\_smva\\_%'
+                OR option_name LIKE '\\_transient\\_timeout\\_smva\\_%'
+                OR option_name LIKE '\\_transient\\_smva\\_rl\\_%'"
+        );
+        foreach ( (array) $names as $name ) {
+            if ( in_array( $name, $keep, true ) ) { continue; }
+            delete_option( $name );
+        }
+    }
 }
 
-// ── Delete transients ──────────────────────────────────────────────────────
-delete_transient( 'smva_quota_cache' );
-delete_site_transient( 'smva_quota_cache' );
-
-// The per-license caches are keyed by a hash of the credentials, which are
-// deliberately retained above so a reinstall keeps working — so the key can
-// still be recomputed here rather than left behind.
-$smva_cache_hash = md5( get_option( 'smva_license_key', '' ) . '|' . get_option( 'smva_internal_token', '' ) );
-delete_transient( 'smva_quota_cache_v2_' . $smva_cache_hash );
-delete_transient( 'smva_voices_cache_' . $smva_cache_hash );
+smva_purge_options( $smva_keep );
 
 // ── Multisite: clean up across all sites ───────────────────────────────────
 if ( is_multisite() ) {
     $sites = get_sites( array( 'number' => 0, 'fields' => 'ids' ) );
     foreach ( $sites as $blog_id ) {
         switch_to_blog( $blog_id );
-        foreach ( $options as $option ) {
-            delete_option( $option );
-        }
-        delete_transient( 'smva_quota_cache' );
+        smva_purge_options( $smva_keep );
         restore_current_blog();
     }
 }
