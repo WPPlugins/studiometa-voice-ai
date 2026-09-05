@@ -3316,32 +3316,32 @@ class SMVA_Plugin {
         // one at a time and would produce partial emails. The complete lead is sent
         // as one payload to ajax_capture_lead(), which emails the full record.
 
-        // Push to HubSpot if connected (non-blocking, best-effort)
+        // Push to HubSpot if connected (non-blocking, best-effort).
+        //
+        // ONLY the email fragment goes out from here. The v1 createOrUpdate endpoint
+        // keys on the address, so re-sending the same one updates the existing contact
+        // rather than adding another. A name or phone fragment has no such key: it used
+        // to POST /crm/v3/objects/contacts, a plain create, so a visitor who typed name,
+        // then phone, then email produced THREE contacts in HubSpot for one person —
+        // two of them near-empty — and the complete record pushed from
+        // ajax_capture_lead() below made no difference, because those two were already
+        // there and nothing could match them back.
+        //
+        // Name and phone therefore reach HubSpot only as part of the complete record.
+        // The email fragment stays because it is idempotent and it is the one field
+        // worth having if the visitor abandons the conversation before the model calls
+        // save_lead — which is what emits lead_captured, and is not guaranteed.
         $hs_token = get_option( 'smva_hubspot_token', '' );
-        if ( $hs_token && get_option( 'smva_hubspot_connected', '0' ) === '1' ) {
-            $hs_prop = '';
-            if ( $field === 'email' )     $hs_prop = 'email';
-            elseif ( $field === 'phone' ) $hs_prop = 'phone';
-            elseif ( $field === 'name' )  $hs_prop = 'firstname';
-
-            if ( $hs_prop ) {
-                if ( $field === 'email' ) {
-                    $hs_endpoint = 'https://api.hubapi.com/contacts/v1/contact/createOrUpdate/email/' . rawurlencode( $value );
-                    $hs_body     = array( 'properties' => array( array( 'property' => 'email', 'value' => $value ) ) );
-                } else {
-                    $hs_endpoint = 'https://api.hubapi.com/crm/v3/objects/contacts';
-                    $hs_body     = array( 'properties' => array( $hs_prop => $value ) );
-                }
-                wp_remote_post( $hs_endpoint, array(
-                    'headers'  => array(
-                        'Content-Type'  => 'application/json',
-                        'Authorization' => 'Bearer ' . $hs_token,
-                    ),
-                    'body'     => wp_json_encode( $hs_body ),
-                    'timeout'  => 5,
-                    'blocking' => false,
-                ) );
-            }
+        if ( 'email' === $field && $hs_token && get_option( 'smva_hubspot_connected', '0' ) === '1' ) {
+            wp_remote_post( 'https://api.hubapi.com/contacts/v1/contact/createOrUpdate/email/' . rawurlencode( $value ), array(
+                'headers'  => array(
+                    'Content-Type'  => 'application/json',
+                    'Authorization' => 'Bearer ' . $hs_token,
+                ),
+                'body'     => wp_json_encode( array( 'properties' => array( array( 'property' => 'email', 'value' => $value ) ) ) ),
+                'timeout'  => 5,
+                'blocking' => false,
+            ) );
         }
 
         wp_send_json_success( array( 'lead_id' => $lead_id ) );
