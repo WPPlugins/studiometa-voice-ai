@@ -309,6 +309,9 @@ class SMVA_Plugin {
         register_block_type( SMVA_PATH . 'blocks/widget' );
     }
 
+    /** Guard so the notice-dismissal fallback script is printed at most once. */
+    private $notice_js_printed = false;
+
     private function __construct() {
         // Load the bundled translations (e.g. fa_IR). Without this the .mo files
         // in /languages never loaded for a non-wordpress.org install.
@@ -796,6 +799,7 @@ class SMVA_Plugin {
 
         </div>
         <?php
+        $this->print_notice_dismiss_js();
     }
 
     public function ajax_dismiss_trial_notice() {
@@ -847,6 +851,62 @@ class SMVA_Plugin {
             </p>
         </div>
         <?php
+        $this->print_notice_dismiss_js();
+    }
+
+    /**
+     * Wire up the notice buttons on admin pages that are not ours.
+     *
+     * Both admin notices render on every admin screen, but admin.js — which
+     * carries their click handlers — is only enqueued on the plugin's own
+     * pages. Everywhere else the buttons were inert: "I already did" did
+     * nothing, and the X only hid the notice for that one pageview because
+     * the snooze was never recorded, so it came straight back on the next
+     * page load. This prints the same handlers standalone when admin.js is
+     * absent, so a dismissal always sticks.
+     */
+    private function print_notice_dismiss_js() {
+        if ( $this->notice_js_printed ) return;
+        if ( wp_script_is( 'smva-admin', 'enqueued' ) ) return; // admin.js already handles it
+        $this->notice_js_printed = true;
+
+        $data = wp_json_encode( array(
+            'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+            'nonce'   => wp_create_nonce( 'smva_nonce' ),
+        ) );
+
+        $js = 'var d=' . $data . ';' . <<<'JS'
+function send(action, mode){
+  var body = new URLSearchParams({action: action, nonce: d.nonce});
+  if (mode) { body.append('mode', mode); }
+  fetch(d.ajaxUrl, {method:'POST', credentials:'same-origin', body: body});
+}
+var r = document.getElementById('smva-review-notice');
+if (r) {
+  var yes = document.getElementById('smva-review-yes');
+  if (yes) yes.addEventListener('click', function(){ send('smva_dismiss_review_notice','done'); });
+  var done = document.getElementById('smva-review-done');
+  if (done) done.addEventListener('click', function(){
+    send('smva_dismiss_review_notice','done');
+    r.style.display = 'none';
+  });
+  r.addEventListener('click', function(e){
+    if (e.target.closest && e.target.closest('.notice-dismiss')) {
+      send('smva_dismiss_review_notice','later');
+    }
+  });
+}
+var t = document.getElementById('smva-trial-notice');
+if (t) {
+  t.addEventListener('click', function(e){
+    if (e.target.closest && e.target.closest('.notice-dismiss')) {
+      send('smva_dismiss_trial_notice');
+    }
+  });
+}
+JS;
+
+        wp_print_inline_script_tag( $js );
     }
 
     public function ajax_dismiss_review_notice() {

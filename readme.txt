@@ -1,10 +1,10 @@
 === StudioMeta Voice AI ===
 Contributors: studiometa, stdmeta
 Donate link: https://studiometa.io/
-Tags: ai voice agent, ai chatbot, voice assistant, appointment booking, gutenberg block
+Tags: chatbot, ai, live chat, appointment booking, voice assistant
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 1.7.22
+Stable tag: 1.7.23
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -252,7 +252,7 @@ Visit [studiometa.io/contact](https://studiometa.io/contact/) or use the support
 
 == Screenshots ==
 
-1. Chat widget on a live site showing clickable contact cards (display_text feature)
+1. Chat widget on a live site showing clickable contact cards
 2. Voice call in progress — real-time voice conversation with AI agent
 3. Admin dashboard — usage stats, session history, and quota tracking
 4. Agent customization — knowledge base import, system prompt, and suggested questions
@@ -268,7 +268,16 @@ from this plugin folder -- no font CDN is contacted, so no visitor or
 administrator IP address is sent to a third party.
 Source: https://github.com/rastikerdar/vazirmatn
 
+== Source Code ==
+
+The full source code of this plugin, including the unminified version of widget.js and all build tools, is publicly available on GitHub:
+
+https://github.com/Pejvak2001/studiometa-voice-ai
+
 == Changelog ==
+
+= 1.7.23 =
+* Fixed: the admin notices could not be dismissed anywhere except the plugin's own pages. On the Dashboard and every other screen, "I already did" did nothing and closing the notice only hid it until the next page load, so it kept coming back. Closing or answering a notice now always sticks, wherever you are in wp-admin.
 
 = 1.7.22 =
 * Fixed: a connected HubSpot account no longer collects duplicate contacts. A visitor who typed their name, phone and email while talking to the assistant could end up as three separate contacts, two of them nearly empty. Name and phone now reach HubSpot only as part of the complete lead record.
@@ -294,99 +303,33 @@ Source: https://github.com/rastikerdar/vazirmatn
 * Fixed: internal wording from the assistant's own tools could occasionally appear in the middle of a reply. Replies are now cleaned before they reach the visitor.
 * Improved: the same no-invented-details rules now apply to text chat, which had been relying on the assistant's judgement alone.
 
-= 1.7.17 =
-* Fixed: call recordings now play on sites that set a Content-Security-Policy. Playback used a blob: URL, which such a policy blocks unless it names "media-src ... blob:" — the player failed instantly and reported it as an unreadable audio file. It now plays from the plugin's own same-origin URL, which every policy already allows.
-* Improved: recordings stream by byte range instead of being downloaded whole before the first second plays. Seeking works, replays no longer re-download the file, and a long recording no longer has to fit in PHP's memory on every request.
-* Fixed: the "Preview Greeting" button had the same problem and now plays the same way, so voice previews work under a strict policy too.
-* Improved: if playback does fail, the message now points at the likely cause instead of blaming the audio file.
-
-= 1.7.16 =
-* Fixed: the microphone no longer cuts out while the typed-answer box is open. Asking for contact details used to silence it, so a visitor who answered out loud got no response at all — every word was dropped before it left the browser. You can now answer by voice, by typing, or start one way and finish the other.
-
-= 1.7.15 =
-* Added: the typed-answer box can now ask for several things at once. Booking an appointment opens one box with both a name and an email field instead of asking for the name aloud and the email separately.
-* Improved: what you type always wins. If you say your name and then type a different one, the typed spelling is the one used — for the name, the email, and anything else the form asks for.
-
-= 1.7.14 =
-* Fixed: the list of offered appointment times now clears from the chat once a booking is made, instead of staying on screen for the rest of the conversation. Previously it only cleared when the visitor tapped a time — saying it out loud, which is the usual way with a voice assistant, left the list live and re-tappable after the appointment was already booked.
-
-= 1.7.13 =
-* Fixed: updated "Tested up to" to the current WordPress version.
-* Improved: removed a redundant textdomain load — WordPress.org already loads plugin translations automatically.
-* Improved: replaced a discouraged execution-time call with a safer equivalent, with no behavior change.
-
-= 1.7.12 =
-* Improved: API calls now target a versioned backend endpoint (/v1), laying the groundwork for future backend changes without disrupting existing installs.
-
-= 1.7.11 =
-* New: "Voice AI Widget" Gutenberg block — place the widget at an exact spot in a page or post from the block inserter, instead of only site-wide or via shortcode.
-
-= 1.7.10 =
-* Improved: the "Train My Agent" wizard and the page-selection tool now share one flow — enter a URL, then pick from the real pages found there (via the site's XML sitemap, supporting Yoast SEO, Rank Math, AIOSEO and WordPress core's own sitemap format), instead of crawling blind. Individual blog posts, the blog index, and category/tag archives are unchecked by default.
-* Improved: Suggested Questions are generated automatically again as part of that flow, without adding to the wait.
-* Fixed: the "Optimize with AI" button could time out and report a generic "Connection error" on a large knowledge base even when the request was still succeeding; the timeout is longer now and a real "took too long" message is shown when it genuinely does time out.
-* Removed: the old "crawl the entire site automatically, no page picking" options and the backend calls they used, since the new flow always lets you choose.
-
-= 1.7.9 =
-* Housekeeping: rewrote the plugin description and tags for better discoverability in WordPress.org search
-
-= 1.7.8 =
-* New: **Send Feedback** — a form at the bottom of Voice AI → Health for reporting a problem or suggesting something. Technical details (plugin, WordPress and PHP versions, site address, language, plan) are listed with their actual values before you send, and can be left out with one tick. No customer data, conversations or recordings are ever included.
-* New: **Vazirmatn** is now used for Persian and Arabic text, in the admin panel and in the widget. The font is served from the plugin itself, never a font CDN, and is only downloaded on pages that actually contain Arabic-script text — a site in English or French downloads nothing.
-* New: The Integrations tab is now translatable, and translated into Persian. It was the one screen the earlier localization pass missed.
-* Fixed: **Refresh** in the Appointments availability preview now re-reads your connected calendar instead of possibly showing a cached answer for up to 90 seconds — blocking out an afternoon in Google Calendar and pressing Refresh now shows the effect immediately.
-* Fixed: The Voice and Chat indicators in the panel header now show a green or red dot, like the licence indicator. Before, "on" and "off" differed only by one word of text.
-* Changed: **Quick Action Buttons** moved from Automation to My Agent, below Suggested Questions — both control what the visitor sees, while Automation is for what the agent can do.
-* Changed: The embed shortcode was shown twice, in General and in Widget. It now appears once, in Widget.
-
-= 1.7.7 =
-* Fixed: The list of available appointment times vanished a second after it appeared — the chips were wiped by the next thing the agent said, so visitors saw the times flash past and had nothing left to tap. Contact details shared by the agent (the phone/email/address card) were being lost the same way.
-* New: Appointments → the Address field now explains itself per meeting type: the address visitors must find (in person), a fallback joining link (video, where a Google Meet link is created per appointment), or nothing to fill in (phone). Saving an in-person setup with no address is now refused rather than silently producing bookings with no place to go.
-* New: Appointments → "Add to every appointment", a standing note (what to bring, where to park) that goes on the calendar event and into the confirmation email alongside whatever the visitor told the agent.
-
-= 1.7.6 =
-* New: Widget now pushes a `smva_lead_captured` event to the page's GTM `dataLayer` (if present) whenever a lead is successfully saved, so site owners can wire ad-platform conversion tags to it themselves. No personal data (name/email/phone) is included in the event, only the capture source. No effect on sites without Google Tag Manager.
-
-= 1.7.5 =
-* Fixed: 5 more admin-panel strings found untranslated while testing 1.7.4 locally (the "no documents yet" empty state, Voice Summary's timezone/date-range labels, and two tool-editor button labels) — these were rendered by admin.js and were missed in the first localization pass
-
-= 1.7.4 =
-* New: **The admin panel is now translatable, and ships in Persian.** Text Domain + textdomain loading added, and the settings screens (Dashboard, License, General, Automation, Widget, Agent, History, Health, Voice Summary, Leads) are wrapped for translation — the widget shown to visitors was already localizable, this covers the screens you configure it from. Set your WordPress site language to فارسی and the panel follows. `.pot` template included for other locales.
-
-= 1.7.3 =
-* Changed: "Workflow Trigger Buttons" (Voice AI → Automation) renamed to "Quick Action Buttons" for clarity — no functional change, same setting
-
-= 1.7.2 =
-* Fixed: Workflow Trigger Buttons (Voice AI → Automation) never actually appeared in the chat widget, on any site — the frontend script read the saved buttons but dropped them before rendering, so only Suggested Questions ever showed up regardless of what was configured
-
-= 1.7.1 =
-* Fixed: a reply in Persian (or Arabic/Hebrew) in the chat widget rendered left-to-left, with the text stuck against the left edge of its bubble — the widget only checked the site's own configured language, not the language the assistant actually replied in, which is detected per message and can differ from the site's default
-
-= 1.7.0 =
-* New: **Transfer a call to a human.** On a phone call, the assistant can hand the caller to a real person — set up your departments (Sales, Support, ...) with a phone number and a note on when to use each, under Voice AI → Integrations → Transfer to a human
-* New: if nobody answers within the ring time you choose, the caller comes back to the assistant, which apologises and offers to take a message instead of dropping the call
-* Note: transfers are dialled out on your own Twilio account and billed by Twilio, like the rest of your call minutes. The person picking up sees your Twilio number, so the assistant is instructed to capture the caller's details before transferring
-* New: **Email a caller what they asked for.** Write your price list, brochure or opening hours under Voice AI → Automation → Email a Caller, and the assistant can send it during a call. It only ever offers what you have written, and it will not tell anyone something was sent unless it actually went out
-* New: optionally recognise returning callers by the number they are calling from, so the assistant has context from their past enquiries. Off by default, and it never greets someone by name before they say who they are — the person holding a phone today may not be who called last time
-* Fixed: on phone calls the assistant asked for email addresses through the on-screen typing box, which does not exist on a call — it waited for typing that could never arrive. It now takes the address by ear and reads it back to confirm
-* Fixed: the caller's phone number was not saved with leads captured on a phone call, so there was often no way to call them back
-
-= 1.6.1 =
-* New: on plans with both voice and chat, the call and chat buttons now ring/nudge in turn to invite a visitor to talk or type, instead of a single generic pulse
-* Fixed: on those same plans, the widget showed two ways to switch between voice and chat at once — separate call/chat buttons plus a duplicate switcher inside the panel. The panel switcher is gone; the two outside buttons are the only picker now
-* Improved: tapping the call button starts the call immediately, instead of opening a panel with its own separate "start call" button
-* Fixed: the call/chat buttons could sit too close to, or overlap, the panel above them on some screens
-* Fixed: on narrow phone screens, the chat/voice panel could be clipped at the edge of the screen
-* Fixed: during a voice call, typing an answer into the on-screen box (e.g. your name) could fail to reach the assistant, because the microphone kept listening while you typed. The microphone now pauses while that box is open
-
-= 1.6.0 =
-* New: **Phone (Twilio), on paid plans.** Answer real calls to a phone number you own. Connect your own Twilio account under Voice AI → Integrations — you keep paying Twilio directly for call minutes and number rental, StudioMeta never bills for it — and talk time counts against the same monthly voice minutes as the website widget
-* New: External services disclosure for the Twilio integration (readme.txt)
+For releases before 1.7.18, see [changelog.txt](https://plugins.svn.wordpress.org/studiometa-voice-ai/trunk/changelog.txt) in the plugin folder.
 
 == Upgrade Notice ==
+
+= 1.7.23 =
+Fixes admin notices that could not be permanently dismissed outside the plugin's own pages — closing one only hid it until the next page load. Recommended for all users.
+
+= 1.7.22 =
+Fixes a connected HubSpot account collecting duplicate, half-empty contacts for a single visitor. Recommended if you use the HubSpot integration.
+
+= 1.7.21 =
+Privacy and performance release. Uninstalling now removes all stored data including captured leads, the widget script no longer blocks page rendering, and the assistant is more usable with a screen reader. Recommended for all users.
+
+= 1.7.20 =
+Security release. The widget no longer places long-lived credentials in your page HTML — it now requests a short-lived, single-site token when a conversation starts. Recommended for all users.
 
 = 1.7.19 =
 Fixes a phone number sometimes displaying with the "+" in the wrong place in a right-to-left conversation (Persian, Arabic). Cosmetic only — recommended for anyone using a right-to-left language.
 
 = 1.7.18 =
 Fixes the assistant occasionally inventing a phone number when asked how to reach you. Recommended for all users. After upgrading, set your number in Settings → Business Phone, or leave it empty if you have none.
+
+= 1.2.0 =
+Per-site agent isolation. If you have used the same license on multiple sites, please review your active site after upgrade.
+
+= 1.1.1 =
+Critical fix: text fields no longer accumulate backslashes on save. Recommended for all users.
+
+= 1.1.0 =
+Adds free trial, smart quota fallback, and auto-upgrade. Recommended for all users.
