@@ -4,7 +4,7 @@ Donate link: https://studiometa.io/
 Tags: chatbot, ai, live chat, appointment booking, voice assistant
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 1.7.23
+Stable tag: 1.7.24
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -252,12 +252,11 @@ Visit [studiometa.io/contact](https://studiometa.io/contact/) or use the support
 
 == Screenshots ==
 
-1. Chat widget on a live site showing clickable contact cards
-2. Voice call in progress — real-time voice conversation with AI agent
-3. Admin dashboard — usage stats, session history, and quota tracking
-4. Agent customization — knowledge base import, system prompt, and suggested questions
-5. Widget appearance — six visual themes to match your brand
-6. Voice AI Widget block — place the widget at an exact spot on a page from the block inserter
+1. Command Center — license, voice, chat and widget status plus usage at a glance
+2. Widget Experience — choose from six ready-made visual themes for the chat/voice widget
+3. Agent Personality — import a knowledge base and configure the system prompt in one click
+4. Appointments — set working hours and let the agent book real calendar slots
+5. The widget live on a real WordPress site running this plugin
 
 == Third-Party Assets ==
 
@@ -275,6 +274,9 @@ The full source code of this plugin, including the unminified version of widget.
 https://github.com/Pejvak2001/studiometa-voice-ai
 
 == Changelog ==
+
+= 1.7.24 =
+* Fixed: a phone number or price spoken inside a right-to-left reply (Persian, Arabic) could display with its digit groups reversed, in both the info cards the assistant shows and its chat replies. The number the visitor heard and the one they could copy or dial now always match what's on screen.
 
 = 1.7.23 =
 * Fixed: the admin notices could not be dismissed anywhere except the plugin's own pages. On the Dashboard and every other screen, "I already did" did nothing and closing the notice only hid it until the next page load, so it kept coming back. Closing or answering a notice now always sticks, wherever you are in wp-admin.

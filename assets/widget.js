@@ -2306,8 +2306,11 @@
     }
     function formatMsg(text) {
       text = persianToWestern(text);
-      // Wrap phone numbers with LTR marks to prevent RTL reversal
-      text = text.replace(/(\d{3}[-\s]\d{3}[-\s]\d{4})/g, '‎$1‎');
+      // Before escaping and before the autolink passes, so the isolates ride
+      // through both as ordinary characters. The pattern this replaced only
+      // matched a 3-3-4 number, which missed every number the agent wrote in
+      // any other shape.
+      text = smvaIsolateNumbers(text);
       var escaped = esc(text);
       // Step 1: markdown links [text](url) → <a>
       escaped = escaped.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;word-break:break-all;">$1</a>');
@@ -2581,6 +2584,31 @@
 
 function smvaEscHtml(x){return String(x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 
+/**
+ * Keep every number in a string reading left to right, wherever it is shown.
+ *
+ * A phone number written inside a right-to-left sentence is displayed with its
+ * groups in the wrong order: "514-797-6344" in Persian prose comes out as
+ * "6344-797-514". The stored value is fine and Copy hands over the right one —
+ * only what the visitor reads is wrong, which is worse than an obvious error,
+ * because a wrong number looks exactly like a right one.
+ *
+ * U+2066/U+2069 rather than the markup equivalent, <bdi>: this has to work on
+ * the chat bubbles too, and that path escapes the text and then runs several
+ * markdown and autolink passes over it. Any tag introduced here would be
+ * escaped, and a tag introduced after escaping would have to dodge "&#39;",
+ * where a digit-hunting pattern tears the entity in half. Isolate characters
+ * are plain text: they survive escaping untouched and no later pass can see
+ * them. They are also a true isolate, unlike the LRM this replaces, which set
+ * direction without stopping the surrounding text from reordering the run.
+ *
+ * Runs shorter than seven characters are left alone so that years, prices and
+ * ordinary counts are not wrapped.
+ */
+function smvaIsolateNumbers(raw){
+  return String(raw).replace(/\+?\d[\d\s().\-]{5,}\d/g, '⁦$&⁩');
+}
+
 /** Bring the chat tab forward so a card is not rendered into a hidden panel. */
 function smvaSurfaceChatPanel(){
   var panel=document.querySelector('.smva-msgs')||document.querySelector('.smva-chat-messages')||document.querySelector('.smva-messages');
@@ -2634,7 +2662,7 @@ function smvaDisplayTextCardHtml(p){
   // closure, because the copy handler is delegated and only ever sees the DOM.
   return '<div class="smva-dt smva-dt-'+esc(kind)+'" data-smva-dt="'+esc(text)+'">'+
     '<div class="smva-dt-icon">'+icon+'</div>'+
-    '<div class="smva-dt-body"><div class="smva-dt-label">'+esc(label)+'</div><div class="smva-dt-value"'+(ltrValue?' dir="ltr"':'')+'>'+esc(text)+'</div></div>'+
+    '<div class="smva-dt-body"><div class="smva-dt-label">'+esc(label)+'</div><div class="smva-dt-value"'+(ltrValue?' dir="ltr"':'')+'>'+esc(ltrValue?text:smvaIsolateNumbers(text))+'</div></div>'+
     '<div class="smva-dt-actions">'+
       (href?'<a class="smva-dt-btn smva-dt-primary" href="'+esc(href)+'" target="_blank" rel="noopener">'+esc(primary)+'</a>':'')+
       '<button class="smva-dt-btn smva-dt-copy" type="button">Copy</button>'+
