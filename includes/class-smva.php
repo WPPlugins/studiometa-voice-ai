@@ -317,6 +317,10 @@ class SMVA_Plugin {
         // in /languages never loaded for a non-wordpress.org install.
         add_action( 'init',                  array( $this, 'load_textdomain' ) );
         add_action( 'init',                  array( $this, 'register_block' ) );
+
+        // WooCommerce Store Assistant — isolated in its own class since it
+        // only does anything when WooCommerce is active.
+        ( new SMVA_WooCommerce() )->register();
         add_action( 'admin_menu',            array( $this, 'admin_menu' ) );
         add_action( 'admin_enqueue_scripts', array( $this, 'admin_assets' ) );
         add_action( 'wp_enqueue_scripts',    array( $this, 'widget_assets' ) );

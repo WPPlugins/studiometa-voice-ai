@@ -1,19 +1,19 @@
-=== StudioMeta Voice AI ===
+=== StudioMeta – AI Receptionist and WooCommerce Assistant ===
 Contributors: studiometa, stdmeta
 Donate link: https://studiometa.io/
-Tags: chatbot, ai, live chat, appointment booking, voice assistant
+Tags: ai receptionist, woocommerce chatbot, woocommerce, voice assistant, appointment booking
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 1.7.24
+Stable tag: 1.8.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-AI voice & chat receptionist for WordPress. Answers calls and chat 24/7, books real appointments, and reads your own site content.
+AI voice & chat receptionist for WordPress. Answers 24/7, books appointments, and answers order and product questions from your WooCommerce store.
 
 == Description ==
 
-**StudioMeta Voice AI** turns your WordPress site into a 24/7 AI receptionist — a real-time AI voice agent and AI chat widget that answers visitors by voice or text, books real appointments on your calendar, and only hands off to a human when it should.
+**StudioMeta** turns your WordPress site into a 24/7 AI receptionist — a real-time AI voice agent and AI chat widget that answers visitors by voice or text, books real appointments on your calendar, and, on a WooCommerce store, answers "where is my order?" and product questions from your own live data. It only hands off to a human when it should.
 
 Unlike a scripted chatbot, StudioMeta reads your own site content, docs and pages to build its knowledge base automatically — so it answers from what you've actually published, not a canned script.
 
@@ -40,6 +40,7 @@ Unlike a scripted chatbot, StudioMeta reads your own site content, docs and page
 * **Gutenberg block** — drag a "Voice AI Widget" block into any page or post to place the widget inline, no shortcode needed
 * **Suggested questions** — chips that prompt visitors with common questions
 * **Agent customization** — name, voice, response style, system prompt, timezone
+* **WooCommerce store assistant** — answers order and product questions from your own store: order status for guest checkouts as well as account holders, live prices, stock, specifications, and a one-click link that fills the cart and opens checkout
 * **CRM integration** — connect your own HubSpot account and every call and chat logs as a contact with notes
 * **Custom tools & automation** — connect your agent to any automation platform (n8n, Make, Zapier) via a webhook you provide
 * **Usage dashboard** — see voice minutes used, sessions, and remaining quota
@@ -53,7 +54,7 @@ Unlike a scripted chatbot, StudioMeta reads your own site content, docs and page
 * Restaurants — handles reservations and hours questions
 * Automotive shops — books service slots, answers inventory questions
 * Salons & spas — fills last-minute cancellations
-* Ecommerce stores — answers order and shipping questions
+* Ecommerce stores — answers "where is my order" and product questions straight from WooCommerce
 * Any small business that doesn't want to miss another website inquiry
 
 = How the trial works =
@@ -86,6 +87,8 @@ If you want unlimited or higher quotas, visit [studiometa.io/pricing](https://st
 * When a visitor uses the voice or chat widget: a WebSocket connection is opened to `wss://api2.studiometa.io/voice` to stream audio and messages
 
 **Data sent:** site URL, admin email, business name, business phone number (only if you enter one), your custom agent configuration (name, voice, system prompt, knowledge base text, suggested questions, custom tools), and during sessions: visitor audio and chat messages (processed only for the duration of the conversation).
+
+**If you enable the WooCommerce Store Assistant:** when a visitor asks about a product or an order during a conversation, the agent requests that record from your own site and the answer passes through api2.studiometa.io so it can be spoken or written back. That means the product details, or the status, items and total of the order the visitor asked about, are sent for the duration of that reply. Nothing is copied to us in advance: your catalog and orders are read live from your site at the moment of the question, and only the record asked about is involved. The feature is off until you turn it on under Voice AI &rarr; Integrations.
 
 **Data NOT sent:** WordPress user passwords, post content (unless you explicitly import it via "Import KB"), visitor IP addresses, visitor names or accounts.
 
@@ -252,11 +255,12 @@ Visit [studiometa.io/contact](https://studiometa.io/contact/) or use the support
 
 == Screenshots ==
 
-1. Command Center — license, voice, chat and widget status plus usage at a glance
-2. Widget Experience — choose from six ready-made visual themes for the chat/voice widget
-3. Agent Personality — import a knowledge base and configure the system prompt in one click
-4. Appointments — set working hours and let the agent book real calendar slots
-5. The widget live on a real WordPress site running this plugin
+1. Chat widget on a live site showing clickable contact cards
+2. Voice call in progress — real-time voice conversation with AI agent
+3. Admin dashboard — usage stats, session history, and quota tracking
+4. Agent customization — knowledge base import, system prompt, and suggested questions
+5. Widget appearance — six visual themes to match your brand
+6. Voice AI Widget block — place the widget at an exact spot on a page from the block inserter
 
 == Third-Party Assets ==
 
@@ -275,6 +279,16 @@ https://github.com/Pejvak2001/studiometa-voice-ai
 
 == Changelog ==
 
+= 1.8.0 =
+* New: Store Assistant for WooCommerce. With WooCommerce active, the assistant answers order and product questions from your own store — order status, prices, stock, descriptions and specifications — read live at the moment it answers, so it never quotes a figure that has since changed. Turn it on under Voice AI → Integrations.
+* Order lookups work for guest checkouts, not only customers with an account. The visitor gives the order number and the email the order was placed with, and nothing is revealed unless the two match.
+* New: the assistant can hand over a link that puts the item in the visitor's cart and opens checkout. For a product with options the link is the option they chose, and nothing out of stock gets one.
+* New: discount codes you approve. Only codes you list can be offered or applied from a chat link, so the assistant cannot invent a discount and an edited link cannot apply any other code. Codes that have expired or hit their usage limit are never offered.
+* New: a "Searched for, not found" list showing what visitors asked for that your catalog could not answer — either demand you do not stock, or products named differently than people search for them.
+* Variable products report a real price range and the stock of each option, so a sold-out size is never reported as available and a quoted price is one the visitor will actually be charged.
+* Translated stores: with WPML or Polylang a product is returned once, in the visitor's language, rather than once per language.
+* Order numbers typed in Persian, Arabic or Hindi digits are understood, and product searches match Persian and Arabic spelling variants (ی/ي, ک/ك) and names written with a zero-width non-joiner.
+
 = 1.7.24 =
 * Fixed: a phone number or price spoken inside a right-to-left reply (Persian, Arabic) could display with its digit groups reversed, in both the info cards the assistant shows and its chat replies. The number the visitor heard and the one they could copy or dial now always match what's on screen.
 
@@ -291,23 +305,10 @@ https://github.com/Pejvak2001/studiometa-voice-ai
 * Fixed: bundled translations (e.g. Persian) now load correctly, and removed an unused internal event hook.
 * Hardening: additional server-side input limits and safer error handling.
 
-= 1.7.20 =
-* Improved security: the widget no longer places long-lived credentials in page HTML. It now requests a short-lived, single-site access token at the moment a conversation starts, so nothing reusable is exposed to visitors or other scripts on the page.
-* Improved: voice and chat sessions are now tied to the site they were issued for, and admin requests for transcripts and recordings send their credentials in headers rather than the URL.
-* Hardened: assorted server-side checks around license activation and knowledge-base website crawling.
-
-= 1.7.19 =
-* Fixed: a phone number shown on screen in a right-to-left conversation (e.g. Persian, Arabic) could display with the "+" moved to the end, making a correct number look wrong at a glance. The stored and spoken number was never affected — only how it was written on screen. Numbers, email addresses and links now always display left-to-right regardless of the conversation's language.
-
-= 1.7.18 =
-* Added: a Business Phone field in Settings. This is the only number your assistant will ever give a visitor, and it is worth filling in even if the number already appears in your knowledge base.
-* Fixed: the assistant could invent a phone number when asked how to reach you. If it had no number on file it would sometimes supply a plausible-looking one rather than say it had none — sending visitors to a stranger. It now states the number you entered, or says plainly that there is no phone number, and a number that is not yours is blocked from appearing on screen at all.
-* Fixed: internal wording from the assistant's own tools could occasionally appear in the middle of a reply. Replies are now cleaned before they reach the visitor.
-* Improved: the same no-invented-details rules now apply to text chat, which had been relying on the assistant's judgement alone.
-
-For releases before 1.7.18, see [changelog.txt](https://plugins.svn.wordpress.org/studiometa-voice-ai/trunk/changelog.txt) in the plugin folder.
-
 == Upgrade Notice ==
+
+= 1.8.0 =
+Adds the WooCommerce Store Assistant: the agent answers order and product questions from your store, including order status for guest checkouts, and can hand a visitor a link that fills their cart. Off until you enable it; nothing changes without WooCommerce.
 
 = 1.7.23 =
 Fixes admin notices that could not be permanently dismissed outside the plugin's own pages — closing one only hid it until the next page load. Recommended for all users.

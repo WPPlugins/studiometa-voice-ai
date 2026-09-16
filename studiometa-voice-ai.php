@@ -1,9 +1,9 @@
 <?php
 /**
- * Plugin Name: StudioMeta Voice AI
+ * Plugin Name: StudioMeta – AI Receptionist and WooCommerce Assistant
  * Plugin URI:  https://studiometa.io/
- * Description: Voice & Chat AI Widget with live voice and chat. Includes free trial (30 voice minutes + 100 chat messages).
- * Version:           1.7.24
+ * Description: AI voice and chat receptionist that answers 24/7, books appointments, and answers order and product questions from your WooCommerce store. Includes a free trial (30 voice minutes + 100 chat messages).
+ * Version:           1.8.0
  * Author:      StudioMeta
  * Author URI:  https://studiometa.io
  * License:     GPL-2.0+
@@ -15,7 +15,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'SMVA_VERSION',        '1.7.24' );
+define( 'SMVA_VERSION',        '1.8.0' );
 define( 'SMVA_PATH',           plugin_dir_path( __FILE__ ) );
 define( 'SMVA_URL',            plugin_dir_url( __FILE__ ) );
 define( 'SMVA_WS_URL',         'wss://api2.studiometa.io/voice' );
@@ -41,6 +41,7 @@ define( 'SMVA_TRIAL_VOICE_MINUTES', 30 );
 define( 'SMVA_TRIAL_CHAT_MESSAGES', 100 );
 
 require_once SMVA_PATH . 'includes/class-smva.php';
+require_once SMVA_PATH . 'includes/class-smva-woocommerce.php';
 
 register_activation_hook( __FILE__, array( 'SMVA_Plugin', 'activate' ) );
 register_deactivation_hook( __FILE__, array( 'SMVA_Plugin', 'deactivate' ) );

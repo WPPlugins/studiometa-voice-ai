@@ -48,6 +48,9 @@ if ( $smva_phone_connected ) {
 	}
 }
 $smva_transfer_json = wp_json_encode( $smva_transfer );
+
+$smva_woo_active  = class_exists( 'WooCommerce' );
+$smva_woo_enabled = get_option( 'smva_woo_enabled', '0' ) === '1';
 ?>
 <div class="smva-tab-content">
     <div class="smva-section">
@@ -130,6 +133,89 @@ $smva_transfer_json = wp_json_encode( $smva_transfer );
                 </div>
                 <span class="smva-int-badge-soon"><?php esc_html_e( 'Coming Soon', 'studiometa-voice-ai' ); ?></span>
             </div>
+        </div>
+    </div>
+
+    <div class="smva-section">
+        <div class="smva-section-title"><?php esc_html_e( 'Store Assistant', 'studiometa-voice-ai' ); ?></div>
+        <p class="smva-section-desc"><?php esc_html_e( 'Let the agent answer order-status and product questions from your own WooCommerce store data.', 'studiometa-voice-ai' ); ?></p>
+
+        <div class="smva-integration-card <?php echo $smva_woo_active ? '' : 'smva-int-disabled'; ?>">
+            <div class="smva-int-header">
+                <div class="smva-int-logo" style="background:#f3f0ff;border-color:#dcd6ff">
+                    <svg viewBox="0 0 60 60" width="28" height="28" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+                        <rect x="4" y="4" width="52" height="52" rx="10" fill="#7f54b3"/>
+                        <path d="M14 24c0-2 1.5-3.5 3.5-3.5 1.6 0 2.7 1 3.2 2.6l2.6 9 2.9-9.2c.4-1.4 1.2-2.4 2.6-2.4 1.4 0 2.2 1 2.6 2.4l2.9 9.2 2.6-9c.5-1.6 1.6-2.6 3.2-2.6 2 0 3.5 1.5 3.5 3.5 0 .5-.1 1-.3 1.6l-5 15c-.5 1.5-1.7 2.5-3.3 2.5-1.6 0-2.7-1-3.2-2.5l-3-9.5-3 9.5c-.5 1.5-1.6 2.5-3.2 2.5-1.6 0-2.8-1-3.3-2.5l-5-15c-.2-.6-.3-1.1-.3-1.6z" fill="#fff"/>
+                    </svg>
+                </div>
+                <div class="smva-int-grow">
+                    <div class="smva-int-name">
+                        WooCommerce
+                        <?php if ( $smva_woo_enabled ) : ?>
+                            <span class="smva-int-badge-connected">&#10003; <?php esc_html_e( 'Enabled', 'studiometa-voice-ai' ); ?></span>
+                        <?php endif; ?>
+                    </div>
+                    <div class="smva-int-sub">
+                        <?php
+                        echo $smva_woo_active
+                            ? esc_html__( 'Order status and product lookup, answered from your live store data.', 'studiometa-voice-ai' )
+                            : esc_html__( 'Install and activate WooCommerce on this site to use this feature.', 'studiometa-voice-ai' );
+                        ?>
+                    </div>
+                </div>
+            </div>
+
+            <?php if ( $smva_woo_active ) : ?>
+                <div class="smva-int-connected-row">
+                    <span style="font-size:13px;color:#374151">
+                        <?php
+                        echo $smva_woo_enabled
+                            ? esc_html__( 'The agent can look up order status and search products.', 'studiometa-voice-ai' )
+                            : esc_html__( 'Adds two tools to your agent: order status lookup and product search.', 'studiometa-voice-ai' );
+                        ?>
+                    </span>
+                    <button type="button" class="smva-btn <?php echo $smva_woo_enabled ? 'smva-btn-ghost' : 'smva-btn-primary'; ?> smva-btn-sm" id="smva-woo-toggle" data-enabled="<?php echo $smva_woo_enabled ? '1' : '0'; ?>">
+                        <span class="smva-woo-label"><?php echo $smva_woo_enabled ? esc_html__( 'Disable', 'studiometa-voice-ai' ) : esc_html__( 'Enable', 'studiometa-voice-ai' ); ?></span>
+                        <span class="smva-woo-spinner smva-hidden"><?php esc_html_e( 'Saving&hellip;', 'studiometa-voice-ai' ); ?></span>
+                    </button>
+                </div>
+                <div id="smva-woo-msg" class="smva-int-msg"></div>
+
+                <?php if ( $smva_woo_enabled ) : ?>
+                    <div class="smva-transfer-field" style="margin-top:14px">
+                        <label class="smva-phone-label" for="smva-woo-coupons"><?php esc_html_e( 'Coupons the agent may offer', 'studiometa-voice-ai' ); ?></label>
+                        <div class="smva-int-token-row">
+                            <input type="text" id="smva-woo-coupons" class="smva-int-token-input" value="<?php echo esc_attr( get_option( 'smva_woo_coupons', '' ) ); ?>" placeholder="<?php esc_attr_e( 'WELCOME10, FREESHIP', 'studiometa-voice-ai' ); ?>">
+                            <button type="button" class="smva-btn smva-btn-primary smva-btn-sm" id="smva-woo-coupons-save">
+                                <span class="smva-woo-coupons-label"><?php esc_html_e( 'Save', 'studiometa-voice-ai' ); ?></span>
+                                <span class="smva-woo-coupons-spinner smva-hidden"><?php esc_html_e( 'Saving&hellip;', 'studiometa-voice-ai' ); ?></span>
+                            </button>
+                        </div>
+                        <div class="smva-int-hint"><?php esc_html_e( 'Existing WooCommerce coupon codes, separated by commas. Leave empty and the agent never mentions a discount. Only codes listed here can be applied from a chat link — no other code works, even if someone edits the link.', 'studiometa-voice-ai' ); ?></div>
+                        <div id="smva-woo-coupons-msg" class="smva-int-msg"></div>
+                    </div>
+
+                    <?php
+                    $smva_woo_misses = get_option( 'smva_woo_misses', array() );
+                    if ( is_array( $smva_woo_misses ) && ! empty( $smva_woo_misses ) ) :
+                        arsort( $smva_woo_misses );
+                        $smva_woo_misses = array_slice( $smva_woo_misses, 0, 10, true );
+                        ?>
+                        <div class="smva-transfer-field" style="margin-top:14px">
+                            <label class="smva-phone-label"><?php esc_html_e( 'Searched for, not found', 'studiometa-voice-ai' ); ?></label>
+                            <div class="smva-int-hint" style="margin-bottom:8px"><?php esc_html_e( 'What visitors asked the agent for that your catalog could not answer — either demand you do not stock, or products named differently than people search for them.', 'studiometa-voice-ai' ); ?></div>
+                            <ul style="margin:0;padding:0;list-style:none;font-size:13px;color:#374151">
+                                <?php foreach ( $smva_woo_misses as $smva_term => $smva_count ) : ?>
+                                    <li style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #f0f0f1">
+                                        <span><?php echo esc_html( $smva_term ); ?></span>
+                                        <strong><?php echo esc_html( number_format_i18n( (int) $smva_count ) ); ?>&times;</strong>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ul>
+                        </div>
+                    <?php endif; ?>
+                <?php endif; ?>
+            <?php endif; ?>
         </div>
     </div>
 

@@ -1533,6 +1533,97 @@ function tr(key, fallback) {
   });
 
 
+  // ── WooCommerce Store Assistant ───────────────────────────────────────────
+  (function () {
+    var toggleBtn = document.getElementById('smva-woo-toggle');
+    if (!toggleBtn) return;
+
+    toggleBtn.addEventListener('click', function () {
+      var enabled = toggleBtn.getAttribute('data-enabled') === '1';
+      var msg     = document.getElementById('smva-woo-msg');
+      var label   = toggleBtn.querySelector('.smva-woo-label');
+      var spin    = toggleBtn.querySelector('.smva-woo-spinner');
+
+      if (enabled && !confirm(tr('confirmDisableWoo', 'Disable the store assistant? The agent will stop answering order and product questions.'))) return;
+
+      label.style.display = 'none';
+      spin.style.display  = '';
+      toggleBtn.disabled  = true;
+      msg.className       = 'smva-int-msg';
+      msg.textContent     = '';
+
+      fetch(smvaAdmin.ajaxUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ action: enabled ? 'smva_woo_disable' : 'smva_woo_enable', nonce: smvaAdmin.nonce }),
+      })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (data.success) {
+          window.location.reload();
+        } else {
+          msg.className       = 'smva-int-msg err';
+          msg.textContent     = (data.data && data.data.message) || 'Something went wrong. Please try again.';
+          label.style.display = '';
+          spin.style.display  = 'none';
+          toggleBtn.disabled  = false;
+        }
+      })
+      .catch(function() {
+        msg.className       = 'smva-int-msg err';
+        msg.textContent     = 'Network error. Please try again.';
+        label.style.display = '';
+        spin.style.display  = 'none';
+        toggleBtn.disabled  = false;
+      });
+    });
+  })();
+
+
+  // ── Store Assistant: coupons the agent may offer ──────────────────────────
+  (function () {
+    var saveBtn = document.getElementById('smva-woo-coupons-save');
+    if (!saveBtn) return;
+
+    saveBtn.addEventListener('click', function () {
+      var input = document.getElementById('smva-woo-coupons');
+      var msg   = document.getElementById('smva-woo-coupons-msg');
+      var label = saveBtn.querySelector('.smva-woo-coupons-label');
+      var spin  = saveBtn.querySelector('.smva-woo-coupons-spinner');
+
+      label.classList.add('smva-hidden');
+      spin.classList.remove('smva-hidden');
+      saveBtn.disabled = true;
+      msg.className = 'smva-int-msg';
+      msg.textContent = '';
+
+      fetch(smvaAdmin.ajaxUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          action: 'smva_woo_save_coupons',
+          nonce: smvaAdmin.nonce,
+          coupons: input.value,
+        }),
+      })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        msg.className = 'smva-int-msg ' + (data.success ? 'ok' : 'err');
+        msg.textContent = (data.data && data.data.message) || (data.success ? 'Saved.' : 'Could not save.');
+      })
+      .catch(function () {
+        msg.className = 'smva-int-msg err';
+        msg.textContent = 'Network error. Please try again.';
+      })
+      .finally(function () {
+        label.classList.remove('smva-hidden');
+        spin.classList.add('smva-hidden');
+        saveBtn.disabled = false;
+      });
+    });
+  })();
+
+
   // ── HubSpot Integration ──────────────────────────────────────────────────
   (function () {
 

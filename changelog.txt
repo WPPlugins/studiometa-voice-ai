@@ -3,6 +3,22 @@
 The five most recent releases are listed in readme.txt. Everything before
 them is kept here.
 
+= 1.7.20 =
+* Improved security: the widget no longer places long-lived credentials in page HTML. It now requests a short-lived, single-site access token at the moment a conversation starts, so nothing reusable is exposed to visitors or other scripts on the page.
+* Improved: voice and chat sessions are now tied to the site they were issued for, and admin requests for transcripts and recordings send their credentials in headers rather than the URL.
+* Hardened: assorted server-side checks around license activation and knowledge-base website crawling.
+
+= 1.7.19 =
+* Fixed: a phone number shown on screen in a right-to-left conversation (e.g. Persian, Arabic) could display with the "+" moved to the end, making a correct number look wrong at a glance. The stored and spoken number was never affected — only how it was written on screen. Numbers, email addresses and links now always display left-to-right regardless of the conversation's language.
+
+= 1.7.18 =
+* Added: a Business Phone field in Settings. This is the only number your assistant will ever give a visitor, and it is worth filling in even if the number already appears in your knowledge base.
+* Fixed: the assistant could invent a phone number when asked how to reach you. If it had no number on file it would sometimes supply a plausible-looking one rather than say it had none — sending visitors to a stranger. It now states the number you entered, or says plainly that there is no phone number, and a number that is not yours is blocked from appearing on screen at all.
+* Fixed: internal wording from the assistant's own tools could occasionally appear in the middle of a reply. Replies are now cleaned before they reach the visitor.
+* Improved: the same no-invented-details rules now apply to text chat, which had been relying on the assistant's judgement alone.
+
+For releases before 1.7.18, see [changelog.txt](https://plugins.svn.wordpress.org/studiometa-voice-ai/trunk/changelog.txt) in the plugin folder.
+
 = 1.7.17 =
 * Fixed: call recordings now play on sites that set a Content-Security-Policy. Playback used a blob: URL, which such a policy blocks unless it names "media-src ... blob:" — the player failed instantly and reported it as an unreadable audio file. It now plays from the plugin's own same-origin URL, which every policy already allows.
 * Improved: recordings stream by byte range instead of being downloaded whole before the first second plays. Seeking works, replays no longer re-download the file, and a long recording no longer has to fit in PHP's memory on every request.
