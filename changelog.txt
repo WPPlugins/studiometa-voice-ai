@@ -3,6 +3,19 @@
 The five most recent releases are listed in readme.txt. Everything before
 them is kept here.
 
+= 1.7.23 =
+* Fixed: the admin notices could not be dismissed anywhere except the plugin's own pages. On the Dashboard and every other screen, "I already did" did nothing and closing the notice only hid it until the next page load, so it kept coming back. Closing or answering a notice now always sticks, wherever you are in wp-admin.
+
+= 1.7.22 =
+* Fixed: a connected HubSpot account no longer collects duplicate contacts. A visitor who typed their name, phone and email while talking to the assistant could end up as three separate contacts, two of them nearly empty. Name and phone now reach HubSpot only as part of the complete lead record.
+
+= 1.7.21 =
+* Privacy: uninstalling the plugin now removes all stored data, including captured leads and any connected HubSpot token. Only your license credentials are kept so a reinstall restores your plan.
+* Performance: the widget script now loads deferred, and the front end no longer makes a blocking network call while a page renders — quota is read from cache and refreshed in the background.
+* Accessibility: the assistant panel and transcript now expose dialog and live-region roles for screen readers.
+* Fixed: bundled translations (e.g. Persian) now load correctly, and removed an unused internal event hook.
+* Hardening: additional server-side input limits and safer error handling.
+
 = 1.7.20 =
 * Improved security: the widget no longer places long-lived credentials in page HTML. It now requests a short-lived, single-site access token at the moment a conversation starts, so nothing reusable is exposed to visitors or other scripts on the page.
 * Improved: voice and chat sessions are now tied to the site they were issued for, and admin requests for transcripts and recordings send their credentials in headers rather than the URL.

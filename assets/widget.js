@@ -42,6 +42,7 @@
         defaultTab: cfg.defaultTab || 'voice',
         suggestedQuestions: cfg.suggestedQuestions || [],
         workflowButtons: Array.isArray(cfg.workflowButtons) ? cfg.workflowButtons : [],
+        navLinks: Array.isArray(cfg.navLinks) ? cfg.navLinks : [],
         callCooldown: parseInt(cfg.callCooldown) || 20,
         // Minutes, and 0 legitimately means "no site limit" — the admin field
         // allows it. A `|| 600` fallback here read as 600 *minutes* further
@@ -56,6 +57,30 @@
     };
 
     const isRTL = CONFIG.lang === 'fa' || CONFIG.lang === 'ar';
+
+    /*
+     * Panel height. Was a flat 520px, which left a tall window mostly empty
+     * while the transcript scrolled inside a small box.
+     *
+     * Measured off the panel's own bottom edge rather than a fixed viewport
+     * subtraction, because the gap beneath it is the launcher dock and that
+     * varies per install — one button or two, --smva-dock-h. A flat
+     * `100vh - 140px` was tested on a 375x812 phone with the two-button dock
+     * and pushed the panel 6px off the top of the screen; measuring puts it
+     * at a 16px margin on the same device. Call only while the panel is
+     * visible: a hidden element measures zero, which the floor then catches.
+     */
+    const PANEL_MAX = 680, PANEL_MIN = 320, PANEL_GAP = 16;
+    function setPanelHeight(panel) {
+        // Deferred a frame: measured in the same tick as the class change that
+        // reveals the panel, the rect still describes the hidden layout and
+        // came back ~150px short (591px where 680 fits), silently costing the
+        // transcript the space this is here to give it.
+        requestAnimationFrame(function () {
+            const avail = Math.round(panel.getBoundingClientRect().bottom) - PANEL_GAP;
+            panel.style.height = Math.max(PANEL_MIN, Math.min(PANEL_MAX, avail)) + 'px';
+        });
+    }
     const GEM_IC = CONFIG.agentLogo ? '<img src="' + CONFIG.agentLogo + '" style="width:36px;height:36px;object-fit:cover;border-radius:50%;" alt="Agent Logo">' : '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/></svg>';
 
     const R = CONFIG.position === 'bottom-right';
@@ -1031,7 +1056,7 @@
             if (switching) switchTab(tab);
             panel.classList.remove('hide');
             if (activeTab === 'chat') {
-                panel.style.height = '520px';
+                setPanelHeight(panel);
                 var msgs = h('smva-msgs');
                 if (msgs) setTimeout(function(){ msgs.scrollTop = msgs.scrollHeight; }, 50);
             }
@@ -1263,7 +1288,12 @@
             if (tab === 'chat') {
                 var maxH = Math.floor(window.innerHeight * 0.65);
                 var targetH = Math.min(maxH, 600);
-                if (!panel.style.height || panel.style.height === '') panel.style.height = panel.offsetHeight + 'px';
+                // offsetHeight is 0 while the panel is still display:none, and
+                // writing that back pins it open at zero height — visible in
+                // the DOM, invisible on screen. Only record a real measurement.
+                if ((!panel.style.height || panel.style.height === '') && panel.offsetHeight > 0) {
+                    panel.style.height = panel.offsetHeight + 'px';
+                }
                 requestAnimationFrame(function() { panel.style.height = targetH + 'px'; });
             } else {
                 panel.style.height = '';
@@ -1390,6 +1420,7 @@
                         addChatMessage('bot', data.text);
                         chatHistory.push({ role: 'bot', content: data.text });
                         saveChatHistory();
+                        smvaRunPendingNav(data.text);
 
                     // ── Feature A: agent said goodbye → close call + widget ──
                     } else if (data.type === 'end_call') {
@@ -2224,6 +2255,220 @@
         else { chatWs.send(JSON.stringify({ type: 'chat', text: label })); }
     };
 
+    /**
+     * Local, client-side fallback for "take me to that page" intents: matches
+     * the visitor's own text against the site owner's configured keyword list
+     * (CONFIG.navLinks) and offers a clickable link card. This runs entirely
+     * in the browser — no round trip to the AI backend — so it works even
+     * though the backend has no notion of the site's own pages yet.
+     */
+    function smvaMatchNavLink(text) {
+        if (!Array.isArray(CONFIG.navLinks) || !CONFIG.navLinks.length) return null;
+        const needle = String(text).toLowerCase();
+        for (const link of CONFIG.navLinks) {
+            const keywords = Array.isArray(link.keywords) ? link.keywords : [];
+            if (keywords.some(function (kw) { return kw && needle.indexOf(String(kw).toLowerCase()) !== -1; })) {
+                return link;
+            }
+        }
+        return null;
+    }
+
+    const SMVA_SESSION_KEY = 'smva_chat_session';
+    const SMVA_CONVO_KEY = 'smva_convo_id';
+
+    let pendingNav = null;
+    let pendingNavTimer = null;
+    // One navigation per page load. The keyword match and the 8s fallback can
+    // both fire for the same message, and the second would cancel the first
+    // mid-flight.
+    let navDone = false;
+
+    /*
+     * Is the agent waiting on the visitor for their contact details?
+     *
+     * Navigating then throws away the exchange at the moment the visitor is
+     * closest to becoming a lead — seen live: the agent answered "please enter
+     * your email and I'll send the price list" and the keyword in the same
+     * sentence took the page out from under it.
+     *
+     * Two signals, because the first alone missed the case that prompted this.
+     * The on-screen input box is the reliable one but the agent only opens it
+     * sometimes; more often it simply asks in prose, which is what the wording
+     * test below is for. That test is a heuristic and will not catch every
+     * phrasing, which is tolerable only because of which way it fails: a false
+     * positive costs a page change the visitor can make themselves, a false
+     * negative costs the lead.
+     */
+    const SMVA_CONTACT_RE    = /ایمیل|ای‌میل|رایانامه|e-?mail|شماره تماس|شماره تلفن|phone number/i;
+    const SMVA_ASKING_RE     = /\?|؟|لطفا|لطفاً|please|وارد کنید|بنویسید|بفرمایید|بفرست|send me|share/i;
+    // Whose details are being talked about. Without this the guard fired on the
+    // agent HANDING OVER the business's own contact details — which is most of
+    // what a reply about contacting them says — and the Contact page stopped
+    // opening at all.
+    const SMVA_POSSESSIVE_RE = /خود|ایمیلتان|ایمیلت|your/i;
+    // A literal address in the reply settles it: the agent is giving one out,
+    // not asking for one.
+    const SMVA_HAS_ADDRESS_RE = /[\w.+-]+@[\w-]+\.[\w.]+/;
+
+    function smvaCollectingDetails(agentReply) {
+        const panel = h('smva-text-panel');
+        if (panel && panel.classList.contains('show')) return true;
+        const reply = String(agentReply || '');
+        if (SMVA_HAS_ADDRESS_RE.test(reply)) return false;
+        return SMVA_CONTACT_RE.test(reply) && SMVA_POSSESSIVE_RE.test(reply) && SMVA_ASKING_RE.test(reply);
+    }
+
+    /**
+     * Hold a matched destination until the agent has had its say. Navigating
+     * the moment a keyword matched tore the socket down mid-answer, so the
+     * visitor landed on the right page having been ignored. The page change is
+     * the second half of the reply, not a replacement for it.
+     *
+     * Matching happens here, in the browser, and the agent is never told these
+     * pages exist. An earlier version gave it a tool to open them; it competed
+     * with send_info_email for the same questions, and a visitor asking about
+     * prices stopped being asked for an email and stopped becoming a lead.
+     */
+    function smvaArmNavLink(link, askedWith) {
+        if (!link) return;
+        if (smvaCollectingDetails()) return;
+        // Already there. Reloading the page a visitor is reading, to show them
+        // the page they are reading, is pure loss.
+        try {
+            if (new URL(link.url, window.location.href).pathname.replace(/\/+$/, '')
+                === window.location.pathname.replace(/\/+$/, '')) return;
+        } catch (e) {}
+        // Which language to announce the jump in follows the sentence the
+        // visitor actually typed, not CONFIG.lang: that constant is the site's
+        // configured language (English here), so a Persian visitor was told
+        // "Opening Pricing…" in English. Same reasoning as isRTLText's own
+        // comment — the configured language says nothing about the visitor.
+        pendingNav = { link: link, rtl: isRTLText(askedWith) };
+        // The agent may stay silent (or the socket may drop); the visitor still
+        // asked to be taken somewhere, so go anyway rather than stranding them.
+        clearTimeout(pendingNavTimer);
+        pendingNavTimer = setTimeout(smvaRunPendingNav, 8000);
+    }
+
+    function smvaRunPendingNav(agentReply) {
+        if (!pendingNav || navDone) return;
+        // Re-checked here, not just when armed: whether the agent is asking for
+        // details is only knowable from the reply, which arrives after the
+        // keyword match that armed this.
+        if (smvaCollectingDetails(agentReply)) { pendingNav = null; clearTimeout(pendingNavTimer); return; }
+        const link = pendingNav.link;
+        const rtl = pendingNav.rtl;
+        pendingNav = null;
+        clearTimeout(pendingNavTimer);
+        addChatMessage('bot', rtl ? ('در حال باز کردن صفحه‌ی ' + link.label + '…') : ('Opening ' + link.label + '…'));
+        smvaNavigateTo(link.url);
+    }
+
+    /**
+     * Navigate the page itself, carrying the widget's visible state across the
+     * load. The visitor asked the assistant to take them somewhere, so the page
+     * behind the widget has to actually change — but a plain navigation would
+     * re-init the widget on the other side: panel shut, transcript gone,
+     * greeting replayed. Parking the transcript in sessionStorage and picking
+     * it up in smvaRestoreAfterNav() keeps the conversation running across what
+     * is technically a fresh page load.
+     */
+    function smvaNavigateTo(url) {
+        if (navDone) return;
+        // Only ever same-origin. The list travels through the agent and back,
+        // so this is the last point that can refuse to hand a visitor to
+        // another domain, and it is the one point that knows the real origin.
+        let target;
+        try {
+            target = new URL(url, window.location.href);
+        } catch (e) { return; }
+        if (target.origin !== window.location.origin) return;
+        navDone = true;
+        url = target.href;
+        smvaSaveSession(true);
+        // Let the "Opening …" line paint before the page goes away.
+        setTimeout(function () { window.location.href = url; }, 250);
+    }
+
+    /**
+     * Park the conversation for the next page.
+     *
+     * Written on every exchange rather than only when the widget navigates:
+     * a visitor who clicks the site's own menu mid-conversation is moving
+     * between pages just the same, and used to come back to an empty widget.
+     * sessionStorage, so it lasts as long as the tab and no longer.
+     *
+     * Only the transcript lives here. What the AGENT remembers is held by the
+     * backend against conversationId, because history the page can edit is
+     * history the page can put words in the agent's mouth.
+     */
+    function smvaSaveSession(navigating) {
+        try {
+            if (!chatMessages.length) return;
+            sessionStorage.setItem(SMVA_SESSION_KEY, JSON.stringify({
+                messages: chatMessages,
+                tab: activeTab,
+                // Reopened on the next page only if it was open on this one.
+                // Navigating is itself the widget acting, so it stays open;
+                // a visitor who deliberately shut it is left alone.
+                wasOpen: navigating || smvaPanelIsOpen(),
+            }));
+            // The "shall I call you?" bubble popping up over a restored
+            // transcript would read as the widget having forgotten the visitor.
+            sessionStorage.setItem('smva_teased', '1');
+        } catch (e) {}
+    }
+
+    function smvaConversationId() {
+        try { return sessionStorage.getItem(SMVA_CONVO_KEY) || null; } catch (e) { return null; }
+    }
+
+    function smvaPanelIsOpen() {
+        const panel = h('smva-panel');
+        return !!panel && !panel.classList.contains('hide');
+    }
+
+    /** Re-hydrate the conversation parked by the previous page. */
+    function smvaRestoreSession() {
+        let saved = null;
+        try {
+            const raw = sessionStorage.getItem(SMVA_SESSION_KEY);
+            if (raw) saved = JSON.parse(raw);
+        } catch (e) {}
+        if (!saved || !Array.isArray(saved.messages) || !saved.messages.length) return false;
+        chatMessages = saved.messages;
+        // chatHistory deliberately stays empty: it is only ever used to build
+        // what gets POSTed to WordPress for the owner's records, and those
+        // lines were already saved by the page that collected them. Restoring
+        // it here would post the whole conversation again on every page.
+        const panel = h('smva-panel');
+        if (!panel) return false;
+        updateChatUI();
+        if (!saved.wasOpen) return true;
+        // Revealed first: switchTab measures the panel, and measuring one that
+        // is still display:none is what wrote a literal 0px height here.
+        panel.classList.remove('hide');
+        if (saved.tab && caps.voice && caps.chat) switchTab(saved.tab);
+        setPanelHeight(panel);
+        // The chips are an opener, and sendChatMessage already retires them the
+        // moment a visitor types. A restored transcript is mid-conversation, so
+        // they have had their turn — but the new page rebuilds the widget from
+        // scratch, which brought them back under a conversation already in
+        // progress, eating the space the transcript needs.
+        hideSuggestions();
+        // updateChatUI scrolls to the bottom, but it ran while the panel was
+        // still animating open from nothing, so scrollHeight was not yet the
+        // real one and the transcript stayed at the top — showing the visitor
+        // the start of a conversation they were in the middle of. Repeated
+        // once the height transition has settled.
+        setTimeout(function () {
+            const msgs = h('smva-msgs');
+            if (msgs) msgs.scrollTop = msgs.scrollHeight;
+        }, 400);
+        return true;
+    }
+
     function sendChatMessage() {
         if (!caps.chat) return;
         const input = h('smva-input');
@@ -2235,6 +2480,7 @@
         input.value = '';
         isTyping = true;
         updateChatUI();
+        smvaArmNavLink(smvaMatchNavLink(text), text);
         if (ws && ws.readyState === WebSocket.OPEN) { ws.send(JSON.stringify({ type: 'chat', text })); return; }
         if (!chatWs || chatWs.readyState !== WebSocket.OPEN) { connectChatSession(text); } else { chatWs.send(JSON.stringify({ type: 'chat', text })); }
     }
@@ -2246,13 +2492,19 @@
             if (!chatTok) { return; }
             chatWs = new WebSocket(CONFIG.wsUrl + '?token=' + encodeURIComponent(chatTok));
             let pendingMessage = firstMessage;
-            chatWs.onopen = () => { chatWs.send(JSON.stringify({ type: 'start', licenseKey: chatTok, sessionType: 'chat', isChatOnly: true })); };
+            chatWs.onopen = () => { chatWs.send(JSON.stringify({ type: 'start', licenseKey: chatTok, sessionType: 'chat', isChatOnly: true, conversationId: smvaConversationId() })); };
             chatWs.onmessage = (e) => {
                 try {
                     const data = JSON.parse(e.data);
+                    if (data.type === 'setup_complete' && data.conversationId) {
+                        // Minted by the backend; the widget only ever carries
+                        // it. Offering it again on the next page is what lets
+                        // the agent keep the thread.
+                        try { sessionStorage.setItem(SMVA_CONVO_KEY, data.conversationId); } catch (e) {}
+                    }
                     if (data.type === 'setup_complete' && pendingMessage) { chatWs.send(JSON.stringify({ type: 'chat', text: pendingMessage })); pendingMessage = null; }
                     if (data.type === 'lead_captured' && data.lead) { saveLeadComplete(data.lead, 'Chat lead capture'); }
-                    if (data.type === 'chat_response') { isTyping = false; addChatMessage('bot', data.text); chatHistory.push({ role: 'bot', content: data.text }); saveChatHistory();
+                    if (data.type === 'chat_response') { isTyping = false; addChatMessage('bot', data.text); chatHistory.push({ role: 'bot', content: data.text }); saveChatHistory(); smvaRunPendingNav(data.text);
                     // Chat-only mode never wired display_text or options — a tool
                     // that renders either (booking's slot picker, or any site tool
                     // using display_text) showed nothing at all in chat-only mode.
@@ -2273,6 +2525,7 @@
         if (chatMessages.length > 0) { const last = chatMessages[chatMessages.length - 1]; if (last.role === role && last.text === text) return; }
         chatMessages.push({ kind: 'text', role, text });
         updateChatUI();
+        smvaSaveSession(false);
     }
 
     // Char codes rather than a \uXXXX regex literal: several editors/tools in
@@ -2549,7 +2802,7 @@
             if (caps.voice && caps.chat) switchTab(wantVoice ? 'voice' : 'chat');
             panel.classList.remove('hide');
             if (wantVoice) { startCall(); }
-            else { panel.style.height = '520px'; }
+            else { setPanelHeight(panel); }
         });
         h('smva-call-no').addEventListener('click', function () { endTease(true); });
         fab.addEventListener('click', function () { endTease(true); });
@@ -2558,7 +2811,7 @@
         teaseTimer = setTimeout(tease, 4000);
     })();
 
-    if (CONFIG.greeting && caps.chat) { addChatMessage('bot', CONFIG.greeting); }
+    if (!smvaRestoreSession() && CONFIG.greeting && caps.chat) { addChatMessage('bot', CONFIG.greeting); }
 
 })();
 
@@ -2646,7 +2899,7 @@ function smvaDisplayTextCardHtml(p){
   var href=null,icon='\ud83d\udccb',primary='';
   if(kind==='email'){href='mailto:'+text;icon='\u2709\ufe0f';primary='Email';}
   else if(kind==='phone'){href='tel:'+text.replace(/[^\d+]/g,'');icon='\ud83d\udcde';primary='Call';}
-  else if(kind==='url'){href=/^https?:\/\//i.test(text)?text:'https://'+text;icon='\ud83d\udd17';primary='Open';}
+  else if(kind==='url'){href=/^https?:\/\//i.test(text)?text:(text.charAt(0)==='/'?text:'https://'+text);icon='\ud83d\udd17';primary='Open';}
   else if(kind==='address'){href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(text);icon='\ud83d\udccd';primary='Map';}
   var esc=smvaEscHtml;
   // phone/email/url are always written left-to-right regardless of the

@@ -975,6 +975,31 @@ if ( ! defined( 'ABSPATH' ) ) exit;
             </div>
         </div>
 
+        <div class="smva-card">
+            <div class="smva-card-header"><h2 class="smva-card-title"><?php esc_html_e( 'Smart Navigation', 'studiometa-voice-ai' ); ?></h2></div>
+            <p class="smva-desc"><?php esc_html_e( 'Lets the assistant take a visitor to one of your pages when that page is what answers them. The assistant still replies in words; the page opens alongside the reply.', 'studiometa-voice-ai' ); ?></p>
+            <div class="smva-field smva-field-full">
+                <label><?php esc_html_e( 'Status', 'studiometa-voice-ai' ); ?></label>
+                <input type="hidden" name="smva_nav_enabled" value="0"><label class="smva-toggle-label"><input type="checkbox" name="smva_nav_enabled" id="smva-nav-enabled" value="1" <?php checked( get_option( 'smva_nav_enabled', '1' ), '1' ); ?>> <?php esc_html_e( 'Let the assistant open pages', 'studiometa-voice-ai' ); ?></label>
+                <p class="smva-hint"><?php esc_html_e( 'Matches the keywords you list below against what the visitor types, in the browser. Off means no page is ever opened. Your list is kept either way.', 'studiometa-voice-ai' ); ?></p>
+            </div>
+            <div class="smva-field smva-field-full">
+                <label><?php esc_html_e( 'Pages', 'studiometa-voice-ai' ); ?> <span>— <?php esc_html_e( 'one per line: Label | keyword1, keyword2 | URL', 'studiometa-voice-ai' ); ?></span></label>
+                <textarea name="smva_nav_links" id="smva-nav-links" class="smva-textarea" rows="4" placeholder="<?php echo esc_attr( __( 'Contact Us | contact, reach you, get in touch | /contact', 'studiometa-voice-ai' ) . "\n" . __( 'Pricing | price, pricing, cost, how much | /pricing', 'studiometa-voice-ai' ) ); ?>"><?php
+                    $nav_links = json_decode( get_option( 'smva_nav_links', '[]' ), true );
+                    if ( is_array( $nav_links ) ) {
+                        echo esc_textarea( implode( "\n", array_map( function( $l ) {
+                            return ( $l['label'] ?? '' ) . ' | ' . implode( ', ', $l['keywords'] ?? array() ) . ' | ' . ( $l['url'] ?? '' );
+                        }, $nav_links ) ) );
+                    }
+                ?></textarea>
+            </div>
+            <div class="smva-card-footer">
+                <button type="button" id="smva-save-nav-links-btn" class="smva-btn smva-btn-primary"><?php esc_html_e( 'Save Smart Navigation', 'studiometa-voice-ai' ); ?></button>
+                <span id="smva-nav-links-msg" class="smva-save-msg"></span>
+            </div>
+        </div>
+
         <!-- Loading indicator -->
         <div id="smva-agent-loading" class="smva-loading-bar">
             <div class="smva-loading-inner">

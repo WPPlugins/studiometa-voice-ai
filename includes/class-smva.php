@@ -423,6 +423,7 @@ class SMVA_Plugin {
         add_option( 'smva_greeting', 'Hello! How can I help you?' );
         add_option( 'smva_business_name', get_bloginfo( 'name' ) );
         add_option( 'smva_voice_enabled', '1' );
+        add_option( 'smva_nav_enabled', '1' );
         add_option( 'smva_chat_enabled', '1' );
         add_option( 'smva_suggested_questions', '[]' );
         add_option( 'smva_max_call_duration', 10 );
@@ -1010,6 +1011,7 @@ JS;
                 'saveNotificationSettings' => __( 'Save Notification Settings', 'studiometa-voice-ai' ),
                 'saveWebhookUrl'           => __( 'Save Webhook URL', 'studiometa-voice-ai' ),
                 'saveQuickActionButtons'   => __( 'Save Quick Action Buttons', 'studiometa-voice-ai' ),
+                'saveNavLinks'             => __( 'Save Smart Navigation', 'studiometa-voice-ai' ),
                 'saveTool'                 => __( 'Save Tool', 'studiometa-voice-ai' ),
                 'saveSyncTools'            => __( 'Save & Sync Tools', 'studiometa-voice-ai' ),
                 'runCheck'                 => __( 'Run Check', 'studiometa-voice-ai' ),
@@ -1145,6 +1147,13 @@ JS;
         $sq       = get_option( 'smva_suggested_questions', '[]' );
         $sq_arr   = json_decode( $sq, true );
         $wb       = json_decode( get_option( 'smva_workflow_buttons', '[]' ), true );
+        // Matching runs in the widget, against what the visitor types. The
+        // agent is deliberately never told these pages exist: a tool for it
+        // competed with send_info_email, and a pricing question stopped
+        // collecting an email address and stopped producing a lead.
+        $nav      = get_option( 'smva_nav_enabled', '1' ) === '1'
+            ? json_decode( get_option( 'smva_nav_links', '[]' ), true )
+            : array();
 
         wp_localize_script( 'smva-widget', 'smvaConfig', array(
             'pluginVersion'     => SMVA_VERSION,
@@ -1184,6 +1193,7 @@ JS;
             'callCooldown'      => intval( get_option( 'smva_call_cooldown', 30 ) ),
             'suggestedQuestions' => is_array( $sq_arr ) ? $sq_arr : array(),
             'workflowButtons'   => is_array( $wb ) ? $wb : array(),
+            'navLinks'          => is_array( $nav ) ? $nav : array(),
             'lazyLoadWidget'    => get_option( 'smva_lazy_load_widget', '1' ) === '1',
         ) );
         return '';
@@ -1951,6 +1961,29 @@ JS;
                 if ( count( $buttons ) >= 6 ) { break; }
             }
             update_option( 'smva_workflow_buttons', wp_json_encode( $buttons ) );
+        }
+
+        if ( isset( $_POST['smva_nav_enabled'] ) ) {
+            update_option( 'smva_nav_enabled', $_POST['smva_nav_enabled'] === '1' ? '1' : '0' );
+        }
+
+        if ( isset( $_POST['smva_nav_links'] ) ) {
+            $raw_nav = sanitize_textarea_field( wp_unslash( $_POST['smva_nav_links'] ) );
+            $nav_links = array();
+            foreach ( preg_split( '/\r?\n/', $raw_nav ) as $line ) {
+                $line = trim( $line );
+                if ( '' === $line ) { continue; }
+                $parts = array_map( 'trim', explode( '|', $line, 3 ) );
+                if ( empty( $parts[2] ) ) { continue; }
+                $keywords = array_filter( array_map( 'trim', explode( ',', $parts[1] ?? '' ) ) );
+                $nav_links[] = array(
+                    'label'    => sanitize_text_field( $parts[0] ),
+                    'keywords' => array_map( 'sanitize_text_field', array_map( 'mb_strtolower', $keywords ) ),
+                    'url'      => esc_url_raw( $parts[2] ),
+                );
+                if ( count( $nav_links ) >= 10 ) { break; }
+            }
+            update_option( 'smva_nav_links', wp_json_encode( $nav_links ) );
         }
 
         $this->add_event_log( 'settings_saved', 'Plugin settings saved.' );

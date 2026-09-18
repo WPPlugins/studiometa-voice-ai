@@ -779,6 +779,16 @@ jQuery(function($) {
         .always(function() { $btn.prop('disabled', false).text(smvaAdmin.i18n.saveQuickActionButtons); setTimeout(function() { $msg.text(''); }, 3000); });
     });
 
+    // Smart Navigation links
+    $('#smva-save-nav-links-btn').on('click', function() {
+        var $btn = $(this).prop('disabled', true).text(smvaAdmin.i18n.saving);
+        var $msg = $('#smva-nav-links-msg').text('').css('color', '');
+        $.post(window.smvaAdmin.ajaxUrl, {action:'smva_save_settings', nonce:window.smvaAdmin.nonce, smva_nav_links:$('#smva-nav-links').val(), smva_nav_enabled:$('#smva-nav-enabled').is(':checked')?'1':'0'})
+        .done(function(res) { $msg.text(res.success ? 'Saved!' : 'Error').css('color', res.success ? '#059669' : '#dc2626'); })
+        .fail(function() { $msg.text(smvaAdmin.i18n.connectionError).css('color', '#dc2626'); })
+        .always(function() { $btn.prop('disabled', false).text(smvaAdmin.i18n.saveNavLinks); setTimeout(function() { $msg.text(''); }, 3000); });
+    });
+
     // Tools
     var toolsList = [];
     try { toolsList = JSON.parse($('#smva-tools-json').val() || '[]'); } catch(e) { toolsList = []; }

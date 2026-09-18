@@ -4,7 +4,7 @@ Donate link: https://studiometa.io/
 Tags: ai receptionist, woocommerce chatbot, woocommerce, voice assistant, appointment booking
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 1.8.0
+Stable tag: 1.9.5
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -279,6 +279,23 @@ https://github.com/Pejvak2001/studiometa-voice-ai
 
 == Changelog ==
 
+= 1.9.5 =
+* Fixed: Smart Navigation no longer opens a page while the assistant is asking the visitor for their email or name. It was taking the page out from under a half-finished form, at the moment the visitor was closest to becoming a lead.
+* Fixed: reopening the assistant on a new page could leave it open at no height — present but invisible, with the conversation apparently gone. It was measuring the panel while it was still hidden.
+* Fixed: a conversation carried to a new page opened at the top of the transcript instead of the most recent message.
+* Smart Navigation no longer reloads the page the visitor is already reading.
+
+= 1.9.1 =
+* A conversation now follows the visitor around the site. Open the assistant on another page and it is still there, mid-thread, instead of starting over — and the assistant remembers what was already said, so a follow-up question that leans on the last answer is understood.
+* The assistant reopens on the new page only if it was open when the visitor left it. Closing it stays closed.
+
+= 1.9.0 =
+* New: Smart Navigation. List the pages visitors most often ask for — contact, pricing, anything else — and the assistant can take a visitor to the one that answers them. It still replies in words; the page opens alongside the reply, and the open conversation is carried across so nothing is lost on the way.
+* Smart Navigation has its own on/off switch, and your list is kept either way. Matching happens in the browser against the keywords you list; the assistant is not told about your pages, so this never changes how it answers or interrupts it collecting a visitor's details.
+* The assistant announces the page it is opening in the language the visitor wrote in, not the language the site is configured for.
+* The chat panel now uses the height the window actually offers instead of a fixed box, which roughly doubles the visible transcript on a normal screen. It still never runs past the top of the screen, on phones included.
+* The opening suggestion chips now step aside once a conversation is under way, giving their space back to the transcript.
+
 = 1.8.0 =
 * New: Store Assistant for WooCommerce. With WooCommerce active, the assistant answers order and product questions from your own store — order status, prices, stock, descriptions and specifications — read live at the moment it answers, so it never quotes a figure that has since changed. Turn it on under Voice AI → Integrations.
 * Order lookups work for guest checkouts, not only customers with an account. The visitor gives the order number and the email the order was placed with, and nothing is revealed unless the two match.
@@ -292,20 +309,16 @@ https://github.com/Pejvak2001/studiometa-voice-ai
 = 1.7.24 =
 * Fixed: a phone number or price spoken inside a right-to-left reply (Persian, Arabic) could display with its digit groups reversed, in both the info cards the assistant shows and its chat replies. The number the visitor heard and the one they could copy or dial now always match what's on screen.
 
-= 1.7.23 =
-* Fixed: the admin notices could not be dismissed anywhere except the plugin's own pages. On the Dashboard and every other screen, "I already did" did nothing and closing the notice only hid it until the next page load, so it kept coming back. Closing or answering a notice now always sticks, wherever you are in wp-admin.
-
-= 1.7.22 =
-* Fixed: a connected HubSpot account no longer collects duplicate contacts. A visitor who typed their name, phone and email while talking to the assistant could end up as three separate contacts, two of them nearly empty. Name and phone now reach HubSpot only as part of the complete lead record.
-
-= 1.7.21 =
-* Privacy: uninstalling the plugin now removes all stored data, including captured leads and any connected HubSpot token. Only your license credentials are kept so a reinstall restores your plan.
-* Performance: the widget script now loads deferred, and the front end no longer makes a blocking network call while a page renders — quota is read from cache and refreshed in the background.
-* Accessibility: the assistant panel and transcript now expose dialog and live-region roles for screen readers.
-* Fixed: bundled translations (e.g. Persian) now load correctly, and removed an unused internal event hook.
-* Hardening: additional server-side input limits and safer error handling.
-
 == Upgrade Notice ==
+
+= 1.9.5 =
+Fixes Smart Navigation interrupting the assistant mid-way through collecting a visitor's details, and the assistant reopening at zero height on a new page.
+
+= 1.9.1 =
+Conversations now carry across pages: the assistant keeps the thread when a visitor moves around the site, and remembers what was already said.
+
+= 1.9.0 =
+Adds Smart Navigation: the assistant can take a visitor straight to the page that answers them, keeping the conversation open across the jump. Nothing happens until you list the pages yourself, and it has an on/off switch. Also gives the chat panel more room on screen.
 
 = 1.8.0 =
 Adds the WooCommerce Store Assistant: the agent answers order and product questions from your store, including order status for guest checkouts, and can hand a visitor a link that fills their cart. Off until you enable it; nothing changes without WooCommerce.
