@@ -4,7 +4,7 @@ Donate link: https://studiometa.io/
 Tags: ai receptionist, woocommerce chatbot, woocommerce, voice assistant, appointment booking
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 1.9.5
+Stable tag: 1.9.6
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -86,7 +86,9 @@ If you want unlimited or higher quotas, visit [studiometa.io/pricing](https://st
 * Every 5 minutes (cached): to check current quota status (decides whether the widget shows voice, chat, both, or an upgrade button)
 * When a visitor uses the voice or chat widget: a WebSocket connection is opened to `wss://api2.studiometa.io/voice` to stream audio and messages
 
-**Data sent:** site URL, admin email, business name, business phone number (only if you enter one), your custom agent configuration (name, voice, system prompt, knowledge base text, suggested questions, custom tools), and during sessions: visitor audio and chat messages (processed only for the duration of the conversation).
+**Data sent:** site URL, admin email, business name, business phone number (only if you enter one), your custom agent configuration (name, voice, system prompt, knowledge base text, suggested questions, custom tools), and during sessions: visitor audio and chat messages.
+
+**What is kept, and for how long:** voice conversations are recorded and stored on our servers so that you can play them back under Voice AI &rarr; Voice Summary; those recordings are deleted automatically 30 days after the call. A written transcript of each conversation (both what the visitor said and what the agent replied) is stored alongside it and is deleted automatically 90 days after the call. The short AI summary of a call is kept after that, so the Voice Summary screen still shows what older sessions were about once the word-for-word text is gone; summaries are removed when your account is deleted, or sooner on request. Because visitors are recorded, you should say so on your site &mdash; some jurisdictions require everyone in a conversation to be told before recording begins.
 
 **If you enable the WooCommerce Store Assistant:** when a visitor asks about a product or an order during a conversation, the agent requests that record from your own site and the answer passes through api2.studiometa.io so it can be spoken or written back. That means the product details, or the status, items and total of the order the visitor asked about, are sent for the duration of that reply. Nothing is copied to us in advance: your catalog and orders are read live from your site at the moment of the question, and only the record asked about is involved. The feature is off until you turn it on under Voice AI &rarr; Integrations.
 
@@ -170,7 +172,7 @@ You can disconnect at any time from **Voice AI → Appointments**, or by revokin
 * When you connect: your Account SID and Auth Token are verified once against Twilio to confirm they are valid before being saved
 * When someone calls your connected number: Twilio sends the call to StudioMeta's servers, and the caller's audio and the agent's replies are streamed for the duration of the call
 
-**Data sent:** your Twilio Account SID and Auth Token (stored encrypted on StudioMeta's servers, never in your WordPress database), the phone number you connected, and during calls: the caller's audio (processed only for the duration of the conversation).
+**Data sent:** your Twilio Account SID and Auth Token (stored encrypted on StudioMeta's servers, never in your WordPress database), the phone number you connected, and during calls: the caller's audio. Phone calls are recorded, stored and transcribed on our servers exactly as widget calls are, with the same 30-day retention for the audio.
 
 **Data NOT sent:** your Twilio billing details, SMS messages, call recordings held in your Twilio account, or any other data from your Twilio account.
 
@@ -279,22 +281,18 @@ https://github.com/Pejvak2001/studiometa-voice-ai
 
 == Changelog ==
 
+= 1.9.6 =
+* The voice tab now tells visitors that their call is recorded and transcribed, in their own language, before they press Start. Some places require everyone in a conversation to be told before recording begins. If you disclose it elsewhere on your site, turn it off under Voice AI → Widget → Privacy.
+* WordPress's own privacy tools now cover the plugin. An export or erase request for a visitor's email address includes the contact details they gave the assistant, and the Privacy Policy Guide in Settings → Privacy offers suggested wording you can adopt.
+* Call recordings are now deleted after 30 days and transcripts after 90 days, with the short AI summary kept so older sessions still show what they were about. The External Services section of this readme previously said visitor audio was only processed for the length of the call; it now describes what is actually stored, and for how long.
+
 = 1.9.5 =
-* Fixed: Smart Navigation no longer opens a page while the assistant is asking the visitor for their email or name. It was taking the page out from under a half-finished form, at the moment the visitor was closest to becoming a lead.
-* Fixed: reopening the assistant on a new page could leave it open at no height — present but invisible, with the conversation apparently gone. It was measuring the panel while it was still hidden.
-* Fixed: a conversation carried to a new page opened at the top of the transcript instead of the most recent message.
-* Smart Navigation no longer reloads the page the visitor is already reading.
-
-= 1.9.1 =
-* A conversation now follows the visitor around the site. Open the assistant on another page and it is still there, mid-thread, instead of starting over — and the assistant remembers what was already said, so a follow-up question that leans on the last answer is understood.
-* The assistant reopens on the new page only if it was open when the visitor left it. Closing it stays closed.
-
-= 1.9.0 =
-* New: Smart Navigation. List the pages visitors most often ask for — contact, pricing, anything else — and the assistant can take a visitor to the one that answers them. It still replies in words; the page opens alongside the reply, and the open conversation is carried across so nothing is lost on the way.
-* Smart Navigation has its own on/off switch, and your list is kept either way. Matching happens in the browser against the keywords you list; the assistant is not told about your pages, so this never changes how it answers or interrupts it collecting a visitor's details.
-* The assistant announces the page it is opening in the language the visitor wrote in, not the language the site is configured for.
+* New: Smart Navigation. List the pages visitors most often ask for — contact, pricing, anything else — with the words they use to ask for them. When a visitor's message matches, the assistant answers as usual and then opens that page for them, carrying the conversation across so nothing is lost on the way.
+* Smart Navigation has its own on/off switch, and your list is kept either way. Matching happens in the browser against the keywords you list, so it never changes how the assistant answers. It also stays out of the way while the assistant is collecting a visitor's name or email, rather than moving the page under a half-finished form.
+* A conversation now follows the visitor around your site. Open the assistant on another page and it is still there, mid-thread, instead of starting over — and the assistant remembers what was already said, so a follow-up question that leans on the last answer is understood. It reopens only if it was open when the visitor left it.
 * The chat panel now uses the height the window actually offers instead of a fixed box, which roughly doubles the visible transcript on a normal screen. It still never runs past the top of the screen, on phones included.
-* The opening suggestion chips now step aside once a conversation is under way, giving their space back to the transcript.
+* The opening suggestion chips step aside once a conversation is under way, giving their space back to the transcript.
+* The assistant announces the page it is opening in the language the visitor wrote in, not the language the site is configured for.
 
 = 1.8.0 =
 * New: Store Assistant for WooCommerce. With WooCommerce active, the assistant answers order and product questions from your own store — order status, prices, stock, descriptions and specifications — read live at the moment it answers, so it never quotes a figure that has since changed. Turn it on under Voice AI → Integrations.
@@ -309,16 +307,16 @@ https://github.com/Pejvak2001/studiometa-voice-ai
 = 1.7.24 =
 * Fixed: a phone number or price spoken inside a right-to-left reply (Persian, Arabic) could display with its digit groups reversed, in both the info cards the assistant shows and its chat replies. The number the visitor heard and the one they could copy or dial now always match what's on screen.
 
+= 1.7.23 =
+* Fixed: the admin notices could not be dismissed anywhere except the plugin's own pages. On the Dashboard and every other screen, "I already did" did nothing and closing the notice only hid it until the next page load, so it kept coming back. Closing or answering a notice now always sticks, wherever you are in wp-admin.
+
 == Upgrade Notice ==
 
+= 1.9.6 =
+Tells visitors that their voice call is recorded before it starts, and adds support for WordPress's personal-data export and erase tools. Recommended for all users.
+
 = 1.9.5 =
-Fixes Smart Navigation interrupting the assistant mid-way through collecting a visitor's details, and the assistant reopening at zero height on a new page.
-
-= 1.9.1 =
-Conversations now carry across pages: the assistant keeps the thread when a visitor moves around the site, and remembers what was already said.
-
-= 1.9.0 =
-Adds Smart Navigation: the assistant can take a visitor straight to the page that answers them, keeping the conversation open across the jump. Nothing happens until you list the pages yourself, and it has an on/off switch. Also gives the chat panel more room on screen.
+Adds Smart Navigation — the assistant can take a visitor to the page that answers them — and keeps a conversation going as they move around your site. Nothing opens any page until you list them yourself.
 
 = 1.8.0 =
 Adds the WooCommerce Store Assistant: the agent answers order and product questions from your store, including order status for guest checkouts, and can hand a visitor a link that fills their cart. Off until you enable it; nothing changes without WooCommerce.

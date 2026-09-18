@@ -195,6 +195,135 @@ class SMVA_Plugin {
         return $id;
     }
 
+    // ── Privacy (WordPress personal-data tooling) ─────────────────────────
+    //
+    // The only personal data this plugin keeps in the WordPress database is
+    // smva_local_leads: contact details a visitor gave the agent. Recordings,
+    // transcripts and summaries live on StudioMeta's servers, not here, so the
+    // eraser below cannot reach them — it says so rather than reporting a
+    // clean wipe it did not perform.
+
+    /**
+     * Suggested text for the site's privacy policy, shown to the admin on the
+     * Privacy Settings screen for them to review and adopt.
+     */
+    public function add_privacy_policy_content() {
+        if ( ! function_exists( 'wp_add_privacy_policy_content' ) ) {
+            return;
+        }
+
+        $content =
+            '<p>' . esc_html__( 'This site uses a StudioMeta AI voice and chat agent. When a visitor talks or types to the agent, the conversation is sent to StudioMeta (api2.studiometa.io) so the agent can answer.', 'studiometa-voice-ai' ) . '</p>' .
+            '<p>' . esc_html__( 'Voice conversations are recorded and transcribed. Recordings are deleted 30 days after the call and transcripts after 90 days; a short AI summary of the call is kept until the site owner deletes it. Contact details a visitor gives the agent (such as a name, email address or phone number) are also stored on this site so the site owner can follow up.', 'studiometa-voice-ai' ) . '</p>' .
+            '<p>' . esc_html__( 'Visitor IP addresses, WordPress account names and passwords are not sent to StudioMeta.', 'studiometa-voice-ai' ) . '</p>';
+
+        wp_add_privacy_policy_content( __( 'StudioMeta Voice AI', 'studiometa-voice-ai' ), $content );
+    }
+
+    public function register_privacy_exporter( $exporters ) {
+        $exporters['studiometa-voice-ai'] = array(
+            'exporter_friendly_name' => __( 'StudioMeta Voice AI', 'studiometa-voice-ai' ),
+            'callback'               => array( $this, 'privacy_export_leads' ),
+        );
+        return $exporters;
+    }
+
+    public function register_privacy_eraser( $erasers ) {
+        $erasers['studiometa-voice-ai'] = array(
+            'eraser_friendly_name' => __( 'StudioMeta Voice AI', 'studiometa-voice-ai' ),
+            'callback'             => array( $this, 'privacy_erase_leads' ),
+        );
+        return $erasers;
+    }
+
+    /**
+     * Find stored leads belonging to an email address. Leads are capped at 200
+     * rows in a single option, so everything is handled in one page and $page
+     * is ignored.
+     */
+    private function find_leads_by_email( $email ) {
+        $email = strtolower( trim( $email ) );
+        if ( '' === $email ) {
+            return array();
+        }
+
+        $matches = array();
+        foreach ( $this->get_local_leads() as $lead ) {
+            if ( isset( $lead['email'] ) && strtolower( trim( $lead['email'] ) ) === $email ) {
+                $matches[] = $lead;
+            }
+        }
+        return $matches;
+    }
+
+    public function privacy_export_leads( $email_address, $page = 1 ) {
+        $export_items = array();
+
+        $labels = array(
+            'name'       => __( 'Name', 'studiometa-voice-ai' ),
+            'email'      => __( 'Email', 'studiometa-voice-ai' ),
+            'phone'      => __( 'Phone', 'studiometa-voice-ai' ),
+            'company'    => __( 'Company', 'studiometa-voice-ai' ),
+            'notes'      => __( 'Notes', 'studiometa-voice-ai' ),
+            'source'     => __( 'Captured by', 'studiometa-voice-ai' ),
+            'created_at' => __( 'First seen', 'studiometa-voice-ai' ),
+            'updated_at' => __( 'Last updated', 'studiometa-voice-ai' ),
+        );
+
+        foreach ( $this->find_leads_by_email( $email_address ) as $lead ) {
+            $data = array();
+            foreach ( $labels as $key => $label ) {
+                if ( ! empty( $lead[ $key ] ) ) {
+                    $data[] = array( 'name' => $label, 'value' => $lead[ $key ] );
+                }
+            }
+            if ( ! $data ) {
+                continue;
+            }
+
+            $export_items[] = array(
+                'group_id'    => 'smva-leads',
+                'group_label' => __( 'Voice AI conversations', 'studiometa-voice-ai' ),
+                'item_id'     => 'smva-lead-' . ( isset( $lead['id'] ) ? $lead['id'] : md5( wp_json_encode( $lead ) ) ),
+                'data'        => $data,
+            );
+        }
+
+        return array( 'data' => $export_items, 'done' => true );
+    }
+
+    public function privacy_erase_leads( $email_address, $page = 1 ) {
+        $email   = strtolower( trim( $email_address ) );
+        $removed = 0;
+
+        if ( '' !== $email ) {
+            $leads = $this->get_local_leads();
+            $kept  = array();
+            foreach ( $leads as $lead ) {
+                if ( isset( $lead['email'] ) && strtolower( trim( $lead['email'] ) ) === $email ) {
+                    $removed++;
+                    continue;
+                }
+                $kept[] = $lead;
+            }
+            if ( $removed > 0 ) {
+                $this->save_local_leads( $kept );
+            }
+        }
+
+        $messages = array();
+        if ( $removed > 0 ) {
+            $messages[] = __( 'Conversation recordings, transcripts and summaries are held on StudioMeta\'s servers and were not removed by this request. Ask StudioMeta to delete them.', 'studiometa-voice-ai' );
+        }
+
+        return array(
+            'items_removed'  => $removed,
+            'items_retained' => false,
+            'messages'       => $messages,
+            'done'           => true,
+        );
+    }
+
     /**
      * Email the site owner about a newly captured lead. Runs from the deferred
      * 'smva_lead_notify_event' cron event so the name/phone/email fragment burst
@@ -384,6 +513,11 @@ class SMVA_Plugin {
         add_action( 'wp_ajax_smva_voice_recording_url', array( $this, 'ajax_voice_recording_url' ) );
         add_action( 'wp_ajax_smva_voice_recording_proxy', array( $this, 'ajax_voice_recording_proxy' ) );
 
+        // ── Privacy ─────────────────────────────────────────────────
+        add_action( 'admin_init', array( $this, 'add_privacy_policy_content' ) );
+        add_filter( 'wp_privacy_personal_data_exporters', array( $this, 'register_privacy_exporter' ) );
+        add_filter( 'wp_privacy_personal_data_erasers', array( $this, 'register_privacy_eraser' ) );
+
         // ── Knowledge Base Upload ────────────────────────────────────────────
         add_action( 'wp_ajax_smva_upload_knowledge_file', array( $this, 'ajax_upload_knowledge_file' ) );
 
@@ -431,6 +565,7 @@ class SMVA_Plugin {
         add_option( 'smva_call_cooldown', 30 );
         add_option( 'smva_display_mode', 'sitewide' );
         add_option( 'smva_lazy_load_widget', '1' );
+        add_option( 'smva_recording_notice', '1' );
         add_option( 'smva_debug_events', '1' );
 
         // Lead notification email (on by default; recipient falls back to admin_email when blank)
@@ -1195,6 +1330,7 @@ JS;
             'workflowButtons'   => is_array( $wb ) ? $wb : array(),
             'navLinks'          => is_array( $nav ) ? $nav : array(),
             'lazyLoadWidget'    => get_option( 'smva_lazy_load_widget', '1' ) === '1',
+            'recordingNotice'   => get_option( 'smva_recording_notice', '1' ) === '1',
         ) );
         return '';
     }
@@ -1889,6 +2025,7 @@ JS;
             'smva_silence_timeout'   => 'smva_silence_timeout',
             'smva_call_cooldown'     => 'smva_call_cooldown',
             'smva_lazy_load_widget'   => 'smva_lazy_load_widget',
+            'smva_recording_notice'   => 'smva_recording_notice',
             'smva_debug_events'       => 'smva_debug_events',
         );
 

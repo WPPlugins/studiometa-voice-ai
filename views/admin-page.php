@@ -1133,6 +1133,20 @@ if ( ! defined( 'ABSPATH' ) ) exit;
             </div>
         </div>
 
+        <div class="smva-card" style="margin-top:16px">
+            <div class="smva-card-header">
+                <h2 class="smva-card-title"><?php esc_html_e( 'Privacy', 'studiometa-voice-ai' ); ?></h2>
+                <span class="smva-hint-inline"><?php esc_html_e( 'tell visitors they are recorded', 'studiometa-voice-ai' ); ?></span>
+            </div>
+            <div class="smva-form-grid">
+                <div class="smva-field">
+                    <label><?php esc_html_e( 'Recording Notice', 'studiometa-voice-ai' ); ?></label>
+                    <input type="hidden" name="smva_recording_notice" value="0"><label class="smva-toggle-label"><input type="checkbox" name="smva_recording_notice" value="1" <?php checked( get_option('smva_recording_notice','1'), '1' ); ?>> <?php esc_html_e( 'Show a recording notice on the voice tab', 'studiometa-voice-ai' ); ?></label>
+                    <p class="smva-hint"><?php esc_html_e( 'Voice calls are recorded and transcribed so you can review them under Voice Summary. This line tells the visitor that, in their own language, before they start a call. Some places require everyone in a conversation to be told before recording begins — if you turn this off, disclose it somewhere else on your site.', 'studiometa-voice-ai' ); ?></p>
+                </div>
+            </div>
+        </div>
+
         <div class="smva-card">
             <div class="smva-card-header">
                 <h2 class="smva-card-title"><?php esc_html_e( 'Call Limits', 'studiometa-voice-ai' ); ?></h2>

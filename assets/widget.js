@@ -40,6 +40,11 @@
         voiceEnabled: cfg.voiceEnabled !== false,
         chatEnabled: cfg.chatEnabled !== false,
         defaultTab: cfg.defaultTab || 'voice',
+        // wp_localize_script stringifies every scalar, so a PHP false arrives
+        // here as '' and a true as '1' — never as a boolean. Anything falsy
+        // means off; a missing key (an install that predates the setting)
+        // means on, because the notice is the safe default.
+        recordingNotice: cfg.recordingNotice === undefined ? true : !!cfg.recordingNotice,
         suggestedQuestions: cfg.suggestedQuestions || [],
         workflowButtons: Array.isArray(cfg.workflowButtons) ? cfg.workflowButtons : [],
         navLinks: Array.isArray(cfg.navLinks) ? cfg.navLinks : [],
@@ -108,6 +113,7 @@
             send: 'Send',
             call_ended_by_agent: 'Call ended by assistant',
             call_time_up: 'Call time limit reached',
+            rec_notice: 'Calls are recorded and transcribed.',
         },
         fa: {
             online: 'آنلاین', ready: 'آماده', on_call: 'در حال مکالمه',
@@ -129,6 +135,7 @@
             send: 'ارسال',
             call_ended_by_agent: 'مکالمه توسط دستیار پایان یافت',
             call_time_up: 'محدودیت زمان تماس به پایان رسید',
+            rec_notice: 'این مکالمه ضبط و متن آن ذخیره می‌شود.',
         },
         ar: {
             online: 'متصل', ready: 'جاهز', on_call: 'في مكالمة',
@@ -150,6 +157,7 @@
             send: 'إرسال',
             call_ended_by_agent: 'انتهت المكالمة من قبل المساعد',
             call_time_up: 'تم بلوغ الحد الزمني للمكالمة',
+            rec_notice: 'يتم تسجيل المكالمات ونسخها كتابياً.',
         },
         fr: {
             online: 'En ligne', ready: 'Prêt', on_call: 'En appel',
@@ -171,6 +179,7 @@
             send: 'Envoyer',
             call_ended_by_agent: 'Appel terminé par l\'assistant',
             call_time_up: 'Durée maximale de l\'appel atteinte',
+            rec_notice: 'Les appels sont enregistrés et transcrits.',
         },
         es: {
             online: 'En línea', ready: 'Listo', on_call: 'En llamada',
@@ -192,6 +201,7 @@
             send: 'Enviar',
             call_ended_by_agent: 'Llamada finalizada por el asistente',
             call_time_up: 'Se alcanzó el límite de tiempo de la llamada',
+            rec_notice: 'Las llamadas se graban y se transcriben.',
         },
     };
 
@@ -712,9 +722,9 @@
         } else if (theme === 'soft') {
             css = ['#smva-panel{border-radius:26px!important;box-shadow:0 4px 24px rgba(0,0,0,.08)!important}','.smva-hdr{background:#fff!important;border-bottom:0.5px solid #f0f0f0!important}','.smva-hn{color:#111827!important}.smva-hs{color:#10b981!important}','.smva-hs::before{background:#10b981!important}','.smva-x{background:rgba(0,0,0,.06)!important;color:#374151!important}','.smva-msg-bot{border:0.5px solid #e5e7eb!important}','.smva-voice-ft,.smva-chat-ft{background:#f9fafb!important}','.smva-input{border-radius:20px!important}','.smva-send{border-radius:50%!important}'].join('');
         } else if (theme === 'dark') {
-            css = ['#smva-panel{background:#0f172a!important;border:0.5px solid rgba(99,102,241,.3)!important}','.smva-hdr{background:#0f172a!important;border-bottom:0.5px solid rgba(255,255,255,.06)!important}','.smva-hn{color:#e0e7ff!important}.smva-hs{color:#4ade80!important}','.smva-hs::before{background:#4ade80!important}','.smva-x{background:rgba(255,255,255,.1)!important;color:#e0e7ff!important}','.smva-tabs{background:#0f172a!important;border-bottom:0.5px solid rgba(255,255,255,.08)!important}','.smva-tab-btn{color:rgba(255,255,255,.4)!important}','.smva-tab-btn.active{color:#818cf8!important;border-bottom-color:#818cf8!important;background:#1e293b!important}','.smva-msgs{background:#0f172a!important}','.smva-msg-bot{background:rgba(255,255,255,.06)!important;color:#e2e8f0!important;border:0.5px solid rgba(255,255,255,.1)!important}','.smva-msg-user{background:rgba(99,102,241,.4)!important;color:#c7d2fe!important}','.smva-voice-body{background:#0a0f1e!important}','.smva-status-text{color:rgba(255,255,255,.4)!important}','.smva-timer{color:#e0e7ff!important}','.smva-voice-ft,.smva-chat-ft{background:#0f172a!important;border-top:0.5px solid rgba(255,255,255,.06)!important}','.smva-input{background:rgba(255,255,255,.06)!important;border:0.5px solid rgba(255,255,255,.12)!important;color:#e2e8f0!important}','.smva-send{background:rgba(99,102,241,.5)!important}','.smva-suggestions{border-top:0.5px solid rgba(255,255,255,.06)!important;background:#0f172a!important}','.smva-chip{background:rgba(255,255,255,.06)!important;border-color:rgba(99,102,241,.4)!important;color:#818cf8!important}','.smva-btn-start{background:#6366f1!important}','#smva-text-panel{background:#1e293b!important;border-top:0.5px solid rgba(255,255,255,.08)!important}','#smva-text-label{color:#818cf8!important}','#smva-text-input{background:rgba(255,255,255,.06)!important;border-color:rgba(99,102,241,.4)!important;color:#e2e8f0!important}','.smva-dt{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.12)!important}','.smva-dt-value{color:#e2e8f0!important}','.smva-dt-label{color:rgba(226,232,240,.6)!important}','.smva-opts-title{color:rgba(226,232,240,.6)!important}','.smva-dt-btn{background:rgba(255,255,255,.1)!important;color:#e2e8f0!important;border-color:rgba(255,255,255,.15)!important}','.smva-dt-primary{background:#6366f1!important;color:#fff!important;border-color:transparent!important}'].join('');
+            css = ['#smva-panel{background:#0f172a!important;border:0.5px solid rgba(99,102,241,.3)!important}','.smva-hdr{background:#0f172a!important;border-bottom:0.5px solid rgba(255,255,255,.06)!important}','.smva-hn{color:#e0e7ff!important}.smva-hs{color:#4ade80!important}','.smva-hs::before{background:#4ade80!important}','.smva-x{background:rgba(255,255,255,.1)!important;color:#e0e7ff!important}','.smva-tabs{background:#0f172a!important;border-bottom:0.5px solid rgba(255,255,255,.08)!important}','.smva-tab-btn{color:rgba(255,255,255,.4)!important}','.smva-tab-btn.active{color:#818cf8!important;border-bottom-color:#818cf8!important;background:#1e293b!important}','.smva-msgs{background:#0f172a!important}','.smva-msg-bot{background:rgba(255,255,255,.06)!important;color:#e2e8f0!important;border:0.5px solid rgba(255,255,255,.1)!important}','.smva-msg-user{background:rgba(99,102,241,.4)!important;color:#c7d2fe!important}','.smva-voice-body{background:#0a0f1e!important}','.smva-status-text{color:rgba(255,255,255,.4)!important}','.smva-rec-notice{color:rgba(255,255,255,.3)!important}','.smva-timer{color:#e0e7ff!important}','.smva-voice-ft,.smva-chat-ft{background:#0f172a!important;border-top:0.5px solid rgba(255,255,255,.06)!important}','.smva-input{background:rgba(255,255,255,.06)!important;border:0.5px solid rgba(255,255,255,.12)!important;color:#e2e8f0!important}','.smva-send{background:rgba(99,102,241,.5)!important}','.smva-suggestions{border-top:0.5px solid rgba(255,255,255,.06)!important;background:#0f172a!important}','.smva-chip{background:rgba(255,255,255,.06)!important;border-color:rgba(99,102,241,.4)!important;color:#818cf8!important}','.smva-btn-start{background:#6366f1!important}','#smva-text-panel{background:#1e293b!important;border-top:0.5px solid rgba(255,255,255,.08)!important}','#smva-text-label{color:#818cf8!important}','#smva-text-input{background:rgba(255,255,255,.06)!important;border-color:rgba(99,102,241,.4)!important;color:#e2e8f0!important}','.smva-dt{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.12)!important}','.smva-dt-value{color:#e2e8f0!important}','.smva-dt-label{color:rgba(226,232,240,.6)!important}','.smva-opts-title{color:rgba(226,232,240,.6)!important}','.smva-dt-btn{background:rgba(255,255,255,.1)!important;color:#e2e8f0!important;border-color:rgba(255,255,255,.15)!important}','.smva-dt-primary{background:#6366f1!important;color:#fff!important;border-color:transparent!important}'].join('');
         } else if (theme === 'glass') {
-            css = ['#smva-panel{background:rgba(255,255,255,.55)!important;border:1px solid rgba(255,255,255,.8)!important;backdrop-filter:blur(20px) saturate(160%)!important;-webkit-backdrop-filter:blur(20px) saturate(160%)!important;box-shadow:0 8px 32px rgba(0,0,0,.12),inset 0 0.5px 0 rgba(255,255,255,.9)!important;border-radius:20px!important}','.smva-hdr{background:rgba(255,255,255,.35)!important;border-bottom:0.5px solid rgba(255,255,255,.6)!important}','.smva-hn{color:#1e293b!important}','.smva-hs{color:#475569!important}','.smva-hs::before{background:#10b981!important}','.smva-x{background:rgba(0,0,0,.06)!important;color:#374151!important;border:0.5px solid rgba(0,0,0,.1)!important}','.smva-tabs{background:rgba(255,255,255,.25)!important;border-bottom:0.5px solid rgba(0,0,0,.06)!important}','.smva-tab-btn{color:#64748b!important}','.smva-tab-btn.active{color:#1e293b!important;border-bottom-color:#1e293b!important;background:rgba(255,255,255,.4)!important}','.smva-msgs{background:transparent!important}','.smva-msg-bot{background:rgba(255,255,255,.6)!important;color:#1e293b!important;border:0.5px solid rgba(255,255,255,.9)!important;backdrop-filter:blur(8px)!important}','.smva-msg-user{background:rgba(30,41,59,.75)!important;color:#fff!important;backdrop-filter:blur(8px)!important}','.smva-voice-body{background:rgba(255,255,255,.2)!important}','.smva-status-text{color:#64748b!important}','.smva-timer{color:#1e293b!important}','.smva-btn-start{background:rgba(30,41,59,.8)!important;color:#fff!important;border:none!important}','.smva-btn-end{background:rgba(220,38,38,.15)!important;color:#b91c1c!important}','.smva-voice-ft,.smva-chat-ft{background:rgba(255,255,255,.3)!important;border-top:0.5px solid rgba(0,0,0,.06)!important}','.smva-input{background:rgba(255,255,255,.6)!important;border:0.5px solid rgba(0,0,0,.1)!important;color:#1e293b!important}','.smva-input::placeholder{color:#94a3b8!important}','.smva-send{background:rgba(30,41,59,.8)!important;border:none!important}','.smva-suggestions{background:rgba(255,255,255,.2)!important;border-top:0.5px solid rgba(0,0,0,.05)!important}','.smva-chip{background:rgba(255,255,255,.5)!important;border-color:rgba(0,0,0,.1)!important;color:#374151!important}','.smva-chip:hover{background:rgba(30,41,59,.8)!important;color:#fff!important;border-color:transparent!important}','#smva-text-panel{background:rgba(255,255,255,.4)!important;backdrop-filter:blur(8px)!important}'].join('');
+            css = ['#smva-panel{background:rgba(255,255,255,.55)!important;border:1px solid rgba(255,255,255,.8)!important;backdrop-filter:blur(20px) saturate(160%)!important;-webkit-backdrop-filter:blur(20px) saturate(160%)!important;box-shadow:0 8px 32px rgba(0,0,0,.12),inset 0 0.5px 0 rgba(255,255,255,.9)!important;border-radius:20px!important}','.smva-hdr{background:rgba(255,255,255,.35)!important;border-bottom:0.5px solid rgba(255,255,255,.6)!important}','.smva-hn{color:#1e293b!important}','.smva-hs{color:#475569!important}','.smva-hs::before{background:#10b981!important}','.smva-x{background:rgba(0,0,0,.06)!important;color:#374151!important;border:0.5px solid rgba(0,0,0,.1)!important}','.smva-tabs{background:rgba(255,255,255,.25)!important;border-bottom:0.5px solid rgba(0,0,0,.06)!important}','.smva-tab-btn{color:#64748b!important}','.smva-tab-btn.active{color:#1e293b!important;border-bottom-color:#1e293b!important;background:rgba(255,255,255,.4)!important}','.smva-msgs{background:transparent!important}','.smva-msg-bot{background:rgba(255,255,255,.6)!important;color:#1e293b!important;border:0.5px solid rgba(255,255,255,.9)!important;backdrop-filter:blur(8px)!important}','.smva-msg-user{background:rgba(30,41,59,.75)!important;color:#fff!important;backdrop-filter:blur(8px)!important}','.smva-voice-body{background:rgba(255,255,255,.2)!important}','.smva-status-text{color:#64748b!important}','.smva-rec-notice{color:#94a3b8!important}','.smva-timer{color:#1e293b!important}','.smva-btn-start{background:rgba(30,41,59,.8)!important;color:#fff!important;border:none!important}','.smva-btn-end{background:rgba(220,38,38,.15)!important;color:#b91c1c!important}','.smva-voice-ft,.smva-chat-ft{background:rgba(255,255,255,.3)!important;border-top:0.5px solid rgba(0,0,0,.06)!important}','.smva-input{background:rgba(255,255,255,.6)!important;border:0.5px solid rgba(0,0,0,.1)!important;color:#1e293b!important}','.smva-input::placeholder{color:#94a3b8!important}','.smva-send{background:rgba(30,41,59,.8)!important;border:none!important}','.smva-suggestions{background:rgba(255,255,255,.2)!important;border-top:0.5px solid rgba(0,0,0,.05)!important}','.smva-chip{background:rgba(255,255,255,.5)!important;border-color:rgba(0,0,0,.1)!important;color:#374151!important}','.smva-chip:hover{background:rgba(30,41,59,.8)!important;color:#fff!important;border-color:transparent!important}','#smva-text-panel{background:rgba(255,255,255,.4)!important;backdrop-filter:blur(8px)!important}'].join('');
         } else if (theme === 'gradient') {
             css = ['#smva-panel{border-radius:20px!important}','.smva-hdr{background:linear-gradient(135deg,#667eea,#764ba2)!important}','.smva-msg-user{background:linear-gradient(135deg,#667eea,#764ba2)!important}','.smva-send{background:linear-gradient(135deg,#667eea,#764ba2)!important}','.smva-btn-start{background:linear-gradient(135deg,#667eea,#764ba2)!important}','.smva-tab-btn.active{color:#764ba2!important;border-bottom-color:#764ba2!important}','.smva-chip{color:#764ba2!important;border-color:rgba(118,75,162,.3)!important}','.smva-chip:hover{background:#764ba2!important;color:#fff!important}','#smva-text-send{background:linear-gradient(135deg,#667eea,#764ba2)!important}'].join('');
         }
@@ -858,6 +868,9 @@
             '.smva-progress.show{display:block}',
             '.smva-progress-fill{height:100%;width:100%;border-radius:3px;background:#22c55e;transition:width 1s linear,background-color 1s linear}',
             '.smva-status-text{font-size:12px;color:#9ca3af;text-align:center;font-weight:500}',
+            // Sits under the status line, so it is on screen before the visitor
+            // ever presses Start — that click opens the mic with nothing in between.
+            ".smva-rec-notice{font-size:10px;line-height:1.45;color:#9ca3af;text-align:center;max-width:230px;margin:0 auto}",
             '.smva-voice-ft{padding:12px 16px;border-top:1px solid #f0f0f0;display:flex;gap:8px;background:#fff}',
             '.smva-btn{flex:1;padding:11px;border-radius:10px;border:none;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;transition:all .15s;letter-spacing:-.01em}',
             '.smva-btn-start{background:'+c+';color:#fff;box-shadow:0 2px 8px '+c+'44}.smva-btn-start:hover{filter:brightness(1.08);box-shadow:0 4px 12px '+c+'55}',
@@ -967,6 +980,7 @@
                     + '<div class="smva-progress" id="smva-progress"><div class="smva-progress-fill" id="smva-progress-fill"></div></div>'
                     + '<div class="smva-status-text" id="smva-voice-status" aria-live="polite">' + t('ready') + '</div>'
                     + '<div class="smva-speak-hint" id="smva-speak-hint" style="display:none;font-size:11px;color:' + c + ';background:' + c + '11;border:1px solid ' + c + '33;border-radius:20px;padding:5px 14px;margin-top:4px;text-align:center;opacity:0;transition:opacity 1s ease">' + t('speak_hint') + '</div>'
+                    + (CONFIG.recordingNotice ? '<div class="smva-rec-notice" id="smva-rec-notice">' + t('rec_notice') + '</div>' : '')
                 + '</div>'
                 + '<div class="smva-voice-ft">'
                     + '<button class="smva-btn smva-btn-start" id="smva-start">' + MIC + ' ' + t('start_call') + '</button>'
