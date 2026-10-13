@@ -4,7 +4,7 @@ Donate link: https://studiometa.io/
 Tags: ai receptionist, woocommerce chatbot, woocommerce, voice assistant, appointment booking
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 1.9.6
+Stable tag: 1.9.7
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -281,6 +281,11 @@ https://github.com/Pejvak2001/studiometa-voice-ai
 
 == Changelog ==
 
+= 1.9.7 =
+* Security fix: despite what the 1.8.0 notes said, an order number alone, with no email, returned that order's status, items and total. The email is now always required, and a wrong email gets the same reply as an order that does not exist.
+* Failed order lookups pause for an hour after five misses, only for the conversation, order number or email being guessed at, never for your whole store.
+* Fixed: a voice call ended by silence no longer reads "Call ended by assistant" and closes the panel.
+
 = 1.9.6 =
 * The voice tab now tells visitors that their call is recorded and transcribed, in their own language, before they press Start. Some places require everyone in a conversation to be told before recording begins. If you disclose it elsewhere on your site, turn it off under Voice AI → Widget → Privacy.
 * WordPress's own privacy tools now cover the plugin. An export or erase request for a visitor's email address includes the contact details they gave the assistant, and the Privacy Policy Guide in Settings → Privacy offers suggested wording you can adopt.
@@ -307,10 +312,10 @@ https://github.com/Pejvak2001/studiometa-voice-ai
 = 1.7.24 =
 * Fixed: a phone number or price spoken inside a right-to-left reply (Persian, Arabic) could display with its digit groups reversed, in both the info cards the assistant shows and its chat replies. The number the visitor heard and the one they could copy or dial now always match what's on screen.
 
-= 1.7.23 =
-* Fixed: the admin notices could not be dismissed anywhere except the plugin's own pages. On the Dashboard and every other screen, "I already did" did nothing and closing the notice only hid it until the next page load, so it kept coming back. Closing or answering a notice now always sticks, wherever you are in wp-admin.
-
 == Upgrade Notice ==
+
+= 1.9.7 =
+Security fix: the WooCommerce order lookup now always requires the email the order was placed with, and limits repeated failed attempts. Update now if the Store Assistant is enabled.
 
 = 1.9.6 =
 Tells visitors that their voice call is recorded before it starts, and adds support for WordPress's personal-data export and erase tools. Recommended for all users.

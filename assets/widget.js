@@ -113,6 +113,7 @@
             send: 'Send',
             call_ended_by_agent: 'Call ended by assistant',
             call_time_up: 'Call time limit reached',
+            call_silence_ended: 'Call ended because of inactivity',
             rec_notice: 'Calls are recorded and transcribed.',
         },
         fa: {
@@ -135,6 +136,7 @@
             send: 'ارسال',
             call_ended_by_agent: 'مکالمه توسط دستیار پایان یافت',
             call_time_up: 'محدودیت زمان تماس به پایان رسید',
+            call_silence_ended: 'تماس به دلیل عدم فعالیت پایان یافت',
             rec_notice: 'این مکالمه ضبط و متن آن ذخیره می‌شود.',
         },
         ar: {
@@ -157,6 +159,7 @@
             send: 'إرسال',
             call_ended_by_agent: 'انتهت المكالمة من قبل المساعد',
             call_time_up: 'تم بلوغ الحد الزمني للمكالمة',
+            call_silence_ended: 'انتهت المكالمة بسبب عدم النشاط',
             rec_notice: 'يتم تسجيل المكالمات ونسخها كتابياً.',
         },
         fr: {
@@ -179,6 +182,7 @@
             send: 'Envoyer',
             call_ended_by_agent: 'Appel terminé par l\'assistant',
             call_time_up: 'Durée maximale de l\'appel atteinte',
+            call_silence_ended: 'Appel terminé pour cause d\'inactivité',
             rec_notice: 'Les appels sont enregistrés et transcrits.',
         },
         es: {
@@ -201,6 +205,7 @@
             send: 'Enviar',
             call_ended_by_agent: 'Llamada finalizada por el asistente',
             call_time_up: 'Se alcanzó el límite de tiempo de la llamada',
+            call_silence_ended: 'Llamada finalizada por inactividad',
             rec_notice: 'Las llamadas se graban y se transcriben.',
         },
     };
@@ -1443,18 +1448,19 @@
                         // deciding it is done: the visitor did not ask to
                         // leave, so the widget stays open and simply returns to
                         // idle, ready for another call once the cooldown ends.
-                        const timeUp = data.reason === 'max_duration';
+                        const timeUp = data.reason === 'max_duration' || data.reason === 'silence_timeout';
+                        const timeUpKey = data.reason === 'silence_timeout' ? 'call_silence_ended' : 'call_time_up';
                         const vs = h('smva-voice-status');
-                        if (vs) vs.textContent = data.message || t(timeUp ? 'call_time_up' : 'call_ended_by_agent');
+                        if (vs) vs.textContent = data.message || t(timeUp ? timeUpKey : 'call_ended_by_agent');
                         agentEndedCall = !timeUp;
                         setTimeout(() => {
-                            endCall(timeUp ? 'max_duration' : undefined);
+                            endCall(timeUp ? data.reason : undefined);
                             if (!timeUp) {
                                 const panel = h('smva-panel');
                                 if (panel) panel.classList.add('hide');
                             } else {
                                 const vs2 = h('smva-voice-status');
-                                if (vs2) vs2.textContent = t('call_time_up');
+                                if (vs2) vs2.textContent = t(timeUpKey);
                             }
                         }, delay);
 

@@ -38,6 +38,20 @@ class SMVA_WooCommerce {
 	/** Products returned per search; the backend truncates long tool results. */
 	const SEARCH_LIMIT = 5;
 
+	/**
+	 * Failed order lookups allowed before lookups are paused. Tool calls all
+	 * arrive from the hosted backend's IP, so misses are counted per
+	 * conversation, per order number and per email instead. Each lock only
+	 * reaches the person whose order or email is being guessed at, never the
+	 * store as a whole, and the email count is what stops someone who knows a
+	 * victim's address from walking sequential order numbers across new calls.
+	 */
+	const LOOKUP_FAIL_LIMIT  = 5;
+	const LOOKUP_FAIL_WINDOW = HOUR_IN_SECONDS;
+
+	/** Same reply for "no such order" and "wrong email", so neither confirms an order exists. */
+	const LOOKUP_NO_MATCH = 'No order matches that order number and email. Ask the visitor to check both.';
+
 	public function register() {
 		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
 		add_action( 'wp_ajax_smva_woo_enable', array( $this, 'ajax_enable' ) );
@@ -177,7 +191,8 @@ class SMVA_WooCommerce {
 
 		switch ( $tool_name ) {
 			case self::TOOL_ORDER_STATUS:
-				return new WP_REST_Response( array( 'result' => $this->tool_order_status( $args ) ), 200 );
+				$session_id = is_array( $body ) && isset( $body['session_id'] ) ? (string) $body['session_id'] : '';
+				return new WP_REST_Response( array( 'result' => $this->tool_order_status( $args, $session_id ) ), 200 );
 
 			case self::TOOL_PRODUCT_SEARCH:
 				return new WP_REST_Response( array( 'result' => $this->tool_product_search( $args ) ), 200 );
@@ -218,7 +233,7 @@ class SMVA_WooCommerce {
 
 	// ── Tool implementations ─────────────────────────────────────────────
 
-	private function tool_order_status( $args ) {
+	private function tool_order_status( $args, $session_id = '' ) {
 		$order_id = isset( $args['order_id'] ) ? sanitize_text_field( $args['order_id'] ) : '';
 		$email    = isset( $args['email'] ) ? sanitize_email( $args['email'] ) : '';
 
@@ -226,21 +241,37 @@ class SMVA_WooCommerce {
 			return array( 'error' => 'order_id is required.' );
 		}
 
+		// The email is the only thing a visitor can prove ownership with over
+		// chat/voice. Without it an order number alone — sequential on most
+		// stores — would read out a stranger's order.
+		if ( empty( $email ) ) {
+			return array(
+				'found'   => false,
+				'message' => 'Ask the visitor for the email address used to place the order, then look it up again with both.',
+			);
+		}
+
 		// Accept "#1234" or "1234", and the same number written in Persian,
 		// Arabic or Devanagari digits. Without this a customer who types their
 		// order number on a Persian keyboard is told the order does not exist
 		// — a false statement about their own purchase, not a near miss.
-		$order_id = ltrim( $this->normalize_digits( $order_id ), '#' );
-		$order    = wc_get_order( (int) $order_id );
+		$order_id = (int) ltrim( $this->normalize_digits( $order_id ), '#' );
+		$email    = strtolower( $email );
+		$counters = $this->lookup_fail_keys( $order_id, $email, $session_id );
 
-		if ( ! $order ) {
-			return array( 'found' => false, 'message' => 'No order found with that number.' );
+		if ( $this->lookup_locked( $counters ) ) {
+			return array(
+				'found'   => false,
+				'message' => 'Too many unsuccessful lookups for this order. Ask the visitor to try again in about an hour, or to contact the store directly.',
+			);
 		}
 
-		// The email is the only thing a visitor can prove ownership with over
-		// chat/voice, so require it to match before returning any details.
-		if ( ! empty( $email ) && strtolower( $order->get_billing_email() ) !== strtolower( $email ) ) {
-			return array( 'found' => false, 'message' => 'Order number and email do not match.' );
+		$order = wc_get_order( $order_id );
+
+		if ( ! $order instanceof WC_Order
+			|| strtolower( trim( $order->get_billing_email() ) ) !== $email ) {
+			$this->record_failed_lookup( $counters );
+			return array( 'found' => false, 'message' => self::LOOKUP_NO_MATCH );
 		}
 
 		$items = array();
@@ -260,6 +291,44 @@ class SMVA_WooCommerce {
 			'items'          => $items,
 			'tracking_note'  => $this->latest_tracking_note( $order ),
 		);
+	}
+
+	/** Transient keys the misses are counted under; hashed so no email is stored. */
+	private function lookup_fail_keys( $order_id, $email, $session_id ) {
+		$keys = array(
+			'smva_woo_lookup_fail_o_' . $order_id,
+			'smva_woo_lookup_fail_e_' . md5( $email ),
+		);
+		if ( '' !== $session_id ) {
+			$keys[] = 'smva_woo_lookup_fail_s_' . md5( $session_id );
+		}
+		return $keys;
+	}
+
+	private function lookup_locked( $keys ) {
+		foreach ( $keys as $key ) {
+			if ( (int) get_transient( $key ) >= self::LOOKUP_FAIL_LIMIT ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Count a miss against each key. The window starts at the first miss and
+	 * is not extended by later ones, so a lock always lifts on its own.
+	 */
+	private function record_failed_lookup( $keys ) {
+		foreach ( $keys as $key ) {
+			$count = (int) get_transient( $key );
+			if ( 0 === $count ) {
+				set_transient( $key, 1, self::LOOKUP_FAIL_WINDOW );
+				set_transient( $key . '_until', time() + self::LOOKUP_FAIL_WINDOW, self::LOOKUP_FAIL_WINDOW );
+			} else {
+				$remaining = (int) get_transient( $key . '_until' ) - time();
+				set_transient( $key, $count + 1, max( 1, $remaining ) );
+			}
+		}
 	}
 
 	/**
@@ -1276,7 +1345,7 @@ class SMVA_WooCommerce {
 					'order_id' => array( 'type' => 'string', 'description' => 'The order number, with or without a leading #.' ),
 					'email'    => array( 'type' => 'string', 'description' => 'The email address used to place the order, for verification.' ),
 				),
-				'required'   => array( 'order_id' ),
+				'required'   => array( 'order_id', 'email' ),
 			),
 		);
 	}
