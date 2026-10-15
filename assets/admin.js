@@ -3019,3 +3019,247 @@ jQuery(function($){
   })();
 
 }(jQuery));
+// ── Staff Requests tab ─────────────────────────────────────────────────────
+(function () {
+  var form = document.getElementById('smva-requests-settings-form');
+  var list = document.querySelectorAll('.smva-rq-item');
+  if (!form && !list.length) return;
+
+  function t(key) { return (smvaAdmin.i18n && smvaAdmin.i18n[key]) || key; }
+
+  function post(action, fields) {
+    var body = new URLSearchParams(Object.assign({ action: action, nonce: smvaAdmin.nonce }, fields || {}));
+    return fetch(smvaAdmin.ajaxUrl, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: body
+    }).then(function (r) { return r.json(); });
+  }
+
+  function show(el, ok, text) {
+    if (!el) return;
+    el.className = el.className.replace(/\s*\b(ok|err)\b/g, '') + (ok ? ' ok' : ' err');
+    el.textContent = text || (ok ? '' : t('rqError'));
+  }
+
+  function errorText(res) {
+    return (res && res.data && res.data.message) || t('rqError');
+  }
+
+  // Go to the list the request now sits in, opened at it. Taking or closing
+  // one moves it out of "Waiting", so a plain reload would make it vanish.
+  function reloadAt(ref, state) {
+    var url = new URL(window.location.href);
+    if (state) { url.searchParams.set('state', state); url.searchParams.delete('paged'); }
+    url.hash = ref;
+    if (url.href === window.location.href) { window.location.reload(); } else { window.location.href = url.href; }
+  }
+
+  if (form) {
+    var settingsMsg = document.getElementById('smva-rq-settings-msg');
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = form.querySelector('button[type=submit]');
+      btn.disabled = true;
+      var fd = new FormData(form);
+      var fields = {};
+      fd.forEach(function (v, k) { fields[k] = v; });
+      post('smva_requests_save_settings', fields)
+        .then(function (res) { show(settingsMsg, res.success, res.success ? res.data.message : errorText(res)); })
+        .catch(function () { show(settingsMsg, false, smvaAdmin.i18n.connectionError); })
+        .then(function () { btn.disabled = false; });
+    });
+
+    var toggle = document.getElementById('smva-rq-toggle');
+    if (toggle) {
+      toggle.addEventListener('click', function () {
+        var on = toggle.getAttribute('data-enabled') === '1';
+        if (on && !window.confirm(t('rqConfirmDisable'))) return;
+        toggle.disabled = true;
+        post(on ? 'smva_requests_disable' : 'smva_requests_enable')
+          .then(function (res) {
+            if (res.success) { window.location.reload(); return; }
+            show(settingsMsg, false, errorText(res));
+            toggle.disabled = false;
+          })
+          .catch(function () { show(settingsMsg, false, smvaAdmin.i18n.connectionError); toggle.disabled = false; });
+      });
+    }
+  }
+
+  document.querySelectorAll('.smva-rq-actions').forEach(function (box) {
+    var id  = box.getAttribute('data-id');
+    var ref = box.getAttribute('data-ref');
+    var msg = box.querySelector('.smva-rq-msg');
+
+    function run(btn, action, fields, confirmText, nextState) {
+      if (confirmText && !window.confirm(confirmText)) return;
+      btn.disabled = true;
+      post(action, Object.assign({ id: id }, fields))
+        .then(function (res) {
+          if (res.success) { reloadAt(ref, nextState); return; }
+          show(msg, false, errorText(res));
+          btn.disabled = false;
+        })
+        .catch(function () { show(msg, false, smvaAdmin.i18n.connectionError); btn.disabled = false; });
+    }
+
+    var claim = box.querySelector('.smva-rq-claim');
+    if (claim) claim.addEventListener('click', function () { run(claim, 'smva_requests_claim', {}, null, 'claimed'); });
+
+    var note = box.querySelector('.smva-rq-note');
+    note.addEventListener('click', function () {
+      run(note, 'smva_requests_note', { note: box.querySelector('.smva-rq-note-text').value });
+    });
+
+    var resolve = box.querySelector('.smva-rq-resolve');
+    resolve.addEventListener('click', function () {
+      var picked = box.querySelector('input[type=radio]:checked');
+      var mode = picked ? picked.value : 'other';
+      run(resolve, 'smva_requests_resolve', {
+        mode: mode,
+        channel: box.querySelector('.smva-rq-channel').value,
+        text: box.querySelector('.smva-rq-resolve-text').value
+      }, mode === 'email' ? t('rqConfirmEmail') : null, 'resolved');
+    });
+  });
+
+  document.querySelectorAll('.smva-rq-closed').forEach(function (box) {
+    var btn = box.querySelector('.smva-rq-delete');
+    btn.addEventListener('click', function () {
+      if (!window.confirm(t('rqConfirmDelete'))) return;
+      btn.disabled = true;
+      post('smva_requests_delete', { id: box.getAttribute('data-id') })
+        .then(function (res) {
+          if (res.success) { window.location.reload(); return; }
+          show(box.querySelector('.smva-rq-msg'), false, errorText(res));
+          btn.disabled = false;
+        })
+        .catch(function () { show(box.querySelector('.smva-rq-msg'), false, smvaAdmin.i18n.connectionError); btn.disabled = false; });
+    });
+  });
+
+  // Live chat with the team: connect a Telegram group, set the wait.
+  var hoCard = document.getElementById('smva-handoff-card');
+  if (hoCard) {
+    var hoBadge  = document.getElementById('smva-ho-badge');
+    var hoMsg    = document.getElementById('smva-ho-msg');
+    var hoWait   = document.getElementById('smva-ho-wait');
+    var hoLinked = document.getElementById('smva-ho-linked');
+    var hoOff    = document.getElementById('smva-ho-unlinked');
+    var hoSteps  = document.getElementById('smva-ho-steps');
+    var hoPoll   = null;
+
+    var hoRender = function (s) {
+      hoBadge.className = 'smva-badge ' + (s.linked ? 'smva-badge-success' : 'smva-badge-inactive');
+      hoBadge.textContent = !s.available ? t('hoUnavailable') : (s.linked ? t('hoConnected') : t('hoNotConnected'));
+      document.getElementById('smva-ho-title').textContent = s.chat_title || '';
+      hoLinked.hidden = !s.linked;
+      document.getElementById('smva-ho-not-admin').hidden = !(s.linked && s.sees_messages === false);
+      hoOff.hidden = s.linked || !s.available;
+      if (s.linked) hoSteps.hidden = true;
+      if (!s.available) show(hoMsg, false, t('hoUnavailableText'));
+    };
+
+    var hoRefresh = function () {
+      return post('smva_requests_handoff_status').then(function (res) {
+        if (!res.success) { show(hoMsg, false, errorText(res)); return null; }
+        hoRender(res.data);
+        return res.data;
+      });
+    };
+
+    hoRefresh().catch(function () { show(hoMsg, false, smvaAdmin.i18n.connectionError); });
+
+    document.getElementById('smva-ho-connect').addEventListener('click', function () {
+      var btn = this;
+      btn.disabled = true;
+      post('smva_requests_handoff_link', { wait: hoWait.value })
+        .then(function (res) {
+          btn.disabled = false;
+          if (!res.success) { show(hoMsg, false, errorText(res)); return; }
+          var add = document.getElementById('smva-ho-add');
+          add.href = res.data.add_url || ('https://t.me/' + encodeURIComponent(res.data.bot_username) + '?startgroup=connect');
+          add.textContent = t('hoAdd').replace('%s', res.data.bot_username);
+          document.getElementById('smva-ho-command').textContent = res.data.command;
+          hoSteps.hidden = false;
+          show(hoMsg, true, '');
+          // Watch for the group to send the code, until it expires.
+          var until = Date.now() + (res.data.expires_in || 600) * 1000;
+          clearInterval(hoPoll);
+          hoPoll = setInterval(function () {
+            if (Date.now() > until) { clearInterval(hoPoll); hoSteps.hidden = true; show(hoMsg, false, t('hoExpired')); return; }
+            hoRefresh().then(function (s) {
+              if (s && s.linked) { clearInterval(hoPoll); show(hoMsg, true, t('hoLinkedNow')); }
+            }).catch(function () {});
+          }, 4000);
+        })
+        .catch(function () { btn.disabled = false; show(hoMsg, false, smvaAdmin.i18n.connectionError); });
+    });
+
+    document.getElementById('smva-ho-copy').addEventListener('click', function () {
+      var btn = this;
+      var text = document.getElementById('smva-ho-command').textContent;
+      (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject())
+        .then(function () { btn.textContent = t('hoCopied'); })
+        .catch(function () { window.getSelection().selectAllChildren(document.getElementById('smva-ho-command')); });
+    });
+
+    hoWait.addEventListener('change', function () {
+      if (hoLinked.hidden) return; // sent along with the next connect instead
+      post('smva_requests_handoff_wait', { wait: hoWait.value })
+        .then(function (res) { show(hoMsg, res.success, res.success ? res.data.message : errorText(res)); })
+        .catch(function () { show(hoMsg, false, smvaAdmin.i18n.connectionError); });
+    });
+
+    document.getElementById('smva-ho-unlink').addEventListener('click', function () {
+      if (!window.confirm(t('hoConfirmUnlink'))) return;
+      var btn = this;
+      btn.disabled = true;
+      post('smva_requests_handoff_unlink')
+        .then(function (res) {
+          btn.disabled = false;
+          if (!res.success) { show(hoMsg, false, errorText(res)); return; }
+          show(hoMsg, true, res.data.message);
+          hoRefresh();
+        })
+        .catch(function () { btn.disabled = false; show(hoMsg, false, smvaAdmin.i18n.connectionError); });
+    });
+  }
+
+  // The conversation behind a request. Built with textContent only: every
+  // line here was typed by a visitor or said by the model.
+  document.querySelectorAll('.smva-rq-transcript').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var out = btn.parentNode.querySelector('.smva-rq-transcript-body');
+      out.textContent = t('rqLoading');
+      var url = smvaAdmin.ajaxUrl + '?' + new URLSearchParams({
+        action: 'smva_voice_transcript', nonce: smvaAdmin.nonce, session_id: btn.getAttribute('data-session')
+      });
+      fetch(url, { credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          var turns = (res && res.success && res.data && res.data.transcript) || [];
+          out.textContent = '';
+          if (!turns.length) { out.textContent = t('rqNoTranscript'); return; }
+          turns.forEach(function (turn) {
+            var line = document.createElement('div');
+            line.style.cssText = 'font-size:13px;margin:4px 0';
+            var who = document.createElement('strong');
+            who.textContent = (turn.role === 'user' ? t('rqVisitor') : t('rqAssistant')) + ': ';
+            line.appendChild(who);
+            line.appendChild(document.createTextNode(String(turn.text || '')));
+            out.appendChild(line);
+          });
+        })
+        .catch(function () { out.textContent = t('rqTranscriptFailed'); });
+    });
+  });
+
+  // Arriving from a notification link (#R-7K3Q9A, or #R-12 from before): open that request.
+  if (/^#R-[A-Z0-9]+$/.test(window.location.hash)) {
+    var target = document.getElementById(window.location.hash.slice(1));
+    if (target) { target.open = true; target.scrollIntoView({ block: 'center' }); }
+  }
+})();

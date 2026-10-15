@@ -115,6 +115,15 @@
             call_time_up: 'Call time limit reached',
             call_silence_ended: 'Call ended because of inactivity',
             rec_notice: 'Calls are recorded and transcribed.',
+            ho_waiting: 'Asking the team to join… please stay on this page.',
+            ho_joined: '%s from the team joined the chat',
+            ho_ended: 'The team member left the chat. The assistant is back.',
+            ho_back: 'Back to the assistant',
+            ho_slow: 'Please wait a moment before sending more messages.',
+            ho_not_delivered: 'That message could not be delivered. Please try again.',
+            ho_team: 'team',
+            ho_left: 'Waiting for the team: %s left',
+            ho_checking: 'One moment…',
         },
         fa: {
             online: 'آنلاین', ready: 'آماده', on_call: 'در حال مکالمه',
@@ -138,6 +147,15 @@
             call_time_up: 'محدودیت زمان تماس به پایان رسید',
             call_silence_ended: 'تماس به دلیل عدم فعالیت پایان یافت',
             rec_notice: 'این مکالمه ضبط و متن آن ذخیره می‌شود.',
+            ho_waiting: 'از تیم خواستیم به گفتگو بپیوندند… لطفاً در همین صفحه بمانید.',
+            ho_joined: '%s از تیم وارد گفتگو شد',
+            ho_ended: 'همکار ما گفتگو را ترک کرد. دستیار دوباره در خدمت شماست.',
+            ho_back: 'بازگشت به دستیار',
+            ho_slow: 'لطفاً کمی صبر کنید و بعد پیام بعدی را بفرستید.',
+            ho_not_delivered: 'این پیام ارسال نشد. لطفاً دوباره امتحان کنید.',
+            ho_team: 'تیم',
+            ho_left: 'در انتظار پاسخ تیم: %s مانده',
+            ho_checking: 'چند لحظه…',
         },
         ar: {
             online: 'متصل', ready: 'جاهز', on_call: 'في مكالمة',
@@ -161,6 +179,15 @@
             call_time_up: 'تم بلوغ الحد الزمني للمكالمة',
             call_silence_ended: 'انتهت المكالمة بسبب عدم النشاط',
             rec_notice: 'يتم تسجيل المكالمات ونسخها كتابياً.',
+            ho_waiting: 'طلبنا من الفريق الانضمام… يرجى البقاء في هذه الصفحة.',
+            ho_joined: 'انضم %s من الفريق إلى المحادثة',
+            ho_ended: 'غادر عضو الفريق المحادثة. عاد المساعد.',
+            ho_back: 'العودة إلى المساعد',
+            ho_slow: 'يرجى الانتظار قليلاً قبل إرسال المزيد من الرسائل.',
+            ho_not_delivered: 'تعذّر إرسال هذه الرسالة. يرجى المحاولة مرة أخرى.',
+            ho_team: 'الفريق',
+            ho_left: 'بانتظار الفريق: تبقى %s',
+            ho_checking: 'لحظة…',
         },
         fr: {
             online: 'En ligne', ready: 'Prêt', on_call: 'En appel',
@@ -184,6 +211,15 @@
             call_time_up: 'Durée maximale de l\'appel atteinte',
             call_silence_ended: 'Appel terminé pour cause d\'inactivité',
             rec_notice: 'Les appels sont enregistrés et transcrits.',
+            ho_waiting: 'Nous demandons à l\'équipe de vous rejoindre… restez sur cette page.',
+            ho_joined: '%s de l\'équipe a rejoint la conversation',
+            ho_ended: 'Le membre de l\'équipe a quitté la conversation. L\'assistant est de retour.',
+            ho_back: 'Retour à l\'assistant',
+            ho_slow: 'Veuillez patienter un instant avant d\'envoyer d\'autres messages.',
+            ho_not_delivered: 'Ce message n\'a pas pu être envoyé. Veuillez réessayer.',
+            ho_team: 'équipe',
+            ho_left: "En attente de l'équipe : encore %s",
+            ho_checking: 'Un instant…',
         },
         es: {
             online: 'En línea', ready: 'Listo', on_call: 'En llamada',
@@ -207,12 +243,133 @@
             call_time_up: 'Se alcanzó el límite de tiempo de la llamada',
             call_silence_ended: 'Llamada finalizada por inactividad',
             rec_notice: 'Las llamadas se graban y se transcriben.',
+            ho_waiting: 'Estamos pidiendo al equipo que se una… por favor, quédese en esta página.',
+            ho_joined: '%s del equipo se unió a la conversación',
+            ho_ended: 'El miembro del equipo salió de la conversación. El asistente ha vuelto.',
+            ho_back: 'Volver al asistente',
+            ho_slow: 'Espere un momento antes de enviar más mensajes.',
+            ho_not_delivered: 'No se pudo enviar ese mensaje. Inténtelo de nuevo.',
+            ho_team: 'equipo',
+            ho_left: 'Esperando al equipo: quedan %s',
+            ho_checking: 'Un momento…',
         },
     };
 
     function t(key) {
         const tr = TRANSLATIONS[CONFIG.lang] || TRANSLATIONS['en'];
         return tr[key] || TRANSLATIONS['en'][key] || key;
+    }
+
+    /* ── Live chat with the team ───────────────────────────────────────────
+       The backend asks the site's Telegram team group to join; a person who
+       takes it writes from Telegram and their messages arrive here as
+       staff_message. The visitor never leaves the page. */
+
+    // The handoff notices speak the visitor's language — the script of what
+    // they last typed — rather than the site's configured one.
+    function hoT(key) {
+        for (var i = chatMessages.length - 1; i >= 0; i--) {
+            var m = chatMessages[i];
+            if (m.kind === 'text' && m.role === 'user') {
+                return isRTLText(m.text) ? (TRANSLATIONS.fa[key] || t(key)) : t(key);
+            }
+        }
+        return t(key);
+    }
+
+    // '' | 'waiting' | 'connected'. Per tab, like the transcript, so the next
+    // page knows to reconnect and pick the conversation with the team back up.
+    var SMVA_HO_KEY = 'smva_handoff';
+    function hoState() { try { return sessionStorage.getItem(SMVA_HO_KEY) || ''; } catch (e) { return ''; } }
+    function setHoState(s) {
+        try { if (s) sessionStorage.setItem(SMVA_HO_KEY, s); else sessionStorage.removeItem(SMVA_HO_KEY); } catch (e) {}
+        if (s !== 'waiting') { try { sessionStorage.removeItem(SMVA_HO_WAIT_KEY); } catch (e) {} }
+        updateChatUI();
+        hoArmTimer();
+    }
+
+    // The wait, shown as a bar that empties, so the visitor knows how long a
+    // person may take to pick up. Kept as an absolute deadline per tab so a
+    // page change carries on from where it was instead of starting over. The
+    // backend's own timer is what actually decides; at zero this only says
+    // "one moment" until its answer (someone joined, or not) arrives.
+    var SMVA_HO_WAIT_KEY = 'smva_handoff_wait';
+    var hoTimer = null;
+    var hoReconnects = 0;
+    function hoWait() { try { return JSON.parse(sessionStorage.getItem(SMVA_HO_WAIT_KEY) || 'null'); } catch (e) { return null; } }
+    function hoStartWait(seconds, resumed) {
+        var w = hoWait();
+        if (resumed && w) return;
+        var total = Math.max(1, Number(seconds) || 120);
+        try { sessionStorage.setItem(SMVA_HO_WAIT_KEY, JSON.stringify({ until: Date.now() + total * 1000, total: total })); } catch (e) {}
+    }
+    function hoTick() {
+        var w = hoWait();
+        var fill = document.querySelector('.smva-ho-fill');
+        var label = document.querySelector('.smva-ho-left');
+        if (!w || !fill || !label) return;
+        var left = Math.max(0, Math.round((w.until - Date.now()) / 1000));
+        fill.style.width = (100 * left / w.total) + '%';
+        label.textContent = left > 0
+            ? hoT('ho_left').replace('%s', Math.floor(left / 60) + ':' + ('0' + (left % 60)).slice(-2))
+            : hoT('ho_checking');
+    }
+    function hoArmTimer() {
+        clearInterval(hoTimer);
+        hoTimer = null;
+        if (hoState() !== 'waiting') return;
+        hoTick();
+        hoTimer = setInterval(hoTick, 1000);
+    }
+
+    function pushNotice(text) {
+        chatMessages.push({ kind: 'notice', text: text });
+        updateChatUI();
+        smvaSaveSession(false);
+    }
+
+    function smvaHandoffEvent(data) {
+        if (data.type === 'staff_message') {
+            var name = String(data.name || '');
+            var text = String(data.text || '');
+            chatMessages.push({ kind: 'text', role: 'staff', name: name, text: text });
+            chatHistory.push({ role: 'bot', content: '[' + name + '] ' + text });
+            saveChatHistory();
+            updateChatUI();
+            smvaSaveSession(false);
+            return;
+        }
+        if (data.type === 'handoff_notice') {
+            pushNotice(hoT(data.code === 'slow_down' ? 'ho_slow' : 'ho_not_delivered'));
+            return;
+        }
+        var prev = hoState();
+        // Sent on every chat connect; only news to a page that was still
+        // waiting on, or talking to, the team.
+        if (data.state === 'none') {
+            if (prev) { setHoState(''); pushNotice(hoT('ho_ended')); }
+            return;
+        }
+        isTyping = false;
+        if (data.state === 'waiting') {
+            // A resumed state the previous page already announced is not news.
+            if (!(data.resumed && prev === 'waiting')) pushNotice(hoT('ho_waiting'));
+            hoStartWait(data.wait_seconds, data.resumed);
+            setHoState('waiting');
+        } else if (data.state === 'connected') {
+            if (!(data.resumed && prev === 'connected')) pushNotice(hoT('ho_joined').replace('%s', data.agent_name || hoT('ho_team')));
+            setHoState('connected');
+        } else if (data.state === 'ended') {
+            setHoState('');
+            if (data.by !== 'visitor') pushNotice(hoT('ho_ended'));
+        } else if (data.state === 'missed') {
+            setHoState('');
+            if (data.text) {
+                addChatMessage('bot', String(data.text));
+                chatHistory.push({ role: 'bot', content: String(data.text) });
+                saveChatHistory();
+            }
+        }
     }
 
     let caps = {
@@ -905,6 +1062,15 @@
             '.smva-msg{max-width:82%;padding:10px 14px;border-radius:16px;font-size:13.5px;line-height:1.55;word-break:break-word;letter-spacing:-.01em}',
             '.smva-msg-bot{background:#f4f4f5;color:#18181b;align-self:flex-start;border-bottom-left-radius:4px}',
             '.smva-msg-user{background:'+c+';color:#fff;align-self:flex-end;border-bottom-right-radius:4px;box-shadow:0 2px 8px '+c+'33}',
+            // Live chat with the team: who is talking, and the state lines between.
+            '.smva-msg-staff{background:#ecfdf5;border:1px solid #a7f3d0}',
+            '.smva-staff-name{font-size:11px;font-weight:600;color:#047857;margin-bottom:2px}',
+            '.smva-ho-note{align-self:center;max-width:92%;text-align:center;font-size:12px;line-height:1.5;color:#52525b;background:#fafafa;border:1px dashed #e4e4e7;border-radius:10px;padding:8px 12px}',
+            '.smva-ho-cancel{display:block;margin:6px auto 0;background:none;border:0;padding:2px 4px;color:'+c+';font-size:12px;font-weight:600;text-decoration:underline;cursor:pointer}',
+            '.smva-ho-wait{align-self:stretch;margin:2px 4px 0}',
+            '.smva-ho-track{height:4px;border-radius:2px;background:#e4e4e7;overflow:hidden}',
+            '.smva-ho-fill{height:100%;width:100%;background:'+c+';transition:width 1s linear}',
+            '.smva-ho-left{margin-top:5px;font-size:11.5px;color:#71717a;text-align:center}',
             '.smva-typing{display:flex;gap:5px;padding:12px 14px;background:#f4f4f5;border-radius:16px;border-bottom-left-radius:4px;align-self:flex-start}',
             '.smva-typing span{width:7px;height:7px;background:#a1a1aa;border-radius:50%;animation:smvadot 1.2s ease-in-out infinite}',
             '.smva-typing span:nth-child(2){animation-delay:.2s}.smva-typing span:nth-child(3){animation-delay:.4s}',
@@ -2353,6 +2519,11 @@
     function smvaArmNavLink(link, askedWith) {
         if (!link) return;
         if (smvaCollectingDetails()) return;
+        // Talking to a person from the team: the words are for them, not a
+        // request to be taken somewhere. On studiometa.io a visitor asking the
+        // team member what a plan would "cost" was carried off to Pricing
+        // eight seconds later, mid-conversation.
+        if (hoState()) return;
         // Already there. Reloading the page a visitor is reading, to show them
         // the page they are reading, is pure loss.
         try {
@@ -2498,7 +2669,9 @@
         addChatMessage('user', text);
         chatHistory.push({ role: 'user', content: text });
         input.value = '';
-        isTyping = true;
+        // With the team on it the AI does not answer, so there is no reply
+        // coming to clear the dots; a person's answer arrives on its own.
+        isTyping = !hoState();
         updateChatUI();
         smvaArmNavLink(smvaMatchNavLink(text), text);
         if (ws && ws.readyState === WebSocket.OPEN) { ws.send(JSON.stringify({ type: 'chat', text })); return; }
@@ -2516,6 +2689,7 @@
             chatWs.onmessage = (e) => {
                 try {
                     const data = JSON.parse(e.data);
+                    if (data.type === 'setup_complete') hoReconnects = 0;
                     if (data.type === 'setup_complete' && data.conversationId) {
                         // Minted by the backend; the widget only ever carries
                         // it. Offering it again on the next page is what lets
@@ -2532,12 +2706,23 @@
                     } else if (data.type === 'options') { renderOptions(data);
                     } else if (data.type === 'options_resolved') {
                         if (typeof window.__smvaRetireOptions === 'function') window.__smvaRetireOptions();
+                    } else if (data.type === 'handoff' || data.type === 'staff_message' || data.type === 'handoff_notice') { smvaHandoffEvent(data);
                     } else if (data.type === 'error' && data.code === 'quota_exceeded') { isTyping = false; addChatMessage('bot', '⚠️ ' + t('chat_unavailable')); setTimeout(refreshQuota, 500);
                     } else if (data.type === 'error') { isTyping = false; var msg = data.message || 'Error'; addChatMessage('bot', '⚠️ ' + msg); }
                 } catch (err) { console.error('[SMVA] Chat parse error:', err); }
             };
             chatWs.onerror = () => { isTyping = false; addChatMessage('bot', '⚠️ Connection error'); };
-            chatWs.onclose = () => { chatWs = null; };
+            chatWs.onclose = () => {
+                chatWs = null;
+                // Waiting for, or talking to, the team: a dropped socket would
+                // leave the visitor deaf to the answer — a person's reply, or
+                // "nobody is free, here is your reference". Reconnect, a few
+                // times, so the backend can hand over whatever happened.
+                if (hoState() && hoReconnects < 5) {
+                    hoReconnects++;
+                    setTimeout(function () { if (!chatWs && hoState()) connectChatSession(null); }, 2000 * hoReconnects);
+                }
+            };
         } catch (err) { isTyping = false; addChatMessage('bot', '⚠️ Failed to connect'); }
     }
 
@@ -2603,6 +2788,10 @@
         const container = h('smva-msgs');
         if (!container) return;
         let html = '';
+        // Only the latest notice offers a way back, and only while the team
+        // is still on the conversation.
+        let lastNotice = -1;
+        chatMessages.forEach((msg, idx) => { if (msg.kind === 'notice') lastNotice = idx; });
         chatMessages.forEach((msg, idx) => {
             // Cards -- booking's slot picker, and display_text -- live in this
             // array rather than being appendChild'd straight into the panel.
@@ -2626,6 +2815,18 @@
                 return;
             }
             if (msg.kind === 'display_text') { html += smvaDisplayTextCardHtml(msg.payload); return; }
+            if (msg.kind === 'notice') {
+                const back = idx === lastNotice && hoState()
+                    ? ' <button type="button" class="smva-ho-cancel">' + esc(hoT('ho_back')) + '</button>' : '';
+                html += '<div class="smva-ho-note"' + (isRTLText(msg.text) ? ' dir="rtl"' : '') + '>' + esc(msg.text) + back + '</div>';
+                return;
+            }
+            if (msg.role === 'staff') {
+                const sDir = isRTLText(msg.text) ? ' dir="rtl" style="text-align:right"' : '';
+                html += '<div class="smva-msg smva-msg-bot smva-msg-staff"' + sDir + '><div class="smva-staff-name">'
+                    + esc(msg.name || '') + ' · ' + esc(hoT('ho_team')) + '</div>' + formatMsg(msg.text) + '</div>';
+                return;
+            }
             const cls = msg.role === 'user' ? 'smva-msg-user' : 'smva-msg-bot';
             // Per-message, not the widget-wide isRTL: the agent replies in
             // whatever language the visitor used, per turn, so a Persian
@@ -2638,7 +2839,11 @@
             html += '<div class="smva-msg ' + cls + '"' + dirAttr + '>' + formatMsg(msg.text) + '</div>';
         });
         if (isTyping) html += '<div class="smva-typing"><span></span><span></span><span></span></div>';
+        if (hoState() === 'waiting' && hoWait()) {
+            html += '<div class="smva-ho-wait" role="timer"><div class="smva-ho-track"><div class="smva-ho-fill"></div></div><div class="smva-ho-left"></div></div>';
+        }
         container.innerHTML = html;
+        hoTick();
         container.scrollTop = container.scrollHeight;
         bindCards(container);
     }
@@ -2675,6 +2880,11 @@
 
             const copyBtn = e.target.closest('.smva-dt-copy');
             if (copyBtn) smvaCopyCardValue(copyBtn);
+
+            if (e.target.closest('.smva-ho-cancel')) {
+                if (chatWs && chatWs.readyState === WebSocket.OPEN) chatWs.send(JSON.stringify({ type: 'handoff_cancel' }));
+                setHoState('');
+            }
         });
     }
 
@@ -2832,6 +3042,11 @@
     })();
 
     if (!smvaRestoreSession() && CONFIG.greeting && caps.chat) { addChatMessage('bot', CONFIG.greeting); }
+    // Waiting for, or talking to, the team on the previous page: reconnect now
+    // rather than on the next message, so a person's reply is not held back
+    // until the visitor happens to type.
+    if (hoState() && caps.chat) connectChatSession(null);
+    hoArmTimer();
 
 })();
 

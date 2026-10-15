@@ -1,7 +1,7 @@
 === StudioMeta Voice AI - Full Changelog ===
 
-The five most recent releases are listed in readme.txt. Everything before
-them is kept here.
+The most recent releases are listed in readme.txt (as many as fit its
+5000-character limit). Everything before them is kept here.
 
 = 1.9.1 =
 * A conversation now follows the visitor around the site. Open the assistant on another page and it is still there, mid-thread, instead of starting over — and the assistant remembers what was already said, so a follow-up question that leans on the last answer is understood.
@@ -13,6 +13,19 @@ them is kept here.
 * The assistant announces the page it is opening in the language the visitor wrote in, not the language the site is configured for.
 * The chat panel now uses the height the window actually offers instead of a fixed box, which roughly doubles the visible transcript on a normal screen. It still never runs past the top of the screen, on phones included.
 * The opening suggestion chips now step aside once a conversation is under way, giving their space back to the transcript.
+
+= 1.8.0 =
+* New: Store Assistant for WooCommerce. With WooCommerce active, the assistant answers order and product questions from your own store — order status, prices, stock, descriptions and specifications — read live at the moment it answers, so it never quotes a figure that has since changed. Turn it on under Voice AI → Integrations.
+* Order lookups work for guest checkouts, not only customers with an account. The visitor gives the order number and the email the order was placed with, and nothing is revealed unless the two match.
+* New: the assistant can hand over a link that puts the item in the visitor's cart and opens checkout. For a product with options the link is the option they chose, and nothing out of stock gets one.
+* New: discount codes you approve. Only codes you list can be offered or applied from a chat link, so the assistant cannot invent a discount and an edited link cannot apply any other code. Codes that have expired or hit their usage limit are never offered.
+* New: a "Searched for, not found" list showing what visitors asked for that your catalog could not answer — either demand you do not stock, or products named differently than people search for them.
+* Variable products report a real price range and the stock of each option, so a sold-out size is never reported as available and a quoted price is one the visitor will actually be charged.
+* Translated stores: with WPML or Polylang a product is returned once, in the visitor's language, rather than once per language.
+* Order numbers typed in Persian, Arabic or Hindi digits are understood, and product searches match Persian and Arabic spelling variants (ی/ي, ک/ك) and names written with a zero-width non-joiner.
+
+= 1.7.24 =
+* Fixed: a phone number or price spoken inside a right-to-left reply (Persian, Arabic) could display with its digit groups reversed, in both the info cards the assistant shows and its chat replies. The number the visitor heard and the one they could copy or dial now always match what's on screen.
 
 = 1.7.23 =
 * Fixed: the admin notices could not be dismissed anywhere except the plugin's own pages. On the Dashboard and every other screen, "I already did" did nothing and closing the notice only hid it until the next page load, so it kept coming back. Closing or answering a notice now always sticks, wherever you are in wp-admin.

@@ -215,6 +215,8 @@ class SMVA_Plugin {
         $content =
             '<p>' . esc_html__( 'This site uses a StudioMeta AI voice and chat agent. When a visitor talks or types to the agent, the conversation is sent to StudioMeta (api2.studiometa.io) so the agent can answer.', 'studiometa-voice-ai' ) . '</p>' .
             '<p>' . esc_html__( 'Voice conversations are recorded and transcribed. Recordings are deleted 30 days after the call and transcripts after 90 days; a short AI summary of the call is kept until the site owner deletes it. Contact details a visitor gives the agent (such as a name, email address or phone number) are also stored on this site so the site owner can follow up.', 'studiometa-voice-ai' ) . '</p>' .
+            '<p>' . esc_html__( 'If a visitor asks for something the agent cannot decide, the agent can pass the request to the site\'s staff. The request and the contact details given with it are stored on this site until the site owner deletes them, and are used only to answer it.', 'studiometa-voice-ai' ) . '</p>' .
+            '<p>' . esc_html__( 'If a chat visitor asks to talk to a person and the site owner has connected a Telegram group, the request, the visitor\'s contact details and the conversation so far are sent to that group through Telegram, and the visitor\'s messages are relayed there while a staff member is chatting with them. Telegram\'s own privacy policy applies to messages in that group, and they stay there until the site owner deletes them.', 'studiometa-voice-ai' ) . '</p>' .
             '<p>' . esc_html__( 'Visitor IP addresses, WordPress account names and passwords are not sent to StudioMeta.', 'studiometa-voice-ai' ) . '</p>';
 
         wp_add_privacy_policy_content( __( 'StudioMeta Voice AI', 'studiometa-voice-ai' ), $content );
@@ -447,9 +449,14 @@ class SMVA_Plugin {
         add_action( 'init',                  array( $this, 'load_textdomain' ) );
         add_action( 'init',                  array( $this, 'register_block' ) );
 
+        // The endpoint every on-site agent tool is called through, then the
+        // features that register tools on it.
+        SMVA_Site_Tools::instance()->register();
+
         // WooCommerce Store Assistant — isolated in its own class since it
         // only does anything when WooCommerce is active.
         ( new SMVA_WooCommerce() )->register();
+        ( new SMVA_Staff_Requests() )->register();
         add_action( 'admin_menu',            array( $this, 'admin_menu' ) );
         add_action( 'admin_enqueue_scripts', array( $this, 'admin_assets' ) );
         add_action( 'wp_enqueue_scripts',    array( $this, 'widget_assets' ) );
@@ -613,6 +620,8 @@ class SMVA_Plugin {
         delete_transient( self::QUOTA_CACHE_KEY );
         // Reset sync flag so settings are re-synced from backend after reinstall
         delete_option( 'smva_synced_from_backend' );
+        // The hourly staff-request reminder is scheduled again on the next load.
+        wp_clear_scheduled_hook( SMVA_Staff_Requests::CRON_HOOK );
     }
 
     /**
@@ -1172,6 +1181,27 @@ JS;
                 'apptLocation'             => __( 'Location', 'studiometa-voice-ai' ),
                 'apptLocationPh'           => __( 'Not needed for phone appointments', 'studiometa-voice-ai' ),
                 'apptLocationHint'         => __( 'Nothing to fill in — the business calls the visitor on the number they leave.', 'studiometa-voice-ai' ),
+
+                // Staff Requests tab.
+                'rqConfirmDisable'         => __( 'Turn off staff requests? The assistant will stop passing requests to your team. Requests already recorded are kept.', 'studiometa-voice-ai' ),
+                'rqConfirmEmail'           => __( 'Send this reply to the visitor by email and close the request?', 'studiometa-voice-ai' ),
+                'rqLoading'                => __( 'Loading…', 'studiometa-voice-ai' ),
+                'rqNoTranscript'           => __( 'No transcript is stored for this conversation. Typed chats are listed under Chat History.', 'studiometa-voice-ai' ),
+                'rqTranscriptFailed'       => __( 'Could not load the conversation.', 'studiometa-voice-ai' ),
+                'rqVisitor'                => __( 'Visitor', 'studiometa-voice-ai' ),
+                'rqAssistant'              => __( 'Assistant', 'studiometa-voice-ai' ),
+                'rqError'                  => __( 'Something went wrong. Please try again.', 'studiometa-voice-ai' ),
+                'rqConfirmDelete'          => __( 'Delete this request and the visitor\'s contact details for good? This cannot be undone.', 'studiometa-voice-ai' ),
+                'hoConnected'              => __( 'Connected', 'studiometa-voice-ai' ),
+                'hoNotConnected'           => __( 'Not connected', 'studiometa-voice-ai' ),
+                'hoUnavailable'            => __( 'Unavailable', 'studiometa-voice-ai' ),
+                'hoUnavailableText'        => __( 'Live chat with your team is not available right now.', 'studiometa-voice-ai' ),
+                /* translators: %s: the bot's Telegram username */
+                'hoAdd'                    => __( 'Add @%s to a group', 'studiometa-voice-ai' ),
+                'hoCopied'                 => __( 'Copied', 'studiometa-voice-ai' ),
+                'hoLinkedNow'              => __( 'Connected. Try it: open the chat on your website and ask to talk to someone.', 'studiometa-voice-ai' ),
+                'hoExpired'                => __( 'The code expired. Click "Connect a Telegram group" for a new one.', 'studiometa-voice-ai' ),
+                'hoConfirmUnlink'          => __( 'Disconnect this group? Visitors who ask for a person will have their request saved here instead.', 'studiometa-voice-ai' ),
                 'apptAddressRequired'      => __( 'Add the address visitors should come to, or change the meeting type.', 'studiometa-voice-ai' ),
                 'saved'                    => __( 'Saved.', 'studiometa-voice-ai' ),
                 'couldNotSave'             => __( 'Could not save.', 'studiometa-voice-ai' ),

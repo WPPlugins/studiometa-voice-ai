@@ -4,7 +4,7 @@ Donate link: https://studiometa.io/
 Tags: ai receptionist, woocommerce chatbot, woocommerce, voice assistant, appointment booking
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 1.9.7
+Stable tag: 1.10.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -17,16 +17,16 @@ AI voice & chat receptionist for WordPress. Answers 24/7, books appointments, an
 
 Unlike a scripted chatbot, StudioMeta reads your own site content, docs and pages to build its knowledge base automatically — so it answers from what you've actually published, not a canned script.
 
-**Every install includes a free trial — no signup, no credit card required.** Click "Start Free Trial" in the admin panel to activate 30 voice minutes and 100 chat messages before deciding on a paid plan.
+**Every install includes a free trial — no signup, no credit card required.** Click "Start Free Trial" to get 30 voice minutes and 100 chat messages, for 30 days.
 
 = Why an AI voice agent, not just another chat widget? =
 
-* **Answers by real-time voice, not just text** — most WordPress chatbot plugins only type back; your visitors can actually talk to this one, like a phone call, right in the browser
+* **Answers by real-time voice, not just text** — visitors talk to it like a phone call, right in the browser
 * **Books real appointments** — checks your working hours and books open calendar slots on the spot, no calendar tool or webhook required
 * **Trained on your own content** — point it at your site, docs or PDFs and it builds a knowledge base in one click
-* **No API key to manage** — the AI runs on our hosted infrastructure, so there's nothing to sign up for or configure outside this plugin
+* **No API key to manage** — the AI runs on our hosted infrastructure
 * **No coding required** — install, click Start Free Trial, and the widget is live
-* **Try before you buy** — 30 voice minutes and 100 chat messages, no credit card
+* **Try before you buy** — 30 voice minutes and 100 chat messages for 30 days, no credit card
 
 = Key features =
 
@@ -41,6 +41,9 @@ Unlike a scripted chatbot, StudioMeta reads your own site content, docs and page
 * **Suggested questions** — chips that prompt visitors with common questions
 * **Agent customization** — name, voice, response style, system prompt, timezone
 * **WooCommerce store assistant** — answers order and product questions from your own store: order status for guest checkouts as well as account holders, live prices, stock, specifications, and a one-click link that fills the cart and opens checkout
+* **Answers your phone too** — connect your own Twilio number and the same agent answers real phone calls
+* **Smart Navigation** — opens the page a visitor asks for, such as pricing or contact, mid-conversation
+* **Live chat with your team** — visitors who ask for a person reach your team via Telegram, on your site
 * **CRM integration** — connect your own HubSpot account and every call and chat logs as a contact with notes
 * **Custom tools & automation** — connect your agent to any automation platform (n8n, Make, Zapier) via a webhook you provide
 * **Usage dashboard** — see voice minutes used, sessions, and remaining quota
@@ -52,15 +55,13 @@ Unlike a scripted chatbot, StudioMeta reads your own site content, docs and page
 * Real estate agencies — qualifies leads, schedules showings
 * Law firms — takes after-hours intake through the site
 * Restaurants — handles reservations and hours questions
-* Automotive shops — books service slots, answers inventory questions
-* Salons & spas — fills last-minute cancellations
 * Ecommerce stores — answers "where is my order" and product questions straight from WooCommerce
 * Any small business that doesn't want to miss another website inquiry
 
 = How the trial works =
 
 1. Activate the plugin, then click **Start Free Trial** in the admin panel
-2. Use 30 voice minutes and 100 chat messages on real visitor conversations
+2. Use 30 voice minutes and 100 chat messages on real visitor conversations, within 30 days
 3. When the voice quota is exhausted, the chat widget keeps working (and vice versa)
 4. When both are exhausted, the widget shows an upgrade button linking to our pricing page
 
@@ -92,7 +93,7 @@ If you want unlimited or higher quotas, visit [studiometa.io/pricing](https://st
 
 **If you enable the WooCommerce Store Assistant:** when a visitor asks about a product or an order during a conversation, the agent requests that record from your own site and the answer passes through api2.studiometa.io so it can be spoken or written back. That means the product details, or the status, items and total of the order the visitor asked about, are sent for the duration of that reply. Nothing is copied to us in advance: your catalog and orders are read live from your site at the moment of the question, and only the record asked about is involved. The feature is off until you turn it on under Voice AI &rarr; Integrations.
 
-**Data NOT sent:** WordPress user passwords, post content (unless you explicitly import it via "Import KB"), visitor IP addresses, visitor names or accounts.
+**Data NOT sent:** WordPress user accounts or passwords, post content (unless you explicitly import it via "Import KB"), visitor IP addresses.
 
 * Service homepage: [https://studiometa.io](https://studiometa.io)
 * Terms of Service: [https://studiometa.io/terms/](https://studiometa.io/terms/)
@@ -181,6 +182,13 @@ You can disconnect at any time from **Voice AI → Integrations**, or by removin
 * Twilio Terms of Service: [https://www.twilio.com/legal/tos](https://www.twilio.com/legal/tos)
 * Twilio Privacy Policy: [https://www.twilio.com/legal/privacy](https://www.twilio.com/legal/privacy)
 
+= 8. Telegram (indirectly, via api2.studiometa.io) — optional, only if you connect a group =
+
+Lets your team take over a chat from your own Telegram group, connected under **Voice AI → Staff Requests**. The plugin never contacts Telegram itself; StudioMeta's servers relay messages. When a chat visitor asks for a person, the group receives their request, the contact details they gave and the conversation so far, then the messages exchanged while a team member chats with them. Those messages stay in your group, under Telegram's terms, until you delete them. Without a connected group nothing is sent to Telegram.
+
+* Telegram Terms of Service: [https://telegram.org/tos](https://telegram.org/tos)
+* Telegram Privacy Policy: [https://telegram.org/privacy](https://telegram.org/privacy)
+
 = How to opt out =
 
 If you do not want the plugin to contact these services, simply deactivate and uninstall the plugin. The plugin cannot function without the hosted services because the AI assistant runs on our infrastructure (similar to how an Akismet plugin needs the Akismet service, or a Mailchimp plugin needs Mailchimp).
@@ -201,7 +209,7 @@ No. Click **Start Free Trial** in the admin panel after activation. No account o
 
 = Is StudioMeta Voice AI free? =
 
-Every install starts with a free trial (30 voice minutes + 100 chat messages, no credit card). After the trial, you can upgrade for more usage, or keep using whichever quota — voice or chat — hasn't run out yet.
+Every install starts with a free trial (30 voice minutes + 100 chat messages for 30 days, no credit card). During the trial, if one quota runs out the other keeps working. When both run out or the 30 days end, upgrade to keep going.
 
 = Do I need coding skills to set this up? =
 
@@ -243,6 +251,18 @@ Yes. Search for "Voice AI Widget" in the block inserter and drag it into any pag
 
 Yes. The widget is fully responsive and supports voice on mobile browsers that allow microphone access (most modern browsers do).
 
+= Can a visitor talk to a real person? =
+
+Yes, in text chat, if you connect your team's Telegram group under **Voice AI → Staff Requests**. When a visitor asks for a person, the group gets their request and the conversation so far; whoever taps "I'll take it" chats with them from Telegram while they stay on your site. If nobody takes it within the wait you set, the request is saved for later and the visitor is told so, with a reference.
+
+= Do my team members need to install anything? =
+
+Only Telegram, on their phone or computer. Create a group with the people who should answer visitors, then click "Connect a Telegram group" in the plugin and pick that group. Sending /help in the group shows how to take, answer and end a chat.
+
+= What happens when the assistant cannot decide something? =
+
+With Staff Requests turned on, a request that needs a person — an exception, a price you have not given the assistant — is recorded for your team instead of being answered, and the visitor is told exactly what you wrote they should expect. Visitors can later ask where it stands, giving its reference and the email or phone they used.
+
 = Does the plugin send data anywhere? =
 
 Yes. Because the AI runs on our hosted infrastructure (api2.studiometa.io), the plugin sends configuration data and conversation contents to our servers. See the **External Services** section above for full details.
@@ -262,7 +282,8 @@ Visit [studiometa.io/contact](https://studiometa.io/contact/) or use the support
 3. Admin dashboard — usage stats, session history, and quota tracking
 4. Agent customization — knowledge base import, system prompt, and suggested questions
 5. Widget appearance — six visual themes to match your brand
-6. Voice AI Widget block — place the widget at an exact spot on a page from the block inserter
+6. Live chat with your team — a visitor talks to a person from your team without leaving the site
+7. Staff Requests — connect your team's Telegram group, set the wait, and see how it works
 
 == Third-Party Assets ==
 
@@ -273,13 +294,13 @@ from this plugin folder -- no font CDN is contacted, so no visitor or
 administrator IP address is sent to a third party.
 Source: https://github.com/rastikerdar/vazirmatn
 
-== Source Code ==
-
-The full source code of this plugin, including the unminified version of widget.js and all build tools, is publicly available on GitHub:
-
-https://github.com/Pejvak2001/studiometa-voice-ai
-
 == Changelog ==
+
+= 1.10.0 =
+* New: live chat with your team. Connect your team's Telegram group under Voice AI → Staff Requests. When a chat visitor asks for a person, the group gets their request and the conversation so far, and whoever taps "I'll take it" chats with them from Telegram while they stay on your site. The visitor sees how long they may wait.
+* If nobody takes it in the time you set, the request is saved and the visitor is told your team will get back to them, with a reference.
+* New: Staff Requests. What only a person can decide is recorded for your team to take, note and close, and visitors are told exactly the wording you choose. They can later ask where a request stands, with its reference and the email or phone they gave.
+* Replies to visitors are never sent from an administrator's email address.
 
 = 1.9.7 =
 * Security fix: despite what the 1.8.0 notes said, an order number alone, with no email, returned that order's status, items and total. The email is now always required, and a wrong email gets the same reply as an order that does not exist.
@@ -299,20 +320,10 @@ https://github.com/Pejvak2001/studiometa-voice-ai
 * The opening suggestion chips step aside once a conversation is under way, giving their space back to the transcript.
 * The assistant announces the page it is opening in the language the visitor wrote in, not the language the site is configured for.
 
-= 1.8.0 =
-* New: Store Assistant for WooCommerce. With WooCommerce active, the assistant answers order and product questions from your own store — order status, prices, stock, descriptions and specifications — read live at the moment it answers, so it never quotes a figure that has since changed. Turn it on under Voice AI → Integrations.
-* Order lookups work for guest checkouts, not only customers with an account. The visitor gives the order number and the email the order was placed with, and nothing is revealed unless the two match.
-* New: the assistant can hand over a link that puts the item in the visitor's cart and opens checkout. For a product with options the link is the option they chose, and nothing out of stock gets one.
-* New: discount codes you approve. Only codes you list can be offered or applied from a chat link, so the assistant cannot invent a discount and an edited link cannot apply any other code. Codes that have expired or hit their usage limit are never offered.
-* New: a "Searched for, not found" list showing what visitors asked for that your catalog could not answer — either demand you do not stock, or products named differently than people search for them.
-* Variable products report a real price range and the stock of each option, so a sold-out size is never reported as available and a quoted price is one the visitor will actually be charged.
-* Translated stores: with WPML or Polylang a product is returned once, in the visitor's language, rather than once per language.
-* Order numbers typed in Persian, Arabic or Hindi digits are understood, and product searches match Persian and Arabic spelling variants (ی/ي, ک/ك) and names written with a zero-width non-joiner.
-
-= 1.7.24 =
-* Fixed: a phone number or price spoken inside a right-to-left reply (Persian, Arabic) could display with its digit groups reversed, in both the info cards the assistant shows and its chat replies. The number the visitor heard and the one they could copy or dial now always match what's on screen.
-
 == Upgrade Notice ==
+
+= 1.10.0 =
+Adds live chat with your team through your own Telegram group, and Staff Requests for what only a person can decide. Both are off until you set them up.
 
 = 1.9.7 =
 Security fix: the WooCommerce order lookup now always requires the email the order was placed with, and limits repeated failed attempts. Update now if the Store Assistant is enabled.

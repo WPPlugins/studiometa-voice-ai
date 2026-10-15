@@ -67,6 +67,14 @@ if ( ! defined( 'ABSPATH' ) ) exit;
                     <span class="smva-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4"/></svg></span>
                     <span class="smva-nav-label"><?php esc_html_e( 'Leads', 'studiometa-voice-ai' ); ?></span>
                 </a>
+                <a href="?page=smva&tab=requests" class="<?php echo $active_tab==='requests' ? 'active' : ''; ?>">
+                    <span class="smva-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h4l2 3h4l2-3h4"/><path d="M5.5 5h13L21 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Z"/></svg></span>
+                    <span class="smva-nav-label"><?php esc_html_e( 'Staff Requests', 'studiometa-voice-ai' ); ?></span>
+                    <?php $smva_open_requests = SMVA_Staff_Requests::open_count(); ?>
+                    <?php if ( $smva_open_requests > 0 ) : ?>
+                        <span class="smva-nav-count" aria-label="<?php echo esc_attr( sprintf( /* translators: %d: number of requests nobody has taken yet */ _n( '%d request waiting', '%d requests waiting', $smva_open_requests, 'studiometa-voice-ai' ), $smva_open_requests ) ); ?>"><?php echo (int) $smva_open_requests; ?></span>
+                    <?php endif; ?>
+                </a>
             </div>
             <div class="smva-sidenav-group">
                 <div class="smva-sidenav-label"><?php esc_html_e( 'System', 'studiometa-voice-ai' ); ?></div>
@@ -117,6 +125,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
             'history'       => array( __( 'Chat History', 'studiometa-voice-ai' ), __( 'Review recent conversations and visitor interactions.', 'studiometa-voice-ai' ) ),
             'voice_summary' => array( __( 'Voice Summary', 'studiometa-voice-ai' ), __( 'Review voice sessions and usage details.', 'studiometa-voice-ai' ) ),
             'leads'         => array( __( 'Leads', 'studiometa-voice-ai' ), __( 'See captured visitor leads and contact requests.', 'studiometa-voice-ai' ) ),
+            'requests'      => array( __( 'Staff Requests', 'studiometa-voice-ai' ), __( 'Requests the assistant passed to your team because a person has to decide them.', 'studiometa-voice-ai' ) ),
             'health'        => array( __( 'System Health', 'studiometa-voice-ai' ), __( 'Check license, quota API, WebSocket configuration, and plugin logs.', 'studiometa-voice-ai' ) ),
             'integrations'  => array( __( 'Integrations', 'studiometa-voice-ai' ), __( 'Connect your CRM and external tools.', 'studiometa-voice-ai' ) ),
         );
@@ -1550,6 +1559,7 @@ $smva_fb_diag = array(
 
 <?php elseif ( $active_tab === 'appointments' ) : include __DIR__ . '/appointments-tab.php'; ?>
 <?php elseif ( $active_tab === 'integrations' ) : include __DIR__ . '/integrations-tab.php'; ?>
+<?php elseif ( $active_tab === 'requests' ) : include __DIR__ . '/requests-tab.php'; ?>
     <?php endif; ?>
     </div><!-- .smva-tab-content -->
 

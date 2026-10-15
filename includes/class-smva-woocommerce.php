@@ -5,11 +5,9 @@
  *
  * Reuses the existing "custom tools" mechanism (agent_tools + webhook_url)
  * that already powers n8n/Make/Zapier integrations: we register two tool
- * definitions with the backend and point webhook_url at a REST endpoint on
- * this site. If the merchant already had their own automation webhook
- * configured, we keep it as a downstream target — any tool call that isn't
- * one of ours is forwarded there unchanged, so enabling the store assistant
- * never breaks an existing n8n/Zapier flow.
+ * definitions with the backend and point webhook_url at this site's tool
+ * endpoint, SMVA_Site_Tools, which routes our two tools here and forwards any
+ * other call to the merchant's own automation webhook.
  */
 
 if ( ! defined( 'ABSPATH' ) ) exit;
@@ -29,8 +27,7 @@ class SMVA_WooCommerce {
 	 * news coverage"), because the model refuses store questions as out of
 	 * scope before it ever considers the tools.
 	 */
-	const PROMPT_MARKER_START = '<!-- smva-store-assistant:start -->';
-	const PROMPT_MARKER_END   = '<!-- smva-store-assistant:end -->';
+	const PROMPT_KEY = 'smva-store-assistant';
 
 	/** Catalogs at or under this size are listed in full when a search misses. */
 	const CATALOG_SAMPLE_MAX = 40;
@@ -53,7 +50,10 @@ class SMVA_WooCommerce {
 	const LOOKUP_NO_MATCH = 'No order matches that order number and email. Ask the visitor to check both.';
 
 	public function register() {
-		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
+		$site_tools = SMVA_Site_Tools::instance();
+		$site_tools->add_handler( self::TOOL_ORDER_STATUS, array( $this, 'handle_order_status' ) );
+		$site_tools->add_handler( self::TOOL_PRODUCT_SEARCH, array( $this, 'handle_product_search' ) );
+
 		add_action( 'wp_ajax_smva_woo_enable', array( $this, 'ajax_enable' ) );
 		add_action( 'wp_ajax_smva_woo_disable', array( $this, 'ajax_disable' ) );
 		add_action( 'wp_ajax_smva_woo_save_coupons', array( $this, 'ajax_save_coupons' ) );
@@ -156,79 +156,21 @@ class SMVA_WooCommerce {
 		return class_exists( 'WooCommerce' );
 	}
 
-	// ── REST endpoint the hosted AI backend calls when a tool fires ─────────
+	// ── Tool handlers, called through SMVA_Site_Tools ────────────────────
 
-	public function register_routes() {
-		register_rest_route( 'smva-woo/v1', '/tool', array(
-			'methods'             => 'POST',
-			'callback'            => array( $this, 'handle_tool_call' ),
-			'permission_callback' => array( $this, 'verify_request_secret' ),
-		) );
-	}
-
-	public function verify_request_secret( $request ) {
-		$secret = get_option( 'smva_woo_secret', '' );
-		if ( empty( $secret ) ) {
-			return false;
-		}
-		$given = $request->get_header( 'x-smva-secret' );
-		if ( empty( $given ) ) {
-			$given = $request->get_param( 'secret' );
-		}
-		return is_string( $given ) && hash_equals( $secret, $given );
-	}
-
-	public function handle_tool_call( $request ) {
-		$body      = json_decode( $request->get_body(), true );
-		$tool_name = is_array( $body ) ? ( $body['tool_name'] ?? '' ) : '';
-		$args      = is_array( $body ) && isset( $body['arguments'] ) && is_array( $body['arguments'] )
-			? $body['arguments']
-			: array();
-
+	public function handle_order_status( $args, $body ) {
 		if ( ! $this->is_woocommerce_active() ) {
-			return new WP_REST_Response( array( 'result' => 'WooCommerce is not active on this site.' ), 200 );
+			return 'WooCommerce is not active on this site.';
 		}
-
-		switch ( $tool_name ) {
-			case self::TOOL_ORDER_STATUS:
-				$session_id = is_array( $body ) && isset( $body['session_id'] ) ? (string) $body['session_id'] : '';
-				return new WP_REST_Response( array( 'result' => $this->tool_order_status( $args, $session_id ) ), 200 );
-
-			case self::TOOL_PRODUCT_SEARCH:
-				return new WP_REST_Response( array( 'result' => $this->tool_product_search( $args ) ), 200 );
-
-			default:
-				// The downstream webhook (if any) already speaks the same
-				// {"result": ...} contract on its own, so its response is
-				// passed through untouched rather than wrapped again.
-				return $this->forward_to_downstream( $body );
-		}
+		$session_id = isset( $body['session_id'] ) ? (string) $body['session_id'] : '';
+		return $this->tool_order_status( $args, $session_id );
 	}
 
-	/**
-	 * Any tool call that isn't one of ours falls through to the merchant's
-	 * own automation webhook (n8n/Make/Zapier), if they had one configured
-	 * before enabling the store assistant. Keeps the two features from
-	 * stepping on each other.
-	 */
-	private function forward_to_downstream( $body ) {
-		$downstream = get_option( 'smva_woo_downstream_webhook', '' );
-		if ( empty( $downstream ) ) {
-			return new WP_REST_Response( array( 'result' => 'Unknown tool.' ), 200 );
+	public function handle_product_search( $args, $body ) {
+		if ( ! $this->is_woocommerce_active() ) {
+			return 'WooCommerce is not active on this site.';
 		}
-
-		$response = wp_remote_post( $downstream, array(
-			'headers' => array( 'Content-Type' => 'application/json' ),
-			'body'    => wp_json_encode( $body ),
-			'timeout' => 15,
-		) );
-
-		if ( is_wp_error( $response ) ) {
-			return new WP_REST_Response( array( 'result' => 'Downstream webhook unreachable.' ), 200 );
-		}
-
-		$data = json_decode( wp_remote_retrieve_body( $response ), true );
-		return new WP_REST_Response( is_array( $data ) ? $data : array(), 200 );
+		return $this->tool_product_search( $args );
 	}
 
 	// ── Tool implementations ─────────────────────────────────────────────
@@ -255,7 +197,7 @@ class SMVA_WooCommerce {
 		// Arabic or Devanagari digits. Without this a customer who types their
 		// order number on a Persian keyboard is told the order does not exist
 		// — a false statement about their own purchase, not a near miss.
-		$order_id = (int) ltrim( $this->normalize_digits( $order_id ), '#' );
+		$order_id = (int) ltrim( SMVA_Site_Tools::normalize_digits( $order_id ), '#' );
 		$email    = strtolower( $email );
 		$counters = $this->lookup_fail_keys( $order_id, $email, $session_id );
 
@@ -511,26 +453,6 @@ class SMVA_WooCommerce {
 		) ) );
 
 		return isset( $page->total ) ? (int) $page->total : 0;
-	}
-
-	/**
-	 * Rewrite Persian, Arabic and Devanagari digits as ASCII so a number keyed
-	 * in the visitor's own script still identifies the same order.
-	 */
-	private function normalize_digits( $text ) {
-		$sets = array(
-			// Persian ۰-۹, Arabic-Indic ٠-٩, Devanagari ०-९.
-			array( '۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹' ),
-			array( '٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩' ),
-			array( '०', '१', '२', '३', '४', '५', '६', '७', '८', '९' ),
-		);
-		$ascii = array( '0', '1', '2', '3', '4', '5', '6', '7', '8', '9' );
-
-		foreach ( $sets as $set ) {
-			$text = str_replace( $set, $ascii, $text );
-		}
-
-		return $text;
 	}
 
 	/**
@@ -991,68 +913,28 @@ class SMVA_WooCommerce {
 			wp_send_json_error( array( 'message' => 'WooCommerce is not active on this site.' ) );
 		}
 
-		$license_key    = get_option( 'smva_license_key', '' );
-		$internal_token = get_option( 'smva_internal_token', '' );
-		if ( empty( $license_key ) || empty( $internal_token ) ) {
-			wp_send_json_error( array( 'message' => 'License not active.' ) );
-		}
-
-		$secret = get_option( 'smva_woo_secret', '' );
-		if ( empty( $secret ) ) {
-			$secret = wp_generate_password( 32, false );
-			update_option( 'smva_woo_secret', $secret );
-		}
+		$site_tools = SMVA_Site_Tools::instance();
 
 		// Refuse to enable into a setup where the agent's calls cannot land.
 		// Without this the tools register fine, the admin sees "Enabled", and
 		// every store question quietly comes back as "I couldn't find that" —
 		// which is indistinguishable from an empty catalog.
-		$preflight = $this->preflight_check( $secret );
+		$preflight = $site_tools->preflight();
 		if ( ! $preflight['ok'] ) {
 			wp_send_json_error( array( 'message' => $preflight['message'] ) );
 		}
 
-		$current = $this->fetch_current_agent( $license_key, $internal_token );
-		$tools   = is_array( $current['agent_tools'] ?? null ) ? $current['agent_tools'] : array();
-		$webhook = $current['webhook_url'] ?? '';
-
-		// If the merchant already had a different webhook wired up, keep it
-		// as the downstream fallback (see forward_to_downstream()) instead
-		// of silently overwriting their existing automation.
-		$our_endpoint = rest_url( 'smva-woo/v1/tool' );
-		if ( ! empty( $webhook ) && untrailingslashit( $webhook ) !== untrailingslashit( $our_endpoint ) ) {
-			update_option( 'smva_woo_downstream_webhook', esc_url_raw( $webhook ) );
-		}
-
-		$tools   = $this->remove_tools_by_name( $tools, array( self::TOOL_ORDER_STATUS, self::TOOL_PRODUCT_SEARCH ) );
-		$tools[] = $this->order_status_tool_def();
-		$tools[] = $this->product_search_tool_def();
-
-		$payload = array(
-			'license_key'    => $license_key,
-			'internal_token' => $internal_token,
-			'agent_tools'    => $tools,
-			'webhook_url'    => $our_endpoint . '?secret=' . rawurlencode( $secret ),
-			'system_prompt'  => $this->add_prompt_block( $current['system_prompt'] ?? '' ),
+		$result = $site_tools->update_agent(
+			array( $this->order_status_tool_def(), $this->product_search_tool_def() ),
+			array(),
+			self::PROMPT_KEY,
+			$this->prompt_text()
 		);
-
-		$response = wp_remote_post( SMVA_API_V1 . '/plugin/license/agent/settings', array(
-			'headers' => array( 'Content-Type' => 'application/json' ),
-			'body'    => wp_json_encode( $payload ),
-			'timeout' => 15,
-		) );
-
-		if ( is_wp_error( $response ) ) {
-			wp_send_json_error( array( 'message' => 'Connection error.' ) );
-		}
-
-		$data = json_decode( wp_remote_retrieve_body( $response ), true );
-		if ( ( wp_remote_retrieve_response_code( $response ) === 200 ) && ! empty( $data['updated'] ) ) {
+		if ( $result['ok'] ) {
 			update_option( 'smva_woo_enabled', '1' );
 			wp_send_json_success( array( 'message' => 'Store assistant enabled.' ) );
 		}
-
-		wp_send_json_error( array( 'message' => $data['error'] ?? 'Failed to save.' ) );
+		wp_send_json_error( array( 'message' => $result['message'] ) );
 	}
 
 	public function ajax_disable() {
@@ -1061,191 +943,28 @@ class SMVA_WooCommerce {
 			wp_send_json_error( array( 'message' => 'Insufficient permissions.' ) );
 		}
 
-		$license_key    = get_option( 'smva_license_key', '' );
-		$internal_token = get_option( 'smva_internal_token', '' );
-		if ( empty( $license_key ) || empty( $internal_token ) ) {
-			wp_send_json_error( array( 'message' => 'License not active.' ) );
-		}
-
-		$current = $this->fetch_current_agent( $license_key, $internal_token );
-		$tools   = is_array( $current['agent_tools'] ?? null ) ? $current['agent_tools'] : array();
-		$tools   = $this->remove_tools_by_name( $tools, array( self::TOOL_ORDER_STATUS, self::TOOL_PRODUCT_SEARCH ) );
-
-		// Restore whatever webhook the merchant had before, if any.
-		$restore_webhook = get_option( 'smva_woo_downstream_webhook', '' );
-
-		$payload = array(
-			'license_key'    => $license_key,
-			'internal_token' => $internal_token,
-			'agent_tools'    => $tools,
-			'webhook_url'    => $restore_webhook,
-			'system_prompt'  => trim( $this->strip_prompt_block( $current['system_prompt'] ?? '' ) ),
+		$result = SMVA_Site_Tools::instance()->update_agent(
+			array(),
+			array( self::TOOL_ORDER_STATUS, self::TOOL_PRODUCT_SEARCH ),
+			self::PROMPT_KEY,
+			null
 		);
-
-		$response = wp_remote_post( SMVA_API_V1 . '/plugin/license/agent/settings', array(
-			'headers' => array( 'Content-Type' => 'application/json' ),
-			'body'    => wp_json_encode( $payload ),
-			'timeout' => 15,
-		) );
-
-		if ( is_wp_error( $response ) ) {
-			wp_send_json_error( array( 'message' => 'Connection error.' ) );
-		}
-
-		$data = json_decode( wp_remote_retrieve_body( $response ), true );
-		if ( ( wp_remote_retrieve_response_code( $response ) === 200 ) && ! empty( $data['updated'] ) ) {
+		if ( $result['ok'] ) {
 			update_option( 'smva_woo_enabled', '0' );
-			delete_option( 'smva_woo_downstream_webhook' );
 			wp_send_json_success( array( 'message' => 'Store assistant disabled.' ) );
 		}
-
-		wp_send_json_error( array( 'message' => $data['error'] ?? 'Failed to save.' ) );
+		wp_send_json_error( array( 'message' => $result['message'] ) );
 	}
 
 	/**
-	 * Check the things the hosted agent needs in order to reach this site at
-	 * all, and say plainly which one is missing.
-	 *
-	 * The rules mirrored here are enforced on the other side (see the backend's
-	 * assertSafeWebhookUrl and its HTTP client): https only, a publicly
-	 * resolvable host, no redirects, and a 10s budget. A site can fail any of
-	 * them while looking perfectly healthy in a browser — a bare-domain to
-	 * www redirect is the usual one — so this calls the endpoint the way the
-	 * agent will and reports what actually came back.
+	 * The store block appended to the merchant's system prompt. Without it the
+	 * tools are registered but unusable on any site whose agent was given a
+	 * narrow identity ("I only answer questions about our news coverage"),
+	 * because the model refuses store questions as out of scope before it ever
+	 * considers the tools.
 	 */
-	private function preflight_check( $secret ) {
-		$endpoint = rest_url( 'smva-woo/v1/tool' );
-		$host     = wp_parse_url( $endpoint, PHP_URL_HOST );
-
-		if ( 'https' !== wp_parse_url( $endpoint, PHP_URL_SCHEME ) ) {
-			return array(
-				'ok'      => false,
-				'message' => sprintf(
-					/* translators: %s: the site's REST API address */
-					__( 'This site is not served over HTTPS (%s). The AI agent only calls secure addresses, so it could never reach your store. Install an SSL certificate and set the WordPress Address to https:// first.', 'studiometa-voice-ai' ),
-					esc_html( $endpoint )
-				),
-			);
-		}
-
-		if ( $this->is_unreachable_host( $host ) ) {
-			return array(
-				'ok'      => false,
-				'message' => sprintf(
-					/* translators: %s: the site's host name */
-					__( 'This site answers on %s, which only exists on your own network. The AI agent runs on our servers and cannot reach it. This feature needs a site that is reachable from the public internet.', 'studiometa-voice-ai' ),
-					esc_html( (string) $host )
-				),
-			);
-		}
-
-		$probe = wp_remote_post( $endpoint . '?secret=' . rawurlencode( $secret ), array(
-			'headers'     => array( 'Content-Type' => 'application/json' ),
-			'body'        => wp_json_encode( array(
-				'tool_name' => self::TOOL_PRODUCT_SEARCH,
-				'arguments' => array( 'query' => '' ),
-			) ),
-			'timeout'     => 10,
-			// The agent's client refuses redirects outright, so follow none
-			// here either: a 301 we quietly followed would hide the failure.
-			'redirection' => 0,
-		) );
-
-		if ( is_wp_error( $probe ) ) {
-			return array(
-				'ok'      => false,
-				'message' => sprintf(
-					/* translators: %s: the error reported while calling the site's own API */
-					__( 'Could not reach this site\'s own API: %s. Check that the WordPress REST API is enabled and not blocked by a security plugin.', 'studiometa-voice-ai' ),
-					esc_html( $probe->get_error_message() )
-				),
-			);
-		}
-
-		$code = (int) wp_remote_retrieve_response_code( $probe );
-
-		if ( $code >= 300 && $code < 400 ) {
-			$location = wp_remote_retrieve_header( $probe, 'location' );
-			return array(
-				'ok'      => false,
-				'message' => sprintf(
-					/* translators: 1: HTTP status code, 2: the address it redirects to */
-					__( 'The site redirects its own API (%1$d to %2$s). The AI agent refuses redirects, so every store question would fail. Set the WordPress Address and Site Address to the exact address visitors land on — usually the www or non-www form, whichever your redirect points to.', 'studiometa-voice-ai' ),
-					$code,
-					esc_html( (string) $location )
-				),
-			);
-		}
-
-		if ( 401 === $code || 403 === $code ) {
-			return array(
-				'ok'      => false,
-				'message' => sprintf(
-					/* translators: %d: HTTP status code */
-					__( 'The site refused a request to its own API (%d). A security plugin, firewall or CDN rule is most likely blocking it. Allow POST requests to /wp-json/smva-woo/ and try again.', 'studiometa-voice-ai' ),
-					$code
-				),
-			);
-		}
-
-		if ( 404 === $code ) {
-			return array(
-				'ok'      => false,
-				'message' => __( 'The store endpoint was not found (404). Go to Settings > Permalinks and click Save to refresh WordPress\'s routes, then try again.', 'studiometa-voice-ai' ),
-			);
-		}
-
-		$body = json_decode( wp_remote_retrieve_body( $probe ), true );
-		if ( 200 !== $code || ! is_array( $body ) || ! array_key_exists( 'result', $body ) ) {
-			return array(
-				'ok'      => false,
-				'message' => sprintf(
-					/* translators: %d: HTTP status code */
-					__( 'The site\'s API answered unexpectedly (%d). Something is intercepting requests to it — a caching layer or security plugin is the usual cause.', 'studiometa-voice-ai' ),
-					$code
-				),
-			);
-		}
-
-		return array( 'ok' => true, 'message' => '' );
-	}
-
-	/**
-	 * Hosts the agent can never resolve from outside. Kept deliberately narrow:
-	 * this only catches the obvious local-development cases, and a public DNS
-	 * name pointing at a private address still passes here and is rejected on
-	 * the other side.
-	 */
-	private function is_unreachable_host( $host ) {
-		$host = strtolower( (string) $host );
-		if ( '' === $host ) {
-			return true;
-		}
-		if ( 'localhost' === $host || '127.0.0.1' === $host || '::1' === $host ) {
-			return true;
-		}
-		foreach ( array( '.local', '.test', '.localhost', '.internal', '.invalid' ) as $suffix ) {
-			if ( substr( $host, -strlen( $suffix ) ) === $suffix ) {
-				return true;
-			}
-		}
-		// Literal private IPv4.
-		if ( filter_var( $host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 ) ) {
-			return ! filter_var( $host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE );
-		}
-		return false;
-	}
-
-	/**
-	 * Add the store-capability block to whatever the merchant already wrote,
-	 * replacing an older copy of the block if one is there. The merchant's
-	 * own wording is never read, rewritten, or reordered.
-	 */
-	private function add_prompt_block( $system_prompt ) {
-		$base = trim( $this->strip_prompt_block( $system_prompt ) );
-
-		$block = self::PROMPT_MARKER_START . "\n"
-			. "This site also runs an online store, and you have tools to read it: "
+	private function prompt_text() {
+		return "This site also runs an online store, and you have tools to read it: "
 			. "look up a customer's order status, and search the product catalog for "
 			. "price and stock. When a visitor asks about an order, a product, a price, "
 			. "stock, shipping or delivery, use those tools and answer from what they "
@@ -1259,21 +978,7 @@ class SMVA_WooCommerce {
 			. "visitor's. Search in the shop's language too: translate the visitor's "
 			. "words, and try the specific noun as well as the category it belongs to "
 			. "(a request for headphones should also be searched as earbuds, audio or "
-			. "electronics). Keep replying in the visitor's language.\n"
-			. self::PROMPT_MARKER_END;
-
-		return $base === '' ? $block : $base . "\n\n" . $block;
-	}
-
-	/** Remove our block (and the blank line before it), leaving the rest intact. */
-	private function strip_prompt_block( $system_prompt ) {
-		if ( ! is_string( $system_prompt ) || '' === $system_prompt ) {
-			return '';
-		}
-		$pattern = '/\s*' . preg_quote( self::PROMPT_MARKER_START, '/' )
-			. '.*?' . preg_quote( self::PROMPT_MARKER_END, '/' ) . '/s';
-
-		return (string) preg_replace( $pattern, '', $system_prompt );
+			. "electronics). Keep replying in the visitor's language.";
 	}
 
 	/**
@@ -1313,25 +1018,6 @@ class SMVA_WooCommerce {
 		}
 
 		wp_send_json_success( array( 'message' => __( 'Saved.', 'studiometa-voice-ai' ) ) );
-	}
-
-	private function fetch_current_agent( $license_key, $internal_token ) {
-		$r = wp_remote_post( SMVA_API_V1 . '/plugin/license/agent/get', array(
-			'headers' => array( 'Content-Type' => 'application/json' ),
-			'body'    => wp_json_encode( array( 'license_key' => $license_key, 'internal_token' => $internal_token ) ),
-			'timeout' => 15,
-		) );
-		if ( is_wp_error( $r ) ) {
-			return array();
-		}
-		$data = json_decode( wp_remote_retrieve_body( $r ), true );
-		return is_array( $data ) ? $data : array();
-	}
-
-	private function remove_tools_by_name( $tools, $names ) {
-		return array_values( array_filter( $tools, function ( $t ) use ( $names ) {
-			return ! ( is_array( $t ) && isset( $t['name'] ) && in_array( $t['name'], $names, true ) );
-		} ) );
 	}
 
 	private function order_status_tool_def() {

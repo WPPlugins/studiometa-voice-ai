@@ -807,3 +807,10 @@
 .smva-appt-preview-slots{display:flex;flex-wrap:wrap;gap:6px;flex:1}
 .smva-appt-slot-chip{font-size:12px;font-weight:600;color:var(--smva-primary);background:var(--smva-primary-l);border:1px solid var(--smva-primary-m);border-radius:20px;padding:4px 11px}
 .smva-appt-preview-none{font-size:12px;color:var(--smva-text-3);font-style:italic;padding-top:4px}
+
+/* Staff Requests */
+.smva-nav-count{min-width:18px;height:18px;padding:0 6px;border-radius:9px;background:#f59e0b;color:#1f2937;font-size:11px;font-weight:700;line-height:18px;text-align:center}
+.smva-rq-item>summary::-webkit-details-marker{display:none}
+.smva-rq-item>summary::before{content:"\25B8";color:var(--smva-text-3);transition:transform .15s}
+.smva-rq-item[open]>summary::before{transform:rotate(90deg)}
+.smva-rq-item:target{background:var(--smva-bg)}

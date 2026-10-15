@@ -66,7 +66,27 @@ if ( ! function_exists( 'smva_purge_options' ) ) {
     }
 }
 
+// Staff requests are posts, not options, and they hold visitors' names,
+// emails and phone numbers. The post type is not registered while
+// uninstall.php runs, so every status is named outright rather than 'any',
+// which only covers the statuses WordPress knows the type to use.
+if ( ! function_exists( 'smva_purge_requests' ) ) {
+    function smva_purge_requests() {
+        $ids = get_posts( array(
+            'post_type'        => 'smva_request',
+            'post_status'      => array( 'private', 'publish', 'draft', 'pending', 'future', 'trash' ),
+            'posts_per_page'   => -1,
+            'fields'           => 'ids',
+            'no_found_rows'    => true,
+        ) );
+        foreach ( (array) $ids as $id ) {
+            wp_delete_post( (int) $id, true );
+        }
+    }
+}
+
 smva_purge_options( $smva_keep );
+smva_purge_requests();
 
 // ── Multisite: clean up across all sites ───────────────────────────────────
 if ( is_multisite() ) {
@@ -74,6 +94,7 @@ if ( is_multisite() ) {
     foreach ( $sites as $blog_id ) {
         switch_to_blog( $blog_id );
         smva_purge_options( $smva_keep );
+        smva_purge_requests();
         restore_current_blog();
     }
 }
