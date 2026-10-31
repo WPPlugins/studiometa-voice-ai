@@ -305,33 +305,49 @@ if ( ! defined( 'ABSPATH' ) ) exit;
         $chat_enabled  = get_option( 'smva_chat_enabled', '1' ) === '1';
         $widget_mode   = get_option( 'smva_display_mode', 'sitewide' );
         $agent_voice   = get_option( 'smva_voice_name', get_option( 'smva_voice', 'Aoede' ) );
+        $business_type = get_option( 'smva_business_type', '' );
         ?>
         <?php
-        // Steps 1-3 are derived from saved settings; step 4 (system test) is never
-        // auto-marked, so the wizard always leaves one explicit action to take.
-        $smva_steps_done = ( $is_active ? 1 : 0 ) + ( $agent_voice ? 1 : 0 ) + ( $widget_mode ? 1 : 0 );
+        // Steps 1-4 are derived from saved settings. Step 5 is done only once a
+        // health check has passed (Health Check → Run Check records it, and a
+        // failing check clears it), so it still takes one deliberate action.
+        $smva_tested     = (int) get_option( 'smva_health_passed', 0 );
+        $smva_steps_done = ( $is_active ? 1 : 0 ) + ( $business_type ? 1 : 0 ) + ( $agent_voice ? 1 : 0 ) + ( $widget_mode ? 1 : 0 ) + ( $smva_tested ? 1 : 0 );
         $smva_step_words = array(
             __( 'No', 'studiometa-voice-ai' ),
             __( 'One', 'studiometa-voice-ai' ),
             __( 'Two', 'studiometa-voice-ai' ),
             __( 'Three', 'studiometa-voice-ai' ),
             __( 'Four', 'studiometa-voice-ai' ),
+            __( 'Five', 'studiometa-voice-ai' ),
         );
         $smva_steps_word = $smva_step_words[ $smva_steps_done ] ?? (string) $smva_steps_done;
         ?>
         <div class="smva-card" style="margin-bottom:16px">
             <div class="smva-card-header"><h2 class="smva-card-title"><?php esc_html_e( 'Finish setting up', 'studiometa-voice-ai' ); ?></h2><span class="smva-hint-inline">
                 <?php
-                printf(
-                    /* translators: %s: number word, e.g. "Two" */
-                    esc_html__( '%s of four steps done — run a system test to go live with confidence.', 'studiometa-voice-ai' ),
-                    esc_html( $smva_steps_word )
-                );
+                if ( 5 === $smva_steps_done ) {
+                    esc_html_e( 'All five steps done. Your agent is ready for visitors.', 'studiometa-voice-ai' );
+                } else {
+                    printf(
+                        /* translators: %s: number word, e.g. "Two" */
+                        esc_html__( '%s of five steps done — run a system test to go live with confidence.', 'studiometa-voice-ai' ),
+                        esc_html( $smva_steps_word )
+                    );
+                }
                 ?>
-            </span></div>
+            </span><button type="button" class="smva-btn smva-btn-primary smva-btn-sm" id="smva-ob-open" style="margin-left:auto"><?php echo '1' === get_option( 'smva_onboarding_done' ) ? esc_html__( 'Run guided setup again', 'studiometa-voice-ai' ) : ( get_option( 'smva_onboarding_step' ) ? esc_html__( 'Continue guided setup', 'studiometa-voice-ai' ) : esc_html__( 'Start guided setup', 'studiometa-voice-ai' ) ); ?></button></div>
             <div class="smva-wizard">
                 <a class="smva-wizard-step <?php echo $is_active ? 'is-done' : ''; ?>" href="?page=smva&tab=license"><span class="smva-wizard-num"><?php echo $is_active ? '✓' : '1'; ?></span><span><span class="smva-wizard-title"><?php esc_html_e( 'Activate license', 'studiometa-voice-ai' ); ?></span><span class="smva-wizard-copy"><?php echo $is_active ? esc_html__( 'Connected to StudioMeta.', 'studiometa-voice-ai' ) : esc_html__( 'Connect this site to StudioMeta.', 'studiometa-voice-ai' ); ?></span></span></a>
-                <a class="smva-wizard-step <?php echo $agent_voice ? 'is-done' : ''; ?>" href="?page=smva&tab=general"><span class="smva-wizard-num"><?php echo $agent_voice ? '✓' : '2'; ?></span><span><span class="smva-wizard-title"><?php esc_html_e( 'Choose a voice', 'studiometa-voice-ai' ); ?></span><span class="smva-wizard-copy"><?php
+                <?php // Opens the type picker when JS runs; the link is the no-JS fallback. ?>
+                <a class="smva-wizard-step <?php echo $business_type ? 'is-done' : ''; ?>" href="?page=smva&tab=general#smva-business-type" data-smva-preset-open="<?php echo esc_attr( $business_type ); ?>"><span class="smva-wizard-num"><?php echo $business_type ? '✓' : '2'; ?></span><span><span class="smva-wizard-title"><?php esc_html_e( 'Choose your business type', 'studiometa-voice-ai' ); ?></span><span class="smva-wizard-copy"><?php
+                    if ( $business_type ) {
+                        echo esc_html( SMVA_Business_Presets::label( $business_type ) );
+                    } else {
+                        esc_html_e( 'Sets safety rules and suggests settings for your industry.', 'studiometa-voice-ai' );
+                    }
+                ?></span></span></a>
+                <a class="smva-wizard-step <?php echo $agent_voice ? 'is-done' : ''; ?>" href="?page=smva&tab=general"><span class="smva-wizard-num"><?php echo $agent_voice ? '✓' : '3'; ?></span><span><span class="smva-wizard-title"><?php esc_html_e( 'Choose a voice', 'studiometa-voice-ai' ); ?></span><span class="smva-wizard-copy"><?php
                     if ( $agent_voice ) {
                         /* translators: %s: chosen voice name, e.g. "Aoede" */
                         printf( esc_html__( '%s, balanced tone.', 'studiometa-voice-ai' ), esc_html( $agent_voice ) );
@@ -339,8 +355,15 @@ if ( ! defined( 'ABSPATH' ) ) exit;
                         esc_html_e( 'Pick gender, tone, and greeting.', 'studiometa-voice-ai' );
                     }
                 ?></span></span></a>
-                <a class="smva-wizard-step <?php echo $widget_mode ? 'is-done' : ''; ?>" href="?page=smva&tab=widget"><span class="smva-wizard-num"><?php echo $widget_mode ? '✓' : '3'; ?></span><span><span class="smva-wizard-title"><?php esc_html_e( 'Customize widget', 'studiometa-voice-ai' ); ?></span><span class="smva-wizard-copy"><?php esc_html_e( 'Set display mode and styling.', 'studiometa-voice-ai' ); ?></span></span></a>
-                <a class="smva-wizard-step" href="?page=smva&tab=health"><span class="smva-wizard-num">4</span><span><span class="smva-wizard-title"><?php esc_html_e( 'Test the system', 'studiometa-voice-ai' ); ?></span><span class="smva-wizard-copy"><?php esc_html_e( 'Check health, chat and voice.', 'studiometa-voice-ai' ); ?></span></span></a>
+                <a class="smva-wizard-step <?php echo $widget_mode ? 'is-done' : ''; ?>" href="?page=smva&tab=widget"><span class="smva-wizard-num"><?php echo $widget_mode ? '✓' : '4'; ?></span><span><span class="smva-wizard-title"><?php esc_html_e( 'Customize widget', 'studiometa-voice-ai' ); ?></span><span class="smva-wizard-copy"><?php esc_html_e( 'Set display mode and styling.', 'studiometa-voice-ai' ); ?></span></span></a>
+                <a class="smva-wizard-step <?php echo $smva_tested ? 'is-done' : ''; ?>" href="?page=smva&tab=health"><span class="smva-wizard-num"><?php echo $smva_tested ? '✓' : '5'; ?></span><span><span class="smva-wizard-title"><?php esc_html_e( 'Test the system', 'studiometa-voice-ai' ); ?></span><span class="smva-wizard-copy"><?php
+                    if ( $smva_tested ) {
+                        /* translators: %s: how long ago, e.g. "2 hours" */
+                        printf( esc_html__( 'Check passed %s ago.', 'studiometa-voice-ai' ), esc_html( human_time_diff( $smva_tested ) ) );
+                    } else {
+                        esc_html_e( 'Run a health check to finish.', 'studiometa-voice-ai' );
+                    }
+                ?></span></span></a>
             </div>
         </div>
 
@@ -497,6 +520,15 @@ if ( ! defined( 'ABSPATH' ) ) exit;
                 if ( ! empty( $agent['language'] ) ) {
                     update_option( 'smva_lang', $agent['language'] );
                 }
+                // The backend is what records and what writes the prompt, so its
+                // values win over a local copy that may have missed a save. Only
+                // when present: an older backend sends neither key.
+                if ( ! empty( $agent['business_type'] ) ) {
+                    update_option( 'smva_business_type', sanitize_key( $agent['business_type'] ) );
+                }
+                if ( array_key_exists( 'record_audio', $agent ) ) {
+                    update_option( 'smva_record_audio', $agent['record_audio'] ? '1' : '0' );
+                }
             }
         }
     ?>
@@ -527,6 +559,21 @@ if ( ! defined( 'ABSPATH' ) ) exit;
                     <label><?php esc_html_e( 'Business Phone', 'studiometa-voice-ai' ); ?> <span>— <?php esc_html_e( 'optional', 'studiometa-voice-ai' ); ?></span></label>
                     <input type="tel" name="smva_business_phone" class="smva-input" value="<?php echo esc_attr( get_option('smva_business_phone','') ); ?>" placeholder="+14385551234">
                     <p class="smva-hint"><?php esc_html_e( 'The only number your agent will ever give out. Include the country code. Leave it empty if you have no public phone number — the agent will say so plainly instead of offering one.', 'studiometa-voice-ai' ); ?></p>
+                </div>
+
+                <div class="smva-field" id="smva-business-type">
+                    <label><?php esc_html_e( 'Business Type', 'studiometa-voice-ai' ); ?></label>
+                    <?php $smva_bt = get_option( 'smva_business_type', '' ); ?>
+                    <select name="smva_business_type" class="smva-select" id="smva-business-type-select">
+                        <?php if ( '' === $smva_bt ) : ?>
+                        <option value="" selected><?php esc_html_e( '— Choose —', 'studiometa-voice-ai' ); ?></option>
+                        <?php endif; ?>
+                        <?php foreach ( SMVA_Business_Presets::all() as $smva_bt_key => $smva_bt_preset ) : ?>
+                        <option value="<?php echo esc_attr( $smva_bt_key ); ?>" data-rules="<?php echo esc_attr( $smva_bt_preset['rules'] ); ?>" <?php selected( $smva_bt, $smva_bt_key ); ?>><?php echo esc_html( $smva_bt_preset['label'] ); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <p class="smva-hint"><?php esc_html_e( 'Every agent follows safety rules that your own instructions cannot remove: it never gives medical advice, and it tells anyone describing an emergency to call 911.', 'studiometa-voice-ai' ); ?> <span id="smva-business-type-rules"><?php echo esc_html( '' !== $smva_bt && SMVA_Business_Presets::exists( $smva_bt ) ? SMVA_Business_Presets::all()[ $smva_bt ]['rules'] : '' ); ?></span></p>
+                    <p class="smva-hint"><button type="button" class="smva-btn smva-btn-ghost smva-btn-sm" data-smva-preset-open-select="1"><?php esc_html_e( 'Suggested settings for this type…', 'studiometa-voice-ai' ); ?></button></p>
                 </div>
 
                 <div class="smva-field smva-field-full">
@@ -764,6 +811,13 @@ if ( ! defined( 'ABSPATH' ) ) exit;
                             'Asia/Tokyo'        => __( 'JST — Tokyo', 'studiometa-voice-ai' ),
                             'Australia/Sydney'  => __( 'AEDT — Sydney', 'studiometa-voice-ai' ),
                         );
+                        // The guided setup saves whatever zone the browser reports
+                        // (America/Halifax, Asia/Kolkata…). Without its own option the
+                        // select would show UTC and saving this form would write it back.
+                        $smva_cur_tz = $agent['agent_timezone'] ?? '';
+                        if ( $smva_cur_tz && ! isset( $tzones[ $smva_cur_tz ] ) ) {
+                            $tzones[ $smva_cur_tz ] = str_replace( '_', ' ', $smva_cur_tz );
+                        }
                         foreach ( $tzones as $val => $label ) : ?>
                         <option value="<?php echo esc_attr( $val ); ?>" <?php selected( $agent['agent_timezone'] ?? 'UTC', $val ); ?>><?php echo esc_html( $label ); ?></option>
                         <?php endforeach; ?>
@@ -1145,13 +1199,18 @@ if ( ! defined( 'ABSPATH' ) ) exit;
         <div class="smva-card" style="margin-top:16px">
             <div class="smva-card-header">
                 <h2 class="smva-card-title"><?php esc_html_e( 'Privacy', 'studiometa-voice-ai' ); ?></h2>
-                <span class="smva-hint-inline"><?php esc_html_e( 'tell visitors they are recorded', 'studiometa-voice-ai' ); ?></span>
+                <span class="smva-hint-inline"><?php esc_html_e( 'what is kept, and what visitors are told', 'studiometa-voice-ai' ); ?></span>
             </div>
             <div class="smva-form-grid">
                 <div class="smva-field">
+                    <label><?php esc_html_e( 'Call Audio', 'studiometa-voice-ai' ); ?></label>
+                    <input type="hidden" name="smva_record_audio" value="0"><label class="smva-toggle-label"><input type="checkbox" name="smva_record_audio" value="1" <?php checked( get_option('smva_record_audio','0'), '1' ); ?>> <?php esc_html_e( 'Save call audio', 'studiometa-voice-ai' ); ?></label>
+                    <p class="smva-hint"><?php esc_html_e( 'Off by default. When on, each voice call is kept as audio for 30 days so you can play it back under Voice Summary. When off, no audio is kept — you still get the written transcript (kept 90 days) and the AI summary. Leave it off if callers may share health or other sensitive details.', 'studiometa-voice-ai' ); ?></p>
+                </div>
+                <div class="smva-field">
                     <label><?php esc_html_e( 'Recording Notice', 'studiometa-voice-ai' ); ?></label>
                     <input type="hidden" name="smva_recording_notice" value="0"><label class="smva-toggle-label"><input type="checkbox" name="smva_recording_notice" value="1" <?php checked( get_option('smva_recording_notice','1'), '1' ); ?>> <?php esc_html_e( 'Show a recording notice on the voice tab', 'studiometa-voice-ai' ); ?></label>
-                    <p class="smva-hint"><?php esc_html_e( 'Voice calls are recorded and transcribed so you can review them under Voice Summary. This line tells the visitor that, in their own language, before they start a call. Some places require everyone in a conversation to be told before recording begins — if you turn this off, disclose it somewhere else on your site.', 'studiometa-voice-ai' ); ?></p>
+                    <p class="smva-hint"><?php esc_html_e( 'Tells the visitor, in their own language and before they start a call, that the call is transcribed — and recorded, when Save call audio is on. Some places require everyone in a conversation to be told before recording begins — if you turn this off, disclose it somewhere else on your site.', 'studiometa-voice-ai' ); ?></p>
                 </div>
             </div>
         </div>
@@ -1562,6 +1621,53 @@ $smva_fb_diag = array(
 <?php elseif ( $active_tab === 'requests' ) : include __DIR__ . '/requests-tab.php'; ?>
     <?php endif; ?>
     </div><!-- .smva-tab-content -->
+
+    <?php if ( $is_active && 'dashboard' === $active_tab ) { include __DIR__ . '/onboarding.php'; } ?>
+
+    <?php if ( $is_active ) : ?>
+    <!-- ── Business type picker ──────────────────────────────────────── -->
+    <!-- Opened from the setup wizard and from General → Business Type. The
+         review step lists every change next to what the site has now; the
+         owner's own values start unticked. admin.js fills it from
+         smva_business_preset_preview. -->
+    <div id="smva-preset-modal" class="smva-modal-overlay" style="display:none" role="dialog" aria-modal="true" aria-labelledby="smva-preset-title">
+        <div class="smva-modal smva-preset-modal">
+            <div class="smva-preset-head">
+                <div>
+                    <h2 id="smva-preset-title" class="smva-preset-title" data-pick-title="<?php esc_attr_e( 'What kind of business is this?', 'studiometa-voice-ai' ); ?>"><?php esc_html_e( 'What kind of business is this?', 'studiometa-voice-ai' ); ?></h2>
+                    <p class="smva-preset-sub" id="smva-preset-sub"><?php esc_html_e( 'Your agent follows safety rules for your industry, and you can start from settings that suit it. You see every change before it is made.', 'studiometa-voice-ai' ); ?></p>
+                </div>
+                <button type="button" class="smva-preset-close" data-smva-preset-close aria-label="<?php esc_attr_e( 'Close', 'studiometa-voice-ai' ); ?>">✕</button>
+            </div>
+
+            <div id="smva-preset-step-pick">
+                <div class="smva-preset-grid" role="radiogroup" aria-labelledby="smva-preset-title">
+                    <?php foreach ( SMVA_Business_Presets::all() as $smva_pt_key => $smva_pt ) : ?>
+                    <label class="smva-preset-option"><input type="radio" name="smva_preset_type" value="<?php echo esc_attr( $smva_pt_key ); ?>"> <span><?php echo esc_html( $smva_pt['label'] ); ?></span></label>
+                    <?php endforeach; ?>
+                </div>
+                <div class="smva-preset-actions">
+                    <button type="button" class="smva-btn smva-btn-ghost" data-smva-preset-close><?php esc_html_e( 'Cancel', 'studiometa-voice-ai' ); ?></button>
+                    <button type="button" class="smva-btn smva-btn-primary" id="smva-preset-continue" disabled><?php esc_html_e( 'Continue', 'studiometa-voice-ai' ); ?></button>
+                </div>
+            </div>
+
+            <div id="smva-preset-step-review" style="display:none">
+                <div id="smva-preset-loading" class="smva-preset-loading"></div>
+                <div id="smva-preset-review-body" style="display:none">
+                    <p id="smva-preset-rules" class="smva-preset-rules" style="display:none"></p>
+                    <p class="smva-preset-lead"><?php esc_html_e( 'Ticked items will change. Nothing else will.', 'studiometa-voice-ai' ); ?></p>
+                    <div id="smva-preset-changes" class="smva-preset-changes"></div>
+                </div>
+                <div id="smva-preset-error" class="smva-preset-error" style="display:none"></div>
+                <div class="smva-preset-actions">
+                    <button type="button" class="smva-btn smva-btn-ghost" id="smva-preset-back"><?php esc_html_e( 'Back', 'studiometa-voice-ai' ); ?></button>
+                    <button type="button" class="smva-btn smva-btn-primary" id="smva-preset-apply" disabled><?php esc_html_e( 'Save business type', 'studiometa-voice-ai' ); ?></button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
 
     <!-- ── Upgrade Modal ─────────────────────────────────────────────── -->
     <div id="smva-upgrade-modal" class="smva-modal-overlay" style="display:none">

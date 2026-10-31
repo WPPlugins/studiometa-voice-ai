@@ -212,9 +212,15 @@ class SMVA_Plugin {
             return;
         }
 
+        // Worded from the owner's actual Save call audio setting, so the
+        // suggested policy never claims recordings that are not made — or
+        // leaves out ones that are.
+        $kept = get_option( 'smva_record_audio', '0' ) === '1'
+            ? esc_html__( 'Voice conversations are recorded and transcribed. Recordings are deleted 30 days after the call and transcripts after 90 days; a short AI summary of the call is kept until the site owner deletes it.', 'studiometa-voice-ai' )
+            : esc_html__( 'Voice conversations are transcribed but not recorded: no audio is kept after the call. Transcripts are deleted 90 days after the call; a short AI summary of the call is kept until the site owner deletes it.', 'studiometa-voice-ai' );
         $content =
             '<p>' . esc_html__( 'This site uses a StudioMeta AI voice and chat agent. When a visitor talks or types to the agent, the conversation is sent to StudioMeta (api2.studiometa.io) so the agent can answer.', 'studiometa-voice-ai' ) . '</p>' .
-            '<p>' . esc_html__( 'Voice conversations are recorded and transcribed. Recordings are deleted 30 days after the call and transcripts after 90 days; a short AI summary of the call is kept until the site owner deletes it. Contact details a visitor gives the agent (such as a name, email address or phone number) are also stored on this site so the site owner can follow up.', 'studiometa-voice-ai' ) . '</p>' .
+            '<p>' . $kept . ' ' . esc_html__( 'Contact details a visitor gives the agent (such as a name, email address or phone number) are also stored on this site so the site owner can follow up.', 'studiometa-voice-ai' ) . '</p>' .
             '<p>' . esc_html__( 'If a visitor asks for something the agent cannot decide, the agent can pass the request to the site\'s staff. The request and the contact details given with it are stored on this site until the site owner deletes them, and are used only to answer it.', 'studiometa-voice-ai' ) . '</p>' .
             '<p>' . esc_html__( 'If a chat visitor asks to talk to a person and the site owner has connected a Telegram group, the request, the visitor\'s contact details and the conversation so far are sent to that group through Telegram, and the visitor\'s messages are relayed there while a staff member is chatting with them. Telegram\'s own privacy policy applies to messages in that group, and they stay there until the site owner deletes them.', 'studiometa-voice-ai' ) . '</p>' .
             '<p>' . esc_html__( 'Visitor IP addresses, WordPress account names and passwords are not sent to StudioMeta.', 'studiometa-voice-ai' ) . '</p>';
@@ -433,6 +439,7 @@ class SMVA_Plugin {
      * inserter, not just the [smva_widget] shortcode.
      */
     public function load_textdomain() {
+        // phpcs:ignore PluginCheck.CodeAnalysis.DiscouragedFunctions.load_plugin_textdomainFound -- the Persian translation ships in this plugin's own languages/ folder, which WordPress's automatic loading does not look in.
         load_plugin_textdomain( 'studiometa-voice-ai', false, dirname( plugin_basename( SMVA_PATH . 'studiometa-voice-ai.php' ) ) . '/languages' );
     }
 
@@ -546,6 +553,11 @@ class SMVA_Plugin {
         add_action( 'wp_ajax_smva_calendar_status',         array( $this, 'ajax_calendar_status' ) );
         add_action( 'wp_ajax_smva_calendar_connect_url',    array( $this, 'ajax_calendar_connect_url' ) );
         add_action( 'wp_ajax_smva_calendar_disconnect',     array( $this, 'ajax_calendar_disconnect' ) );
+
+        // Business type presets (setup wizard)
+        add_action( 'wp_ajax_smva_business_preset_preview', array( $this, 'ajax_business_preset_preview' ) );
+        add_action( 'wp_ajax_smva_business_preset_apply',   array( $this, 'ajax_business_preset_apply' ) );
+        add_action( 'wp_ajax_smva_onboarding_progress',     array( $this, 'ajax_onboarding_progress' ) );
     }
 
     // ── Activation / Auto-Trial ─────────────────────────────────────────────
@@ -573,6 +585,9 @@ class SMVA_Plugin {
         add_option( 'smva_display_mode', 'sitewide' );
         add_option( 'smva_lazy_load_widget', '1' );
         add_option( 'smva_recording_notice', '1' );
+        // Off unless the owner turns it on — the backend reads a never-set
+        // site as off too, so the two agree from the first call.
+        add_option( 'smva_record_audio', '0' );
         add_option( 'smva_debug_events', '1' );
 
         // Lead notification email (on by default; recipient falls back to admin_email when blank)
@@ -1124,6 +1139,8 @@ JS;
             wp_add_inline_style( 'smva-admin', '#wpfooter{display:none!important}#wpcontent{padding-bottom:0!important}' );
         }
         wp_enqueue_script( 'smva-admin', SMVA_URL . 'assets/admin.js',  array( 'jquery' ), SMVA_VERSION, true );
+        // Guided setup. Its markup and data are on the dashboard only; elsewhere the script finds nothing and returns.
+        wp_enqueue_script( 'smva-onboarding', SMVA_URL . 'assets/onboarding.js', array( 'jquery', 'smva-admin' ), SMVA_VERSION, true );
         $smva_admin_timezone = get_option( 'smva_agent_timezone', '' );
         if ( empty( $smva_admin_timezone ) ) {
             $smva_admin_timezone = wp_timezone_string();
@@ -1141,6 +1158,10 @@ JS;
             // before, which was never assigned, so the check never fired.
             'plan'          => get_option( 'smva_plan', '' ),
             'engine'        => get_option( 'smva_engine', '' ),
+            // Train My Agent hands this to the optimizer as the prompt to
+            // improve, so a clinic's trained prompt starts from a clinic's
+            // framing instead of from nothing. Empty until a type is chosen.
+            'starterPrompt' => SMVA_Business_Presets::prompt( get_option( 'smva_business_type', '' ), get_option( 'smva_business_name', '' ) ),
             // admin.js resets a button's own label after every save/request —
             // without these, that reset would silently overwrite the translated
             // label PHP already rendered with a hardcoded English string.
@@ -1204,6 +1225,21 @@ JS;
                 'hoConfirmUnlink'          => __( 'Disconnect this group? Visitors who ask for a person will have their request saved here instead.', 'studiometa-voice-ai' ),
                 'apptAddressRequired'      => __( 'Add the address visitors should come to, or change the meeting type.', 'studiometa-voice-ai' ),
                 'saved'                    => __( 'Saved.', 'studiometa-voice-ai' ),
+
+                // Business type picker (setup wizard).
+                /* translators: %s: business type, e.g. "Dental clinic" */
+                'presetReviewTitle'        => __( 'Suggested settings for %s', 'studiometa-voice-ai' ),
+                'presetChecking'           => __( 'Checking your current settings…', 'studiometa-voice-ai' ),
+                'presetNow'                => __( 'Now', 'studiometa-voice-ai' ),
+                'presetNew'                => __( 'New', 'studiometa-voice-ai' ),
+                'presetNone'               => __( '(none)', 'studiometa-voice-ai' ),
+                'presetYours'              => __( 'You set this yourself. Tick it to replace it.', 'studiometa-voice-ai' ),
+                'presetMatches'            => __( 'Your other settings already match. Only the business type will be saved.', 'studiometa-voice-ai' ),
+                'presetSaveOnly'           => __( 'Save business type', 'studiometa-voice-ai' ),
+                /* translators: %d: number of ticked changes */
+                'presetApplyN'             => __( 'Save and apply %d selected', 'studiometa-voice-ai' ),
+                'presetDone'               => __( 'Saved. Reloading…', 'studiometa-voice-ai' ),
+                'presetOk'                 => __( 'OK', 'studiometa-voice-ai' ),
                 'couldNotSave'             => __( 'Could not save.', 'studiometa-voice-ai' ),
                 'networkErrorRetry'        => __( 'Network error. Please try again.', 'studiometa-voice-ai' ),
                 'saveWorkingHours'         => __( 'Save Working Hours', 'studiometa-voice-ai' ),
@@ -1361,6 +1397,7 @@ JS;
             'navLinks'          => is_array( $nav ) ? $nav : array(),
             'lazyLoadWidget'    => get_option( 'smva_lazy_load_widget', '1' ) === '1',
             'recordingNotice'   => get_option( 'smva_recording_notice', '1' ) === '1',
+            'recordAudio'       => get_option( 'smva_record_audio', '0' ) === '1',
         ) );
         return '';
     }
@@ -1885,6 +1922,14 @@ JS;
             $result['quota_api']['detail'] = 'No active license yet';
         }
 
+        // The dashboard's "Test the system" step reads this. A failing check
+        // clears it, so a green step always means the last check passed.
+        if ( ! in_array( false, array_column( $result, 'ok' ), true ) ) {
+            update_option( 'smva_health_passed', time() );
+        } else {
+            delete_option( 'smva_health_passed' );
+        }
+
         $this->add_event_log( 'health_check', 'Health check completed.', array( 'api' => $result['quota_api']['detail'] ) );
         wp_send_json_success( $result );
     }
@@ -2041,6 +2086,25 @@ JS;
             update_option( 'smva_business_phone', $business_phone );
         }
 
+        // '' is the form's "not chosen yet" placeholder, not a value: it leaves
+        // the setting alone so the setup checklist keeps asking.
+        $business_type        = null;
+        $business_type_before = get_option( 'smva_business_type', '' );
+        if ( isset( $_POST['smva_business_type'] ) && '' !== $_POST['smva_business_type'] ) {
+            $business_type = sanitize_key( wp_unslash( $_POST['smva_business_type'] ) );
+            if ( ! SMVA_Business_Presets::exists( $business_type ) ) {
+                wp_send_json_error( array( 'message' => __( 'Unknown business type.', 'studiometa-voice-ai' ) ) );
+            }
+            update_option( 'smva_business_type', $business_type );
+        }
+
+        $record_audio        = null;
+        $record_audio_before = get_option( 'smva_record_audio', '0' );
+        if ( isset( $_POST['smva_record_audio'] ) ) {
+            $record_audio = '1' === $_POST['smva_record_audio'] ? '1' : '0';
+            update_option( 'smva_record_audio', $record_audio );
+        }
+
         $fields = array(
             'smva_widget_color'      => 'smva_widget_color',
             'smva_widget_position'   => 'smva_widget_position',
@@ -2079,7 +2143,7 @@ JS;
         // in wp_options only would change nothing about what the agent says.
         $lic_key = get_option( 'smva_license_key', '' );
         $lic_tok = get_option( 'smva_internal_token', '' );
-        if ( $lic_key && $lic_tok && ( isset( $_POST['smva_lang'] ) || null !== $business_phone ) ) {
+        if ( $lic_key && $lic_tok && ( isset( $_POST['smva_lang'] ) || null !== $business_phone || null !== $business_type || null !== $record_audio ) ) {
             $sync = array(
                 'license_key'    => $lic_key,
                 'internal_token' => $lic_tok,
@@ -2093,11 +2157,38 @@ JS;
             if ( null !== $business_phone ) {
                 $sync['business_phone'] = $business_phone;
             }
-            wp_remote_post( SMVA_API_V1 . '/plugin/license/agent/settings', array(
+            if ( null !== $business_type ) {
+                $sync['business_type'] = $business_type;
+            }
+            if ( null !== $record_audio ) {
+                $sync['record_audio'] = '1' === $record_audio;
+            }
+            $sync_res = wp_remote_post( SMVA_API_V1 . '/plugin/license/agent/settings', array(
                 'headers' => array( 'Content-Type' => 'application/json' ),
                 'body'    => wp_json_encode( $sync ),
                 'timeout' => 10,
             ) );
+
+            // Unlike the rest of this sync, these two make a promise to
+            // visitors from the local copy: the recording switch picks the
+            // widget's notice ("recorded" or only "transcribed"), and the
+            // business type tells the owner the dental rules are in force. If
+            // the backend did not take a change, both go back to what they
+            // were, so neither says something the server is not doing.
+            $changed = ( null !== $record_audio && $record_audio !== $record_audio_before )
+                || ( null !== $business_type && $business_type !== $business_type_before );
+            $code    = is_wp_error( $sync_res ) ? 0 : (int) wp_remote_retrieve_response_code( $sync_res );
+            if ( $changed && ( $code < 200 || $code >= 300 ) ) {
+                update_option( 'smva_record_audio', $record_audio_before );
+                if ( '' === $business_type_before ) {
+                    delete_option( 'smva_business_type' );
+                } else {
+                    update_option( 'smva_business_type', $business_type_before );
+                }
+                wp_send_json_error( array(
+                    'message' => __( 'Your other settings were saved, but the business type and call audio settings could not reach the StudioMeta server. Please try again.', 'studiometa-voice-ai' ),
+                ) );
+            }
         }
         if ( isset( $_POST['smva_greeting'] ) ) {
             update_option( 'smva_greeting', sanitize_text_field( wp_unslash( $_POST['smva_greeting'] ) ) );
@@ -2155,6 +2246,211 @@ JS;
 
         $this->add_event_log( 'settings_saved', 'Plugin settings saved.' );
         wp_send_json_success( array( 'message' => 'Settings saved.' ) );
+    }
+
+    // ── AJAX: Business type presets ─────────────────────────────────────────
+    //
+    // The wizard shows what a preset would change before anything is written,
+    // and apply recomputes that list here rather than trusting values from the
+    // browser: the owner only chooses which of these keys to apply.
+
+    /**
+     * Everything a preset compares against. The prompt, questions and booking
+     * hours are read from the backend, which owns them; when it cannot be
+     * reached they come back null and that item is left out, so a backend
+     * blip can never make an owner's own prompt look empty.
+     */
+    private function business_preset_current() {
+        $creds = $this->get_api_credentials();
+        $agent = null;
+        $r     = $this->api_post_json( '/plugin/license/agent/get', $creds, 10 );
+        if ( ! is_wp_error( $r ) && 200 === (int) wp_remote_retrieve_response_code( $r ) ) {
+            $agent = json_decode( wp_remote_retrieve_body( $r ), true );
+        }
+        $booking = null;
+        $r       = $this->api_post_json( '/plugin/booking/config', $creds, 10 );
+        if ( ! is_wp_error( $r ) && 200 === (int) wp_remote_retrieve_response_code( $r ) ) {
+            $data    = json_decode( wp_remote_retrieve_body( $r ), true );
+            $booking = is_array( $data['booking_config'] ?? null ) ? $data['booking_config'] : null;
+        }
+
+        $questions = is_array( $agent ) ? ( $agent['suggested_questions'] ?? array() ) : get_option( 'smva_suggested_questions', '[]' );
+        if ( is_string( $questions ) ) {
+            $questions = json_decode( $questions, true );
+        }
+        $buttons = json_decode( get_option( 'smva_workflow_buttons', '[]' ), true );
+
+        return array(
+            'questions'     => is_array( $questions ) ? array_map( 'strval', $questions ) : array(),
+            'buttons'       => is_array( $buttons ) ? $buttons : array(),
+            'record_audio'  => '1' === get_option( 'smva_record_audio', '0' ),
+            'prompt'        => is_array( $agent ) ? (string) ( $agent['system_prompt'] ?? '' ) : null,
+            'booking'       => $booking,
+            'business_name' => get_option( 'smva_business_name', '' ),
+        );
+    }
+
+    public function ajax_business_preset_preview() {
+        check_ajax_referer( 'smva_nonce', 'nonce' );
+        $this->require_admin_capability();
+
+        $type = isset( $_POST['business_type'] ) ? sanitize_key( wp_unslash( $_POST['business_type'] ) ) : '';
+        if ( ! SMVA_Business_Presets::exists( $type ) ) {
+            wp_send_json_error( array( 'message' => __( 'Unknown business type.', 'studiometa-voice-ai' ) ) );
+        }
+        $creds = $this->get_api_credentials();
+        if ( empty( $creds['license_key'] ) || empty( $creds['internal_token'] ) ) {
+            wp_send_json_error( array( 'message' => __( 'Activate your license first.', 'studiometa-voice-ai' ) ) );
+        }
+
+        $preset = SMVA_Business_Presets::all()[ $type ];
+        wp_send_json_success( array(
+            'business_type' => $type,
+            'label'         => $preset['label'],
+            'rules'         => $preset['rules'],
+            'current_type'  => get_option( 'smva_business_type', '' ),
+            'changes'       => SMVA_Business_Presets::changes( $type, $this->business_preset_current() ),
+        ) );
+    }
+
+    public function ajax_business_preset_apply() {
+        check_ajax_referer( 'smva_nonce', 'nonce' );
+        $this->require_admin_capability();
+
+        $type = isset( $_POST['business_type'] ) ? sanitize_key( wp_unslash( $_POST['business_type'] ) ) : '';
+        if ( ! SMVA_Business_Presets::exists( $type ) ) {
+            wp_send_json_error( array( 'message' => __( 'Unknown business type.', 'studiometa-voice-ai' ) ) );
+        }
+        $creds = $this->get_api_credentials();
+        if ( empty( $creds['license_key'] ) || empty( $creds['internal_token'] ) ) {
+            wp_send_json_error( array( 'message' => __( 'Activate your license first.', 'studiometa-voice-ai' ) ) );
+        }
+
+        $picked  = isset( $_POST['items'] ) ? array_map( 'sanitize_key', (array) wp_unslash( $_POST['items'] ) ) : array();
+        $current = $this->business_preset_current();
+        $preset  = SMVA_Business_Presets::all()[ $type ];
+        $apply   = array();
+        foreach ( SMVA_Business_Presets::changes( $type, $current ) as $change ) {
+            if ( in_array( $change['key'], $picked, true ) ) {
+                $apply[ $change['key'] ] = true;
+            }
+        }
+
+        // One request for everything the backend holds, so the type and the
+        // prompt written for it land together or not at all.
+        $sync = array_merge( $creds, array( 'business_type' => $type ) );
+        if ( isset( $apply['record_audio'] ) ) {
+            $sync['record_audio'] = false;
+        }
+        if ( isset( $apply['questions'] ) ) {
+            $sync['suggested_questions'] = $preset['questions'];
+        }
+        if ( isset( $apply['prompt'] ) ) {
+            $sync['system_prompt'] = SMVA_Business_Presets::prompt( $type, $current['business_name'] );
+        }
+        $res  = $this->api_post_json( '/plugin/license/agent/settings', $sync, 15 );
+        $code = is_wp_error( $res ) ? 0 : (int) wp_remote_retrieve_response_code( $res );
+        $body = is_wp_error( $res ) ? array() : json_decode( wp_remote_retrieve_body( $res ), true );
+        if ( 200 !== $code || empty( $body['updated'] ) ) {
+            wp_send_json_error( array(
+                'message' => 'invalid_business_type' === ( $body['code'] ?? '' )
+                    ? __( 'Nothing was changed: the StudioMeta server does not offer this business type yet.', 'studiometa-voice-ai' )
+                    : __( 'Nothing was changed: the StudioMeta server could not be reached. Please try again.', 'studiometa-voice-ai' ),
+            ) );
+        }
+
+        // Local copies only after the backend took the update, so the two
+        // never disagree about which rules are in force.
+        update_option( 'smva_business_type', $type );
+        if ( isset( $apply['record_audio'] ) ) {
+            update_option( 'smva_record_audio', '0' );
+        }
+        if ( isset( $apply['questions'] ) ) {
+            update_option( 'smva_suggested_questions', wp_json_encode( $preset['questions'] ) );
+        }
+        if ( isset( $apply['buttons'] ) ) {
+            update_option( 'smva_workflow_buttons', wp_json_encode( SMVA_Business_Presets::normalize_buttons( $preset['buttons'] ) ) );
+        }
+
+        $warning = '';
+        if ( isset( $apply['booking'] ) ) {
+            $warning = $this->apply_preset_booking( $preset['booking'] );
+            if ( '' !== $warning ) {
+                unset( $apply['booking'] );
+            }
+        }
+
+        $this->add_event_log( 'business_preset_applied', sprintf(
+            'Business type set to %s. Applied: %s.',
+            $type,
+            $apply ? implode( ', ', array_keys( $apply ) ) : 'nothing else'
+        ) );
+        wp_send_json_success( array(
+            'applied'        => array_keys( $apply ),
+            'warning'        => $warning,
+            // The guided setup trains right after this, in the same page, and
+            // needs the new type's starter rather than the one localized at load.
+            'starter_prompt' => SMVA_Business_Presets::prompt( $type, $current['business_name'] ),
+        ) );
+    }
+
+    /**
+     * Where the owner is in the guided setup, so closing the tab halfway
+     * reopens it on the same step. Every step saves its own settings through
+     * the endpoints the tabs already use; this only remembers position.
+     */
+    public function ajax_onboarding_progress() {
+        check_ajax_referer( 'smva_nonce', 'nonce' );
+        $this->require_admin_capability();
+
+        if ( ! empty( $_POST['done'] ) ) {
+            update_option( 'smva_onboarding_done', '1' );
+            delete_option( 'smva_onboarding_step' );
+        } elseif ( ! empty( $_POST['dismissed'] ) ) {
+            // "Not now": stop opening by itself, keep the step for the button.
+            update_option( 'smva_onboarding_dismissed', '1' );
+        } else {
+            $step = isset( $_POST['step'] ) ? absint( $_POST['step'] ) : 0;
+            update_option( 'smva_onboarding_step', (string) min( $step, 6 ) );
+        }
+        wp_send_json_success();
+    }
+
+    /**
+     * Changes only the length and the gap. The hours, closures and whether
+     * booking is on are sent back exactly as the backend gave them.
+     *
+     * @return string '' on success, otherwise what to tell the owner.
+     */
+    private function apply_preset_booking( $want ) {
+        $failed = __( 'Everything else was saved, but the appointment length could not be updated. Change it under Appointments.', 'studiometa-voice-ai' );
+        $creds  = $this->get_api_credentials();
+        $r      = $this->api_post_json( '/plugin/booking/config', $creds, 10 );
+        $data   = is_wp_error( $r ) ? null : json_decode( wp_remote_retrieve_body( $r ), true );
+        $config = is_array( $data ) ? ( $data['booking_config'] ?? null ) : null;
+        if ( ! is_array( $config ) ) {
+            return $failed;
+        }
+        $config['slot_minutes']   = (int) $want['slot_minutes'];
+        $config['buffer_minutes'] = (int) $want['buffer_minutes'];
+        // A week with every day closed decodes to an empty PHP array, which
+        // would go back as [] and fail the backend's check for an object.
+        if ( array() === ( $config['hours'] ?? null ) ) {
+            $config['hours'] = new stdClass();
+        }
+        $enabled = ! empty( $data['booking_enabled'] );
+
+        $r     = $this->api_post_json( '/plugin/booking/config/save', array_merge( $creds, array(
+            'booking_enabled' => $enabled,
+            'booking_config'  => $config,
+        ) ), 12 );
+        $saved = is_wp_error( $r ) ? null : json_decode( wp_remote_retrieve_body( $r ), true );
+        if ( 200 !== (int) wp_remote_retrieve_response_code( $r ) || empty( $saved['success'] ) ) {
+            return $failed;
+        }
+        update_option( 'smva_booking_enabled', $enabled ? '1' : '0' );
+        update_option( 'smva_booking_config', wp_json_encode( $saved['booking_config'] ?? $config ) );
+        return '';
     }
 
     // ── AJAX: Save Agent Settings ───────────────────────────────────────────
@@ -2247,6 +2543,11 @@ JS;
         $status = wp_remote_retrieve_response_code( $response );
 
         if ( $status === 200 && ! empty( $data['updated'] ) ) {
+            // Mirrored because Appointments and the admin clock read the local
+            // copy; before, it only caught up on the next General tab load.
+            if ( ! empty( $payload['agent_timezone'] ) ) {
+                update_option( 'smva_agent_timezone', $payload['agent_timezone'] );
+            }
             if ( isset( $_POST['smva_suggested_questions'] ) ) {
                 // Multi-line input — each line sanitized via array_map( 'sanitize_text_field', ... ) below.
                 // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
@@ -2490,7 +2791,7 @@ JS;
         // default 30s execution limit — raise it so a slow-but-successful backend
         // response isn't killed mid-request (some hosts disable ini_set or cap this
         // hard regardless, in which case this silently no-ops).
-        @ini_set( 'max_execution_time', '100' );
+        @ini_set( 'max_execution_time', '100' ); // phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged -- see the comment above; a no-op where the host forbids it.
         $license_key    = get_option( 'smva_license_key', '' );
         $internal_token = get_option( 'smva_internal_token', '' );
 

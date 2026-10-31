@@ -52,6 +52,7 @@ if ( ! function_exists( 'smva_purge_options' ) ) {
         global $wpdb;
         // Regular options (includes transients, stored as _transient_smva_*
         // and _transient_timeout_smva_*).
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- WordPress has no API to list options by prefix, and caching a one-time uninstall sweep would serve nothing.
         $names = $wpdb->get_col(
             "SELECT option_name FROM {$wpdb->options}
              WHERE option_name LIKE 'smva\\_%'

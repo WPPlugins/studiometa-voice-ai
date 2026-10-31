@@ -4,7 +4,7 @@ Donate link: https://studiometa.io/
 Tags: ai receptionist, woocommerce chatbot, woocommerce, voice assistant, appointment booking
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 1.10.0
+Stable tag: 1.11.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -89,7 +89,7 @@ If you want unlimited or higher quotas, visit [studiometa.io/pricing](https://st
 
 **Data sent:** site URL, admin email, business name, business phone number (only if you enter one), your custom agent configuration (name, voice, system prompt, knowledge base text, suggested questions, custom tools), and during sessions: visitor audio and chat messages.
 
-**What is kept, and for how long:** voice conversations are recorded and stored on our servers so that you can play them back under Voice AI &rarr; Voice Summary; those recordings are deleted automatically 30 days after the call. A written transcript of each conversation (both what the visitor said and what the agent replied) is stored alongside it and is deleted automatically 90 days after the call. The short AI summary of a call is kept after that, so the Voice Summary screen still shows what older sessions were about once the word-for-word text is gone; summaries are removed when your account is deleted, or sooner on request. Because visitors are recorded, you should say so on your site &mdash; some jurisdictions require everyone in a conversation to be told before recording begins.
+**What is kept, and for how long:** a written transcript of each voice conversation (both what the visitor said and what the agent replied) is stored on our servers and deleted automatically 90 days after the call. Call audio is kept only if you turn on Save call audio under Voice AI &rarr; Widget &rarr; Privacy. It is off by default; when it is on, recordings are stored so that you can play them back under Voice AI &rarr; Voice Summary, and are deleted automatically 30 days after the call. The short AI summary of a call is kept after that, so the Voice Summary screen still shows what older sessions were about once the word-for-word text is gone; summaries are removed when your account is deleted, or sooner on request. Because conversations are transcribed &mdash; and recorded, if you turn that on &mdash; you should say so on your site; some jurisdictions require everyone in a conversation to be told before recording begins.
 
 **If you enable the WooCommerce Store Assistant:** when a visitor asks about a product or an order during a conversation, the agent requests that record from your own site and the answer passes through api2.studiometa.io so it can be spoken or written back. That means the product details, or the status, items and total of the order the visitor asked about, are sent for the duration of that reply. Nothing is copied to us in advance: your catalog and orders are read live from your site at the moment of the question, and only the record asked about is involved. The feature is off until you turn it on under Voice AI &rarr; Integrations.
 
@@ -173,7 +173,7 @@ You can disconnect at any time from **Voice AI → Appointments**, or by revokin
 * When you connect: your Account SID and Auth Token are verified once against Twilio to confirm they are valid before being saved
 * When someone calls your connected number: Twilio sends the call to StudioMeta's servers, and the caller's audio and the agent's replies are streamed for the duration of the call
 
-**Data sent:** your Twilio Account SID and Auth Token (stored encrypted on StudioMeta's servers, never in your WordPress database), the phone number you connected, and during calls: the caller's audio. Phone calls are recorded, stored and transcribed on our servers exactly as widget calls are, with the same 30-day retention for the audio.
+**Data sent:** your Twilio Account SID and Auth Token (stored encrypted on StudioMeta's servers, never in your WordPress database), the phone number you connected, and during calls: the caller's audio. Phone calls are transcribed on our servers exactly as widget calls are, and recorded only if you turn on Save call audio, with the same 30-day retention for the audio.
 
 **Data NOT sent:** your Twilio billing details, SMS messages, call recordings held in your Twilio account, or any other data from your Twilio account.
 
@@ -296,6 +296,17 @@ Source: https://github.com/rastikerdar/vazirmatn
 
 == Changelog ==
 
+= 1.11.0 =
+* New: guided setup. A new site is walked through seven steps: business type, learning from your website, where you are, voice, booking, call audio, and a live test of the chat on your own site. Each step is saved as you go, and you can reopen it from the dashboard.
+* Your time zone is detected from your browser, so appointments and reminders run on your clock instead of UTC.
+* Law firm, real estate and gym agents now follow fixed rules your own instructions cannot remove, and "Optimize with AI" keeps every sentence about what your agent must not do or promise.
+* Train My Agent no longer stops when only the suggested questions fail.
+
+= 1.10.1 =
+* New: choose your business type (dental, medical, veterinary, restaurant, salon, home services, law firm, real estate, online store, auto repair, gym or general) and review suggested questions, quick-action buttons, appointment length and a starter prompt before anything changes. Anything you set yourself is left alone unless you tick it.
+* Health, veterinary, restaurant, home-services and auto-repair agents follow extra safety rules your own instructions cannot remove.
+* Call audio is now only saved if you turn on "Save call audio". Transcripts and summaries are unchanged.
+
 = 1.10.0 =
 * New: live chat with your team. Connect your team's Telegram group under Voice AI → Staff Requests. When a chat visitor asks for a person, the group gets their request and the conversation so far, and whoever taps "I'll take it" chats with them from Telegram while they stay on your site. The visitor sees how long they may wait.
 * If nobody takes it in the time you set, the request is saved and the visitor is told your team will get back to them, with a reference.
@@ -312,15 +323,13 @@ Source: https://github.com/rastikerdar/vazirmatn
 * WordPress's own privacy tools now cover the plugin. An export or erase request for a visitor's email address includes the contact details they gave the assistant, and the Privacy Policy Guide in Settings → Privacy offers suggested wording you can adopt.
 * Call recordings are now deleted after 30 days and transcripts after 90 days, with the short AI summary kept so older sessions still show what they were about. The External Services section of this readme previously said visitor audio was only processed for the length of the call; it now describes what is actually stored, and for how long.
 
-= 1.9.5 =
-* New: Smart Navigation. List the pages visitors most often ask for — contact, pricing, anything else — with the words they use to ask for them. When a visitor's message matches, the assistant answers as usual and then opens that page for them, carrying the conversation across so nothing is lost on the way.
-* Smart Navigation has its own on/off switch, and your list is kept either way. Matching happens in the browser against the keywords you list, so it never changes how the assistant answers. It also stays out of the way while the assistant is collecting a visitor's name or email, rather than moving the page under a half-finished form.
-* A conversation now follows the visitor around your site. Open the assistant on another page and it is still there, mid-thread, instead of starting over — and the assistant remembers what was already said, so a follow-up question that leans on the last answer is understood. It reopens only if it was open when the visitor left it.
-* The chat panel now uses the height the window actually offers instead of a fixed box, which roughly doubles the visible transcript on a normal screen. It still never runs past the top of the screen, on phones included.
-* The opening suggestion chips step aside once a conversation is under way, giving their space back to the transcript.
-* The assistant announces the page it is opening in the language the visitor wrote in, not the language the site is configured for.
-
 == Upgrade Notice ==
+
+= 1.11.0 =
+Adds a guided setup on the dashboard. A site that has not chosen a business type sees it once; close it with Not now. Nothing in an existing setup changes unless you go through it.
+
+= 1.10.1 =
+Call audio is no longer saved unless you turn on "Save call audio" under Voice AI → Widget. Pick your business type from the setup steps on the dashboard.
 
 = 1.10.0 =
 Adds live chat with your team through your own Telegram group, and Staff Requests for what only a person can decide. Both are off until you set them up.

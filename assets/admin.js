@@ -485,15 +485,16 @@ jQuery(function($) {
             smva_lang: $('[name=smva_lang]').val(),
             smva_business_name: $('[name=smva_business_name]').val(),
             smva_business_phone: $('[name=smva_business_phone]').val(),
+            smva_business_type: $('[name=smva_business_type]').val(),
             smva_greeting: $('[name=smva_greeting]').val(),
             smva_widget_color: $('[name=smva_widget_color]').val(),
             smva_widget_position: $('[name=smva_widget_position]').val(),
             smva_widget_style: $('[name=smva_widget_style]').val(),
             smva_extra_langs: JSON.stringify(extraLangs),
         }).done(function(res) {
-            $msg.text(res.success ? 'Saved!' : 'Error').css('color', res.success ? '#059669' : '#dc2626');
+            $msg.text(res.success ? 'Saved!' : ((res.data && res.data.message) || 'Error')).css('color', res.success ? '#059669' : '#dc2626');
         }).fail(function() { $msg.text(smvaAdmin.i18n.connectionError).css('color', '#dc2626'); })
-        .always(function() { $btn.prop('disabled', false).text(smvaAdmin.i18n.saveGeneralSettings); setTimeout(function() { $msg.text(''); }, 3000); });
+        .always(function(res) { $btn.prop('disabled', false).text(smvaAdmin.i18n.saveGeneralSettings); setTimeout(function() { $msg.text(''); }, res && res.success === false ? 10000 : 3000); });
     });
 
     // Save Widget Settings
@@ -517,11 +518,15 @@ jQuery(function($) {
             smva_agent_logo: $('[name=smva_agent_logo]').val(),
             smva_lazy_load_widget: $('[name=smva_lazy_load_widget]').is(':checked') ? '1' : '0',
             smva_debug_events: $('[name=smva_debug_events]').is(':checked') ? '1' : '0',
+            // Neither was posted before, so the Recording Notice switch never
+            // saved — the server side had been ready for it all along.
+            smva_record_audio: $('[name=smva_record_audio]').is(':checked') ? '1' : '0',
+            smva_recording_notice: $('[name=smva_recording_notice]').is(':checked') ? '1' : '0',
             smva_workflow_buttons: $('[name=smva_workflow_buttons]').val()
         }).done(function(res) {
-            $msg.text(res.success ? 'Saved!' : 'Error').css('color', res.success ? '#059669' : '#dc2626');
+            $msg.text(res.success ? 'Saved!' : ((res.data && res.data.message) || 'Error')).css('color', res.success ? '#059669' : '#dc2626');
         }).fail(function() { $msg.text(smvaAdmin.i18n.connectionError).css('color', '#dc2626'); })
-        .always(function() { $btn.prop('disabled', false).text(smvaAdmin.i18n.saveWidgetSettings); setTimeout(function() { $msg.text(''); }, 3000); });
+        .always(function(res) { $btn.prop('disabled', false).text(smvaAdmin.i18n.saveWidgetSettings); setTimeout(function() { $msg.text(''); }, res && res.success === false ? 10000 : 3000); });
     });
 
     // (the old "Crawl automatically, no page picking" button was removed —
@@ -674,16 +679,26 @@ jQuery(function($) {
             $('#smva-train-progress-bar').css('width', '55%');
             $('#smva-train-progress-text').text('🧠 Writing system prompt & suggesting questions...');
 
+            // The owner's current prompt is not sent: training replaces it, and
+            // a stale one would drag old wording along. The business type's
+            // starter is, so the result keeps that industry's framing.
             var optimizeCall = $.post(window.smvaAdmin.ajaxUrl, {
                 action: 'smva_optimize_agent',
                 nonce: window.smvaAdmin.nonce,
-                system_prompt_b64: btoa(unescape(encodeURIComponent(''))),
+                system_prompt_b64: btoa(unescape(encodeURIComponent(window.smvaAdmin.starterPrompt || ''))),
                 knowledge_base_b64: btoa(unescape(encodeURIComponent(kb)))
             });
+            // Suggested questions are a bonus. This call re-crawls the site on the
+            // backend, so it is the likeliest to hit a gateway timeout, and a
+            // failed HTTP request here used to abort the whole run even though
+            // the prompt was written fine. Turned into an empty answer instead:
+            // the review step already says to write the questions by hand.
             var questionsCall = $.post(window.smvaAdmin.ajaxUrl, {
                 action: 'smva_suggest_questions',
                 nonce: window.smvaAdmin.nonce,
                 site_url_b64: btoa(unescape(encodeURIComponent(siteUrl)))
+            }).then(null, function() {
+                return $.Deferred().resolve({success: false}, 'error');
             });
 
             $.when(optimizeCall, questionsCall).done(function(optResArr, qResArr) {
@@ -778,6 +793,174 @@ jQuery(function($) {
         .fail(function() { $msg.text(smvaAdmin.i18n.connectionError).css('color', '#dc2626'); })
         .always(function() { $btn.prop('disabled', false).text(smvaAdmin.i18n.saveQuickActionButtons); setTimeout(function() { $msg.text(''); }, 3000); });
     });
+
+    // Business type picker. Pick a type, see each change it would make next
+    // to what the site has now, tick what to apply. The server recomputes the
+    // list on apply, so only the ticked keys travel, never the values.
+    (function() {
+        var $modal = $('#smva-preset-modal');
+        if (!$modal.length) return;
+        // .smva-admin-wrap is its own stacking context (z-index:1), which
+        // would keep this overlay under the WordPress menu however high its
+        // own z-index is.
+        $modal.appendTo(document.body);
+        var i18n = smvaAdmin.i18n;
+        var $title = $('#smva-preset-title'), $sub = $('#smva-preset-sub');
+        var $apply = $('#smva-preset-apply'), $err = $('#smva-preset-error');
+        var chosen = '', done = false;
+
+        function showPick(type) {
+            done = false;
+            $title.text($title.data('pick-title'));
+            $sub.show();
+            $('#smva-preset-step-review').hide();
+            $('#smva-preset-step-pick').show();
+            $modal.find('input[name=smva_preset_type]').prop('checked', false)
+                .filter(function() { return this.value === type; }).prop('checked', true);
+            $('#smva-preset-continue').prop('disabled', !type);
+        }
+
+        function column(head, value, isNew) {
+            var $col = $('<span class="smva-preset-col">').toggleClass('is-new', !!isNew)
+                .append($('<span class="smva-preset-col-h">').text(head));
+            if ($.isArray(value)) {
+                var $list = $('<span class="smva-preset-list">');
+                value.forEach(function(v) { $list.append($('<span>').text(v)); });
+                $col.append(value.length ? $list : $('<span>').text(i18n.presetNone));
+            } else {
+                $col.append($('<span class="smva-preset-text">').text(value || i18n.presetNone));
+            }
+            return $col;
+        }
+
+        function refreshApplyLabel() {
+            var n = $('#smva-preset-changes input:checked').length;
+            $apply.text(n ? i18n.presetApplyN.replace('%d', n) : i18n.presetSaveOnly);
+        }
+
+        function showReview(type) {
+            chosen = type;
+            done = false;
+            $sub.hide();
+            $('#smva-preset-step-pick').hide();
+            $('#smva-preset-step-review').show();
+            $('#smva-preset-review-body').hide();
+            $('#smva-preset-loading').text(i18n.presetChecking).show();
+            $err.hide().removeClass('is-warning');
+            $apply.prop('disabled', true).text(i18n.presetSaveOnly);
+
+            $.post(smvaAdmin.ajaxUrl, {action: 'smva_business_preset_preview', nonce: smvaAdmin.nonce, business_type: type})
+            .done(function(res) {
+                $('#smva-preset-loading').hide();
+                if (!res.success) {
+                    $err.text((res.data && res.data.message) || i18n.rqError).show();
+                    return;
+                }
+                var d = res.data;
+                $title.text(i18n.presetReviewTitle.replace('%s', d.label));
+                $('#smva-preset-rules').text(d.rules || '').toggle(!!d.rules);
+                var $list = $('#smva-preset-changes').empty();
+                d.changes.forEach(function(c) {
+                    var $body = $('<span class="smva-preset-change-body">')
+                        .append($('<span class="smva-preset-change-label">').text(c.label));
+                    if (c.customized) $body.append($('<span class="smva-preset-yours">').text(i18n.presetYours));
+                    $body.append($('<span class="smva-preset-diff">')
+                        .append(column(i18n.presetNow, c.from, false))
+                        .append(column(i18n.presetNew, c.to, true)));
+                    if (c.note) $body.append($('<span class="smva-preset-note">').text(c.note));
+                    $list.append($('<label class="smva-preset-change">')
+                        .append($('<input type="checkbox">').val(c.key).prop('checked', !c.customized))
+                        .append($body));
+                });
+                if (!d.changes.length) $list.append($('<p class="smva-preset-lead">').text(i18n.presetMatches));
+                $('#smva-preset-review-body').show();
+                $apply.prop('disabled', false);
+                refreshApplyLabel();
+            })
+            .fail(function() {
+                $('#smva-preset-loading').hide();
+                $err.text(i18n.connectionError).show();
+            });
+        }
+
+        function open(type, review) {
+            $modal.show();
+            if (review && type) showReview(type); else showPick(type);
+        }
+
+        function close() { $modal.hide(); }
+
+        $(document).on('click', '[data-smva-preset-open]', function(e) {
+            e.preventDefault();
+            open($(this).attr('data-smva-preset-open') || '', false);
+        });
+        $(document).on('click', '[data-smva-preset-open-select]', function(e) {
+            e.preventDefault();
+            var type = $('#smva-business-type-select').val() || '';
+            open(type, !!type);
+        });
+        $('#smva-business-type-select').on('change', function() {
+            $('#smva-business-type-rules').text($(this).find('option:selected').attr('data-rules') || '');
+        });
+
+        $modal.on('click', '[data-smva-preset-close]', close);
+        $modal.on('click', function(e) { if (e.target === this) close(); });
+        $(document).on('keydown', function(e) { if (e.key === 'Escape' && $modal.is(':visible')) close(); });
+
+        $modal.on('change', 'input[name=smva_preset_type]', function() {
+            $('#smva-preset-continue').prop('disabled', false);
+        });
+        $('#smva-preset-continue').on('click', function() {
+            var type = $modal.find('input[name=smva_preset_type]:checked').val();
+            if (type) showReview(type);
+        });
+        $('#smva-preset-back').on('click', function() { showPick(chosen); });
+        $modal.on('change', '#smva-preset-changes input', refreshApplyLabel);
+
+        // The wizard's step and Train My Agent's starter both come from the
+        // saved type, so the page is reloaded rather than patched — except on
+        // General, where a reload would throw away whatever else the owner has
+        // typed into that form.
+        function finish() {
+            var $select = $('#smva-business-type-select');
+            if (!$select.length) {
+                $apply.prop('disabled', true).text(i18n.presetDone);
+                window.location.reload();
+                return;
+            }
+            $select.find('option[value=""]').remove();
+            $select.val(chosen).trigger('change');
+            close();
+        }
+
+        $apply.on('click', function() {
+            if (done) { finish(); return; }
+            var items = $('#smva-preset-changes input:checked').map(function() { return this.value; }).get();
+            $apply.prop('disabled', true).text(i18n.saving);
+            $err.hide().removeClass('is-warning');
+            $.post(smvaAdmin.ajaxUrl, {action: 'smva_business_preset_apply', nonce: smvaAdmin.nonce, business_type: chosen, items: items})
+            .done(function(res) {
+                if (!res.success) {
+                    $err.text((res.data && res.data.message) || i18n.rqError).show();
+                    $apply.prop('disabled', false);
+                    refreshApplyLabel();
+                    return;
+                }
+                if (res.data.warning) {
+                    done = true;
+                    $err.addClass('is-warning').text(res.data.warning).show();
+                    $apply.prop('disabled', false).text(i18n.presetOk);
+                } else {
+                    finish();
+                }
+            })
+            .fail(function() {
+                $err.text(i18n.connectionError).show();
+                $apply.prop('disabled', false);
+                refreshApplyLabel();
+            });
+        });
+    })();
 
     // Smart Navigation links
     $('#smva-save-nav-links-btn').on('click', function() {

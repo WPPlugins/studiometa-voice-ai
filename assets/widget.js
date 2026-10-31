@@ -45,6 +45,10 @@
         // means off; a missing key (an install that predates the setting)
         // means on, because the notice is the safe default.
         recordingNotice: cfg.recordingNotice === undefined ? true : !!cfg.recordingNotice,
+        // Whether the backend keeps call audio, which only changes the notice's
+        // wording. Same encoding as above; missing means recorded, so a cached
+        // page from before the setting never under-states what is kept.
+        recordAudio: cfg.recordAudio === undefined ? true : !!cfg.recordAudio,
         suggestedQuestions: cfg.suggestedQuestions || [],
         workflowButtons: Array.isArray(cfg.workflowButtons) ? cfg.workflowButtons : [],
         navLinks: Array.isArray(cfg.navLinks) ? cfg.navLinks : [],
@@ -115,6 +119,7 @@
             call_time_up: 'Call time limit reached',
             call_silence_ended: 'Call ended because of inactivity',
             rec_notice: 'Calls are recorded and transcribed.',
+            transcript_notice: 'Calls are transcribed. No audio is kept.',
             ho_waiting: 'Asking the team to join… please stay on this page.',
             ho_joined: '%s from the team joined the chat',
             ho_ended: 'The team member left the chat. The assistant is back.',
@@ -147,6 +152,7 @@
             call_time_up: 'محدودیت زمان تماس به پایان رسید',
             call_silence_ended: 'تماس به دلیل عدم فعالیت پایان یافت',
             rec_notice: 'این مکالمه ضبط و متن آن ذخیره می‌شود.',
+            transcript_notice: 'متن این مکالمه ذخیره می‌شود، اما صدا ضبط نمی‌شود.',
             ho_waiting: 'از تیم خواستیم به گفتگو بپیوندند… لطفاً در همین صفحه بمانید.',
             ho_joined: '%s از تیم وارد گفتگو شد',
             ho_ended: 'همکار ما گفتگو را ترک کرد. دستیار دوباره در خدمت شماست.',
@@ -179,6 +185,7 @@
             call_time_up: 'تم بلوغ الحد الزمني للمكالمة',
             call_silence_ended: 'انتهت المكالمة بسبب عدم النشاط',
             rec_notice: 'يتم تسجيل المكالمات ونسخها كتابياً.',
+            transcript_notice: 'يتم نسخ المكالمات كتابياً، ولا يُحتفظ بالصوت.',
             ho_waiting: 'طلبنا من الفريق الانضمام… يرجى البقاء في هذه الصفحة.',
             ho_joined: 'انضم %s من الفريق إلى المحادثة',
             ho_ended: 'غادر عضو الفريق المحادثة. عاد المساعد.',
@@ -211,6 +218,7 @@
             call_time_up: 'Durée maximale de l\'appel atteinte',
             call_silence_ended: 'Appel terminé pour cause d\'inactivité',
             rec_notice: 'Les appels sont enregistrés et transcrits.',
+            transcript_notice: 'Les appels sont transcrits. Aucun enregistrement audio n’est conservé.',
             ho_waiting: 'Nous demandons à l\'équipe de vous rejoindre… restez sur cette page.',
             ho_joined: '%s de l\'équipe a rejoint la conversation',
             ho_ended: 'Le membre de l\'équipe a quitté la conversation. L\'assistant est de retour.',
@@ -243,6 +251,7 @@
             call_time_up: 'Se alcanzó el límite de tiempo de la llamada',
             call_silence_ended: 'Llamada finalizada por inactividad',
             rec_notice: 'Las llamadas se graban y se transcriben.',
+            transcript_notice: 'Las llamadas se transcriben. No se guarda el audio.',
             ho_waiting: 'Estamos pidiendo al equipo que se una… por favor, quédese en esta página.',
             ho_joined: '%s del equipo se unió a la conversación',
             ho_ended: 'El miembro del equipo salió de la conversación. El asistente ha vuelto.',
@@ -1151,7 +1160,7 @@
                     + '<div class="smva-progress" id="smva-progress"><div class="smva-progress-fill" id="smva-progress-fill"></div></div>'
                     + '<div class="smva-status-text" id="smva-voice-status" aria-live="polite">' + t('ready') + '</div>'
                     + '<div class="smva-speak-hint" id="smva-speak-hint" style="display:none;font-size:11px;color:' + c + ';background:' + c + '11;border:1px solid ' + c + '33;border-radius:20px;padding:5px 14px;margin-top:4px;text-align:center;opacity:0;transition:opacity 1s ease">' + t('speak_hint') + '</div>'
-                    + (CONFIG.recordingNotice ? '<div class="smva-rec-notice" id="smva-rec-notice">' + t('rec_notice') + '</div>' : '')
+                    + (CONFIG.recordingNotice ? '<div class="smva-rec-notice" id="smva-rec-notice">' + t(CONFIG.recordAudio ? 'rec_notice' : 'transcript_notice') + '</div>' : '')
                 + '</div>'
                 + '<div class="smva-voice-ft">'
                     + '<button class="smva-btn smva-btn-start" id="smva-start">' + MIC + ' ' + t('start_call') + '</button>'
@@ -1276,6 +1285,12 @@
             panel.classList.add('hide');
             panel.style.height = '';
         });
+
+        // The setup wizard's last step shows the site in a frame with
+        // ?smva_open=chat, so the owner lands in the chat instead of hunting
+        // for the button. Chat only: a voice call needs a click of its own
+        // before the browser will let it use the microphone.
+        if (caps.chat && /[?&]smva_open=chat(&|$)/.test(window.location.search)) openPanel('chat');
 
         // Only present for 'pill' now (see tabsBar above) — guarded rather
         // than gated on widgetStyle again, so this stays correct if that

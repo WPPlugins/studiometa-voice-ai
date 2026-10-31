@@ -3,6 +3,14 @@
 The most recent releases are listed in readme.txt (as many as fit its
 5000-character limit). Everything before them is kept here.
 
+= 1.9.5 =
+* New: Smart Navigation. List the pages visitors most often ask for — contact, pricing, anything else — with the words they use to ask for them. When a visitor's message matches, the assistant answers as usual and then opens that page for them, carrying the conversation across so nothing is lost on the way.
+* Smart Navigation has its own on/off switch, and your list is kept either way. Matching happens in the browser against the keywords you list, so it never changes how the assistant answers. It also stays out of the way while the assistant is collecting a visitor's name or email, rather than moving the page under a half-finished form.
+* A conversation now follows the visitor around your site. Open the assistant on another page and it is still there, mid-thread, instead of starting over — and the assistant remembers what was already said, so a follow-up question that leans on the last answer is understood. It reopens only if it was open when the visitor left it.
+* The chat panel now uses the height the window actually offers instead of a fixed box, which roughly doubles the visible transcript on a normal screen. It still never runs past the top of the screen, on phones included.
+* The opening suggestion chips step aside once a conversation is under way, giving their space back to the transcript.
+* The assistant announces the page it is opening in the language the visitor wrote in, not the language the site is configured for.
+
 = 1.9.1 =
 * A conversation now follows the visitor around the site. Open the assistant on another page and it is still there, mid-thread, instead of starting over — and the assistant remembers what was already said, so a follow-up question that leans on the last answer is understood.
 * The assistant reopens on the new page only if it was open when the visitor left it. Closing it stays closed.
