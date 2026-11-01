@@ -24,6 +24,9 @@ $smva_appt_days = array(
 
 $smva_appt_enabled  = get_option( 'smva_booking_enabled', '0' ) === '1';
 $smva_appt_timezone = get_option( 'smva_agent_timezone', 'UTC' );
+// Text reminders and confirmation calls go out from the owner's own Twilio
+// number, so without one connected the switches would promise nothing.
+$smva_appt_has_phone = '' !== (string) get_option( 'smva_phone_number', '' );
 ?>
 <div class="smva-tab-content">
 
@@ -81,6 +84,68 @@ $smva_appt_timezone = get_option( 'smva_agent_timezone', 'UTC' );
 				<button type="button" class="smva-btn smva-btn-ghost smva-btn-sm" id="smva-appt-copy-mon">
 					<?php esc_html_e( 'Copy Monday to all days', 'studiometa-voice-ai' ); ?>
 				</button>
+			</div>
+		</div>
+	</div>
+
+	<div class="smva-section">
+		<div class="smva-section-title"><?php esc_html_e( 'Services, Staff & Add-ons', 'studiometa-voice-ai' ); ?></div>
+		<p class="smva-section-desc">
+			<?php esc_html_e( 'All optional. With services, the agent asks what the visitor wants and books the right length. With staff, each person is booked on their own, so two people can both take 10:00. Add-ons are offered once while booking.', 'studiometa-voice-ai' ); ?>
+		</p>
+
+		<div class="smva-card">
+			<div class="smva-appt-list-title"><?php esc_html_e( 'Services', 'studiometa-voice-ai' ); ?></div>
+			<div class="smva-appt-list" id="smva-appt-services" data-empty="<?php esc_attr_e( 'No services. Every appointment uses the length set under Appointment Rules.', 'studiometa-voice-ai' ); ?>"></div>
+			<button type="button" class="smva-btn smva-btn-ghost smva-btn-sm smva-appt-add" data-list="services"><?php esc_html_e( '+ Add service', 'studiometa-voice-ai' ); ?></button>
+
+			<div class="smva-appt-list-title"><?php esc_html_e( 'Staff', 'studiometa-voice-ai' ); ?></div>
+			<div class="smva-appt-list" id="smva-appt-staff" data-empty="<?php esc_attr_e( 'No staff. The business takes one appointment at a time.', 'studiometa-voice-ai' ); ?>"></div>
+			<button type="button" class="smva-btn smva-btn-ghost smva-btn-sm smva-appt-add" data-list="staff"><?php esc_html_e( '+ Add staff member', 'studiometa-voice-ai' ); ?></button>
+
+			<div class="smva-appt-list-title"><?php esc_html_e( 'Add-ons', 'studiometa-voice-ai' ); ?></div>
+			<div class="smva-appt-list" id="smva-appt-addons" data-empty="<?php esc_attr_e( 'No add-ons. The agent books only what the visitor asks for.', 'studiometa-voice-ai' ); ?>"></div>
+			<button type="button" class="smva-btn smva-btn-ghost smva-btn-sm smva-appt-add" data-list="addons"><?php esc_html_e( '+ Add add-on', 'studiometa-voice-ai' ); ?></button>
+		</div>
+	</div>
+
+	<div class="smva-section">
+		<div class="smva-section-title"><?php esc_html_e( 'Reminders & Confirmations', 'studiometa-voice-ai' ); ?></div>
+		<p class="smva-section-desc">
+			<?php esc_html_e( 'Every booking already gets a confirmation email and a reminder email the day before. These add a text or a call from your own Twilio number, only for visitors who say yes when booking, and only between 9 am and 8 pm.', 'studiometa-voice-ai' ); ?>
+		</p>
+
+		<div class="smva-card">
+			<?php if ( ! $smva_appt_has_phone ) : ?>
+				<p class="smva-field-hint smva-field-warn">
+					<?php
+					printf(
+						/* translators: %s: link to the Integrations tab */
+						esc_html__( 'Connect your Twilio number under %s to use these.', 'studiometa-voice-ai' ),
+						'<a href="?page=smva&amp;tab=integrations">' . esc_html__( 'Integrations', 'studiometa-voice-ai' ) . '</a>'
+					);
+					?>
+				</p>
+			<?php endif; ?>
+			<div class="smva-appt-toggle-row">
+				<label class="smva-switch">
+					<input type="checkbox" id="smva-appt-sms" <?php disabled( ! $smva_appt_has_phone ); ?>>
+					<span class="smva-switch-slider"></span>
+				</label>
+				<div>
+					<div class="smva-appt-toggle-label"><?php esc_html_e( 'Offer a text reminder', 'studiometa-voice-ai' ); ?></div>
+					<div class="smva-appt-toggle-hint"><?php esc_html_e( 'Sent the day before, with a cancel link. Twilio charges you per text; US numbers need A2P 10DLC registration for texts to arrive.', 'studiometa-voice-ai' ); ?></div>
+				</div>
+			</div>
+			<div class="smva-appt-toggle-row">
+				<label class="smva-switch">
+					<input type="checkbox" id="smva-appt-calls" <?php disabled( ! $smva_appt_has_phone ); ?>>
+					<span class="smva-switch-slider"></span>
+				</label>
+				<div>
+					<div class="smva-appt-toggle-label"><?php esc_html_e( 'Offer a confirmation call', 'studiometa-voice-ai' ); ?></div>
+					<div class="smva-appt-toggle-hint"><?php esc_html_e( 'The agent calls the day before, says it is your virtual assistant, and confirms, moves or cancels the appointment. Voicemail gets a short message. Uses your voice minutes and Twilio call time.', 'studiometa-voice-ai' ); ?></div>
+				</div>
 			</div>
 		</div>
 	</div>
@@ -162,7 +227,7 @@ $smva_appt_timezone = get_option( 'smva_agent_timezone', 'UTC' );
 
 			<div class="smva-appt-save-row">
 				<button type="button" class="smva-btn smva-btn-primary" id="smva-appt-save">
-					<span class="smva-appt-save-label"><?php esc_html_e( 'Save Working Hours', 'studiometa-voice-ai' ); ?></span>
+					<span class="smva-appt-save-label"><?php esc_html_e( 'Save Booking Settings', 'studiometa-voice-ai' ); ?></span>
 					<span class="smva-appt-save-spinner smva-hidden"><?php esc_html_e( 'Saving...', 'studiometa-voice-ai' ); ?></span>
 				</button>
 				<span id="smva-appt-msg" class="smva-int-msg"></span>

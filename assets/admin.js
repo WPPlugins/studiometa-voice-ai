@@ -2488,6 +2488,117 @@ function tr(key, fallback) {
       if (end) endEl.value = end;
     }
 
+    // ── Services, staff and add-ons ─────────────────────────────────────────
+    // Rows are built with createElement, never innerHTML: every value here is
+    // owner-typed text that also comes back from the backend.
+    var DAY_SHORT = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' };
+
+    function el(tag, attrs, kids) {
+      var n = document.createElement(tag);
+      Object.keys(attrs || {}).forEach(function (k) {
+        if (k === 'text') n.textContent = attrs[k];
+        else if (k === 'className') n.className = attrs[k];
+        else n.setAttribute(k, attrs[k]);
+      });
+      (kids || []).forEach(function (c) { if (c) n.appendChild(c); });
+      return n;
+    }
+
+    function input(cls, value, placeholder, type, extra) {
+      var i = el('input', Object.assign({ type: type || 'text', className: 'smva-appt-in ' + cls, placeholder: placeholder || '' }, extra || {}));
+      i.value = value == null ? '' : String(value);
+      return i;
+    }
+
+    function joinNames(list) { return (list || []).join(', '); }
+    function splitNames(text) {
+      return String(text || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    }
+
+    function listEl(kind) { return document.getElementById('smva-appt-' + kind); }
+
+    function refreshEmpty(kind) {
+      var list = listEl(kind);
+      if (!list) return;
+      var empty = list.querySelector('.smva-appt-list-empty');
+      var rows = list.querySelectorAll('.smva-appt-row').length;
+      if (!rows && !empty) list.appendChild(el('div', { className: 'smva-appt-list-empty', text: list.getAttribute('data-empty') || '' }));
+      if (rows && empty) empty.remove();
+    }
+
+    function addRow(kind, item) {
+      var list = listEl(kind);
+      if (!list) return;
+      item = item || {};
+      var cells = [];
+      if (kind === 'services') {
+        cells.push(input('smva-appt-in-name', item.name, tr('apptServiceName', 'Service, e.g. Haircut'), 'text', { maxlength: '80' }));
+        cells.push(input('smva-appt-in-minutes', item.minutes || 30, '', 'number', { min: '5', max: '480', step: '5', title: tr('apptMinutes', 'Minutes') }));
+        cells.push(el('span', { className: 'smva-appt-unit', text: tr('apptMin', 'min') }));
+        cells.push(input('smva-appt-in-price', item.price, tr('apptPrice', 'Price, e.g. $40'), 'text', { maxlength: '40' }));
+      } else if (kind === 'staff') {
+        cells.push(input('smva-appt-in-name', item.name, tr('apptStaffName', 'Name, e.g. Andre'), 'text', { maxlength: '60' }));
+        var days = el('div', { className: 'smva-appt-days' });
+        DAY_KEYS.forEach(function (d) {
+          var cb = el('input', { type: 'checkbox', value: d });
+          cb.checked = (item.days || []).indexOf(d) !== -1;
+          days.appendChild(el('label', { className: 'smva-appt-day-chip' }, [cb, el('span', { text: tr('day_' + d, DAY_SHORT[d]) })]));
+        });
+        cells.push(days);
+        cells.push(input('smva-appt-in-services', joinNames(item.services), tr('apptStaffServices', 'Services they do (empty = all)')));
+      } else {
+        cells.push(input('smva-appt-in-name', item.name, tr('apptAddonName', 'Add-on, e.g. Deep conditioning'), 'text', { maxlength: '80' }));
+        cells.push(input('smva-appt-in-price', item.price, tr('apptPrice', 'Price, e.g. $40'), 'text', { maxlength: '40' }));
+        cells.push(input('smva-appt-in-services', joinNames(item.services), tr('apptAddonServices', 'With services (empty = all)')));
+      }
+      var row;
+      var remove = el('button', { type: 'button', className: 'smva-btn smva-btn-ghost smva-btn-sm smva-appt-remove', 'aria-label': tr('remove', 'Remove'), text: '×' });
+      remove.addEventListener('click', function () { row.remove(); refreshEmpty(kind); });
+      row = el('div', { className: 'smva-appt-row smva-appt-row-' + kind }, cells.concat([remove]));
+      list.appendChild(row);
+      refreshEmpty(kind);
+    }
+
+    function renderList(kind, items) {
+      var list = listEl(kind);
+      if (!list) return;
+      list.querySelectorAll('.smva-appt-row').forEach(function (r) { r.remove(); });
+      (items || []).forEach(function (item) { addRow(kind, item); });
+      refreshEmpty(kind);
+    }
+
+    function readList(kind) {
+      var list = listEl(kind);
+      if (!list) return [];
+      var out = [];
+      list.querySelectorAll('.smva-appt-row').forEach(function (row) {
+        var name = (row.querySelector('.smva-appt-in-name').value || '').trim();
+        if (!name) return; // An empty row is a row the owner never filled in.
+        if (kind === 'services') {
+          var mins = parseInt(row.querySelector('.smva-appt-in-minutes').value, 10);
+          out.push({ name: name, minutes: Math.min(480, Math.max(5, isNaN(mins) ? 30 : mins)), price: (row.querySelector('.smva-appt-in-price').value || '').trim() });
+        } else if (kind === 'staff') {
+          var days = [];
+          row.querySelectorAll('.smva-appt-days input:checked').forEach(function (cb) { days.push(cb.value); });
+          out.push({ name: name, days: days, services: splitNames(row.querySelector('.smva-appt-in-services').value) });
+        } else {
+          out.push({ name: name, price: (row.querySelector('.smva-appt-in-price').value || '').trim(), services: splitNames(row.querySelector('.smva-appt-in-services').value) });
+        }
+      });
+      return out;
+    }
+
+    document.querySelectorAll('.smva-appt-add').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var kind = btn.getAttribute('data-list');
+        addRow(kind);
+        var rows = listEl(kind).querySelectorAll('.smva-appt-row');
+        var last = rows[rows.length - 1];
+        if (last) last.querySelector('.smva-appt-in-name').focus();
+      });
+    });
+    ['services', 'staff', 'addons'].forEach(function (k) { refreshEmpty(k); });
+
     // Every open day becomes exactly one window. The plugin UI keeps to one
     // window per day on purpose — split days (e.g. a lunch break) are a config
     // the backend already supports, but adding a second row per day here is a
@@ -2510,6 +2621,11 @@ function tr(key, fallback) {
         location: document.getElementById('smva-appt-location').value || '',
         description: document.getElementById('smva-appt-description').value || '',
         hours: hours,
+        services: readList('services'),
+        staff: readList('staff'),
+        addons: readList('addons'),
+        sms_reminders: !!(document.getElementById('smva-appt-sms') || {}).checked,
+        confirm_calls: !!(document.getElementById('smva-appt-calls') || {}).checked,
       };
     }
 
@@ -2531,6 +2647,13 @@ function tr(key, fallback) {
       if (config.meeting_type) document.getElementById('smva-appt-meeting-type').value = config.meeting_type;
       document.getElementById('smva-appt-location').value = config.location || '';
       document.getElementById('smva-appt-description').value = config.description || '';
+      renderList('services', config.services);
+      renderList('staff', config.staff);
+      renderList('addons', config.addons);
+      var smsEl = document.getElementById('smva-appt-sms');
+      var callsEl = document.getElementById('smva-appt-calls');
+      if (smsEl) smsEl.checked = !!config.sms_reminders;
+      if (callsEl) callsEl.checked = !!config.confirm_calls;
       applyMeetingType();
     }
 
@@ -2661,6 +2784,9 @@ function tr(key, fallback) {
           saveSpin.classList.add('smva-hidden');
           if (res.success) {
             setMsg(msg, true, tr('saved', 'Saved.'));
+            // Show what the backend kept (duplicates dropped, blanks trimmed),
+            // not what was typed.
+            if (res.data && res.data.booking_config) applyConfigToUI(res.data.booking_config);
             refreshPreview();
           } else {
             var detail = res.data && res.data.details ? ' (' + res.data.details + ')' : '';
@@ -3445,4 +3571,76 @@ jQuery(function($){
     var target = document.getElementById(window.location.hash.slice(1));
     if (target) { target.open = true; target.scrollIntoView({ block: 'center' }); }
   }
+})();
+
+// ── Dashboard: Results ─────────────────────────────────────────────────────
+// What the agent did for the business in the last 30 days. Loaded after the
+// page so a slow backend never holds up the dashboard; built with textContent
+// because every number arrives over the network.
+(function () {
+  var grid = document.getElementById('smva-results-grid');
+  if (!grid || typeof smvaAdmin === 'undefined') return;
+
+  function tile(label, value, sub) {
+    var t = document.createElement('div');
+    t.className = 'smva-results-tile';
+    var v = document.createElement('div');
+    v.className = 'smva-results-value';
+    v.textContent = String(value);
+    var l = document.createElement('div');
+    l.className = 'smva-results-label';
+    l.textContent = label;
+    t.appendChild(v);
+    t.appendChild(l);
+    if (sub) {
+      var s = document.createElement('div');
+      s.className = 'smva-results-sub';
+      s.textContent = sub;
+      t.appendChild(s);
+    }
+    return t;
+  }
+
+  function channels(o) {
+    o = o || {};
+    return tr('resChat', 'Chat') + ' ' + (o.chat || 0) + ' · ' + tr('resVoice', 'Voice') + ' ' + (o.voice || 0) + ' · ' + tr('resPhone', 'Phone') + ' ' + (o.phone || 0);
+  }
+
+  fetch(smvaAdmin.ajaxUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ action: 'smva_results', nonce: smvaAdmin.nonce }),
+  }).then(function (r) { return r.json(); }).then(function (res) {
+    grid.textContent = '';
+    if (!res || !res.success) {
+      grid.appendChild(tile(tr('resUnavailable', 'Results are unavailable right now.'), '—'));
+      return;
+    }
+    var d = res.data || {};
+    var b = d.backend;
+    if (b) {
+      grid.appendChild(tile(tr('resBooked', 'Appointments booked'), (b.booked || {}).total || 0, channels(b.booked)));
+      grid.appendChild(tile(tr('resMoved', 'Kept by moving'), b.moved || 0, tr('resMovedSub', 'Would-be cancellations rebooked')));
+      grid.appendChild(tile(tr('resCancelled', 'Cancelled'), b.cancelled || 0));
+      grid.appendChild(tile(tr('resUpcoming', 'Upcoming'), b.upcoming || 0, tr('resUpcomingSub', 'Appointments still ahead')));
+      grid.appendChild(tile(tr('resConversations', 'Conversations'), (b.conversations || {}).total || 0, channels(b.conversations)));
+    }
+    grid.appendChild(tile(tr('resLeads', 'Leads captured'), d.leads || 0));
+    grid.appendChild(tile(tr('resRequests', 'Requests to your team'), d.requests || 0));
+    var x = b && b.extras;
+    if (x) {
+      if (x.texts_sent) grid.appendChild(tile(tr('resTexts', 'Text reminders sent'), x.texts_sent));
+      if (x.calls_placed) grid.appendChild(tile(tr('resCalls', 'Confirmation calls'), x.calls_placed, (x.calls_confirmed || 0) + ' ' + tr('resConfirmed', 'confirmed')));
+      if (x.addons_sold) grid.appendChild(tile(tr('resAddons', 'Bookings with an add-on'), x.addons_sold));
+    }
+    if (!b) {
+      var note = document.createElement('div');
+      note.className = 'smva-results-note';
+      note.textContent = tr('resNoBackend', 'Booking and conversation numbers could not be loaded. Check your license under License.');
+      grid.appendChild(note);
+    }
+  }).catch(function () {
+    grid.textContent = '';
+    grid.appendChild(tile(tr('resUnavailable', 'Results are unavailable right now.'), '—'));
+  });
 })();

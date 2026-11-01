@@ -4,7 +4,7 @@ Donate link: https://studiometa.io/
 Tags: ai receptionist, woocommerce chatbot, woocommerce, voice assistant, appointment booking
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 1.11.0
+Stable tag: 1.12.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -15,55 +15,52 @@ AI voice & chat receptionist for WordPress. Answers 24/7, books appointments, an
 
 **StudioMeta** turns your WordPress site into a 24/7 AI receptionist — a real-time AI voice agent and AI chat widget that answers visitors by voice or text, books real appointments on your calendar, and, on a WooCommerce store, answers "where is my order?" and product questions from your own live data. It only hands off to a human when it should.
 
-Unlike a scripted chatbot, StudioMeta reads your own site content, docs and pages to build its knowledge base automatically — so it answers from what you've actually published, not a canned script.
+It answers from your own site content, docs and pages — not a canned script.
 
 **Every install includes a free trial — no signup, no credit card required.** Click "Start Free Trial" to get 30 voice minutes and 100 chat messages, for 30 days.
 
 = Why an AI voice agent, not just another chat widget? =
 
 * **Answers by real-time voice, not just text** — visitors talk to it like a phone call, right in the browser
-* **Books real appointments** — checks your working hours and books open calendar slots on the spot, no calendar tool or webhook required
+* **Books real appointments** — checks your working hours and books open calendar slots on the spot, and visitors can move or cancel them later, no calendar tool or webhook required
 * **Trained on your own content** — point it at your site, docs or PDFs and it builds a knowledge base in one click
 * **No API key to manage** — the AI runs on our hosted infrastructure
 * **No coding required** — install, click Start Free Trial, and the widget is live
-* **Try before you buy** — 30 voice minutes and 100 chat messages for 30 days, no credit card
 
 = Key features =
 
 * **AI voice agent** — visitors talk to your AI agent, the agent talks back (real-time, streaming) — like a phone call to your front desk
 * **AI live chat** — the same agent in a classic chat widget, for visitors who prefer typing
-* **Appointment booking** — checks your working hours and books real calendar slots during the conversation
+* **Appointment booking** — books real calendar slots during the conversation, with your own services, staff and add-ons
 * **Google Calendar sync** — connect in one click, no API key; busy times stay off what visitors are offered
+* **Move or cancel by voice, chat or phone** — visitors change their own appointment in the conversation; a one-time code emailed to them stops anyone else from doing it, and you get an email for every change
+* **Confirmation and reminder emails** — each booking gets a confirmation with an add-to-calendar and a cancel link, and a reminder the day before
+* **Text reminders and confirmation calls** — optional, from your own Twilio number, only to visitors who say yes
 * **Multi-language** — English, Persian (فارسی), Arabic, French, Spanish, and more, auto-detected per visitor
 * **Knowledge base import** — auto-crawl your site to train the agent on your content
 * **Customizable widget** — color, position (bottom-left/right), style (FAB or pill), six ready themes
-* **Gutenberg block** — drag a "Voice AI Widget" block into any page or post to place the widget inline, no shortcode needed
-* **Suggested questions** — chips that prompt visitors with common questions
-* **Agent customization** — name, voice, response style, system prompt, timezone
+* **Gutenberg block** — place the widget inline in any page or post, no shortcode needed
+* **Agent customization** — name, voice, response style, instructions, timezone and suggested-question chips
 * **WooCommerce store assistant** — answers order and product questions from your own store: order status for guest checkouts as well as account holders, live prices, stock, specifications, and a one-click link that fills the cart and opens checkout
-* **Answers your phone too** — connect your own Twilio number and the same agent answers real phone calls
+* **Answers your phone too** — connect your own Twilio number and the same agent answers real phone calls, and, if you turn it on, remembers returning callers
 * **Smart Navigation** — opens the page a visitor asks for, such as pricing or contact, mid-conversation
 * **Live chat with your team** — visitors who ask for a person reach your team via Telegram, on your site
 * **CRM integration** — connect your own HubSpot account and every call and chat logs as a contact with notes
 * **Custom tools & automation** — connect your agent to any automation platform (n8n, Make, Zapier) via a webhook you provide
-* **Usage dashboard** — see voice minutes used, sessions, and remaining quota
-* **Smart fallback** — when one quota is exhausted, the other stays available
+* **Results dashboard** — bookings, cancellations saved by a move, conversations, leads, and remaining quota
 
 = Built for =
 
 * Healthcare & dental clinics — books appointments, screens intake questions
 * Real estate agencies — qualifies leads, schedules showings
 * Law firms — takes after-hours intake through the site
-* Restaurants — handles reservations and hours questions
 * Ecommerce stores — answers "where is my order" and product questions straight from WooCommerce
-* Any small business that doesn't want to miss another website inquiry
 
 = How the trial works =
 
 1. Activate the plugin, then click **Start Free Trial** in the admin panel
 2. Use 30 voice minutes and 100 chat messages on real visitor conversations, within 30 days
-3. When the voice quota is exhausted, the chat widget keeps working (and vice versa)
-4. When both are exhausted, the widget shows an upgrade button linking to our pricing page
+3. If one quota runs out the other keeps working; when both do, the widget shows an upgrade button
 
 = Upgrading to a paid plan =
 
@@ -166,16 +163,17 @@ You can disconnect at any time from **Voice AI → Appointments**, or by revokin
 
 = 7. Twilio (api.twilio.com) — optional, only if you connect it =
 
-**What it does:** Lets real phone calls to a phone number you own be answered by your AI agent, using **your own Twilio account**. You keep your own Twilio account, buy your own number, and pay Twilio directly for call minutes and number rental — StudioMeta does not resell or bill you for Twilio usage. Talk time on answered calls counts against the same monthly voice minutes as the website widget.
+**What it does:** Lets your AI agent answer calls to a number you own, and optionally send appointment text reminders and confirmation calls, using **your own Twilio account**. You pay Twilio directly for minutes, texts and the number; StudioMeta does not bill you for Twilio usage. Call time counts against your monthly voice minutes.
 
 **When it is contacted:** Only if you explicitly connect a Twilio account under **Voice AI → Integrations** by entering your Twilio Account SID, Auth Token, and phone number. If you never connect it, the plugin never contacts Twilio.
 
 * When you connect: your Account SID and Auth Token are verified once against Twilio to confirm they are valid before being saved
 * When someone calls your connected number: Twilio sends the call to StudioMeta's servers, and the caller's audio and the agent's replies are streamed for the duration of the call
+* If you turn on text reminders or confirmation calls under **Appointments**: the day before, StudioMeta's servers text or call, from your number, visitors who said yes when booking
 
-**Data sent:** your Twilio Account SID and Auth Token (stored encrypted on StudioMeta's servers, never in your WordPress database), the phone number you connected, and during calls: the caller's audio. Phone calls are transcribed on our servers exactly as widget calls are, and recorded only if you turn on Save call audio, with the same 30-day retention for the audio.
+**Data sent:** your Twilio Account SID and Auth Token (stored encrypted on StudioMeta's servers, never in your WordPress database), the phone number you connected, during calls the caller's audio, and for reminders the visitor's phone number, the appointment time and your business name. Phone calls are transcribed on our servers exactly as widget calls are, and recorded only if you turn on Save call audio, with the same 30-day retention for the audio.
 
-**Data NOT sent:** your Twilio billing details, SMS messages, call recordings held in your Twilio account, or any other data from your Twilio account.
+**Data NOT sent:** your Twilio billing details, call recordings held in your Twilio account, or any other data from your Twilio account.
 
 You can disconnect at any time from **Voice AI → Integrations**, or by removing the webhook from your number in the Twilio Console.
 
@@ -296,6 +294,13 @@ Source: https://github.com/rastikerdar/vazirmatn
 
 == Changelog ==
 
+= 1.12.0 =
+* New: services, staff and add-ons under Appointments. The agent asks which service a visitor wants and books the right length, each staff member is booked on their own so two people can both take 10:00, and one add-on is offered while booking.
+* New: optional text reminders and confirmation calls the day before, from your own Twilio number, only for visitors who say yes. On a confirmation call the agent can confirm, move or cancel the appointment.
+* New: a Results card on the dashboard shows the last 30 days: appointments booked by chat, voice and phone, cancellations saved by a move, conversations, leads and team requests.
+* The chat can show a small form for a name and email when the agent asks for them.
+* Visitors can move or cancel an appointment in the conversation after entering a code emailed to them, and you get an email for every change.
+
 = 1.11.0 =
 * New: guided setup. A new site is walked through seven steps: business type, learning from your website, where you are, voice, booking, call audio, and a live test of the chat on your own site. Each step is saved as you go, and you can reopen it from the dashboard.
 * Your time zone is detected from your browser, so appointments and reminders run on your clock instead of UTC.
@@ -318,12 +323,10 @@ Source: https://github.com/rastikerdar/vazirmatn
 * Failed order lookups pause for an hour after five misses, only for the conversation, order number or email being guessed at, never for your whole store.
 * Fixed: a voice call ended by silence no longer reads "Call ended by assistant" and closes the panel.
 
-= 1.9.6 =
-* The voice tab now tells visitors that their call is recorded and transcribed, in their own language, before they press Start. Some places require everyone in a conversation to be told before recording begins. If you disclose it elsewhere on your site, turn it off under Voice AI → Widget → Privacy.
-* WordPress's own privacy tools now cover the plugin. An export or erase request for a visitor's email address includes the contact details they gave the assistant, and the Privacy Policy Guide in Settings → Privacy offers suggested wording you can adopt.
-* Call recordings are now deleted after 30 days and transcripts after 90 days, with the short AI summary kept so older sessions still show what they were about. The External Services section of this readme previously said visitor audio was only processed for the length of the call; it now describes what is actually stored, and for how long.
-
 == Upgrade Notice ==
+
+= 1.12.0 =
+Adds services, staff, add-ons, text reminders and confirmation calls under Appointments, and a Results card on the dashboard. Nothing changes until you set them up.
 
 = 1.11.0 =
 Adds a guided setup on the dashboard. A site that has not chosen a business type sees it once; close it with Not now. Nothing in an existing setup changes unless you go through it.

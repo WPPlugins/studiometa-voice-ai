@@ -549,6 +549,7 @@ class SMVA_Plugin {
         add_action( 'wp_ajax_smva_info_docs_get',           array( $this, 'ajax_info_docs_get' ) );
         add_action( 'wp_ajax_smva_info_docs_save',          array( $this, 'ajax_info_docs_save' ) );
         add_action( 'wp_ajax_smva_booking_slots',           array( $this, 'ajax_booking_slots' ) );
+        add_action( 'wp_ajax_smva_results',                 array( $this, 'ajax_results' ) );
         add_action( 'wp_ajax_smva_send_feedback',          array( $this, 'ajax_send_feedback' ) );
         add_action( 'wp_ajax_smva_calendar_status',         array( $this, 'ajax_calendar_status' ) );
         add_action( 'wp_ajax_smva_calendar_connect_url',    array( $this, 'ajax_calendar_connect_url' ) );
@@ -1202,6 +1203,42 @@ JS;
                 'apptLocation'             => __( 'Location', 'studiometa-voice-ai' ),
                 'apptLocationPh'           => __( 'Not needed for phone appointments', 'studiometa-voice-ai' ),
                 'apptLocationHint'         => __( 'Nothing to fill in — the business calls the visitor on the number they leave.', 'studiometa-voice-ai' ),
+                'apptServiceName'          => __( 'Service, e.g. Haircut', 'studiometa-voice-ai' ),
+                'apptMinutes'              => __( 'Minutes', 'studiometa-voice-ai' ),
+                'apptMin'                  => __( 'min', 'studiometa-voice-ai' ),
+                'apptPrice'                => __( 'Price, e.g. $40', 'studiometa-voice-ai' ),
+                'apptStaffName'            => __( 'Name, e.g. Andre', 'studiometa-voice-ai' ),
+                'apptStaffServices'        => __( 'Services they do (empty = all)', 'studiometa-voice-ai' ),
+                'apptAddonName'            => __( 'Add-on, e.g. Deep conditioning', 'studiometa-voice-ai' ),
+                'apptAddonServices'        => __( 'With services (empty = all)', 'studiometa-voice-ai' ),
+                'remove'                   => __( 'Remove', 'studiometa-voice-ai' ),
+                'day_mon'                  => __( 'Mon', 'studiometa-voice-ai' ),
+                'day_tue'                  => __( 'Tue', 'studiometa-voice-ai' ),
+                'day_wed'                  => __( 'Wed', 'studiometa-voice-ai' ),
+                'day_thu'                  => __( 'Thu', 'studiometa-voice-ai' ),
+                'day_fri'                  => __( 'Fri', 'studiometa-voice-ai' ),
+                'day_sat'                  => __( 'Sat', 'studiometa-voice-ai' ),
+                'day_sun'                  => __( 'Sun', 'studiometa-voice-ai' ),
+
+                // Dashboard → Results.
+                'resChat'                  => __( 'Chat', 'studiometa-voice-ai' ),
+                'resVoice'                 => __( 'Voice', 'studiometa-voice-ai' ),
+                'resPhone'                 => __( 'Phone', 'studiometa-voice-ai' ),
+                'resBooked'                => __( 'Appointments booked', 'studiometa-voice-ai' ),
+                'resMoved'                 => __( 'Kept by moving', 'studiometa-voice-ai' ),
+                'resMovedSub'              => __( 'Would-be cancellations rebooked', 'studiometa-voice-ai' ),
+                'resCancelled'             => __( 'Cancelled', 'studiometa-voice-ai' ),
+                'resUpcoming'              => __( 'Upcoming', 'studiometa-voice-ai' ),
+                'resUpcomingSub'           => __( 'Appointments still ahead', 'studiometa-voice-ai' ),
+                'resConversations'         => __( 'Conversations', 'studiometa-voice-ai' ),
+                'resLeads'                 => __( 'Leads captured', 'studiometa-voice-ai' ),
+                'resRequests'              => __( 'Requests to your team', 'studiometa-voice-ai' ),
+                'resTexts'                 => __( 'Text reminders sent', 'studiometa-voice-ai' ),
+                'resCalls'                 => __( 'Confirmation calls', 'studiometa-voice-ai' ),
+                'resConfirmed'             => __( 'confirmed', 'studiometa-voice-ai' ),
+                'resAddons'                => __( 'Bookings with an add-on', 'studiometa-voice-ai' ),
+                'resUnavailable'           => __( 'Results are unavailable right now.', 'studiometa-voice-ai' ),
+                'resNoBackend'             => __( 'Booking and conversation numbers could not be loaded. Check your license under License.', 'studiometa-voice-ai' ),
 
                 // Staff Requests tab.
                 'rqConfirmDisable'         => __( 'Turn off staff requests? The assistant will stop passing requests to your team. Requests already recorded are kept.', 'studiometa-voice-ai' ),
@@ -3019,6 +3056,47 @@ JS;
     // are a mirror of the last successful save, so the tab renders instantly and
     // survives a backend blip; they are never the source of truth, and the
     // backend value always wins on load.
+
+    /**
+     * The dashboard's Results card: what the agent did for the business in the
+     * last 30 days. Bookings, moves and conversations come from the backend;
+     * leads and team requests live on this site, so they are counted here.
+     */
+    public function ajax_results() {
+        check_ajax_referer( 'smva_nonce', 'nonce' );
+        $this->require_admin_capability();
+
+        $since = current_time( 'timestamp' ) - 30 * DAY_IN_SECONDS;
+
+        $leads = 0;
+        foreach ( $this->get_local_leads() as $lead ) {
+            $created = isset( $lead['created_at'] ) ? strtotime( (string) $lead['created_at'] ) : false;
+            if ( $created && $created >= $since ) {
+                $leads++;
+            }
+        }
+        $requests = count( get_posts( array(
+            'post_type'      => SMVA_Staff_Requests::POST_TYPE,
+            'post_status'    => 'any',
+            'fields'         => 'ids',
+            'posts_per_page' => 500,
+            'date_query'     => array( array( 'after' => gmdate( 'Y-m-d H:i:s', $since ) ) ),
+        ) ) );
+
+        $out = array( 'leads' => $leads, 'requests' => $requests, 'backend' => null );
+
+        $creds = $this->get_api_credentials();
+        if ( ! empty( $creds['license_key'] ) && ! empty( $creds['internal_token'] ) ) {
+            $response = $this->api_post_json( '/plugin/booking/results', array_merge( $creds, array( 'days' => 30 ) ), 10 );
+            if ( ! is_wp_error( $response ) && 200 === wp_remote_retrieve_response_code( $response ) ) {
+                $data = json_decode( wp_remote_retrieve_body( $response ), true );
+                if ( is_array( $data ) && ! empty( $data['success'] ) ) {
+                    $out['backend'] = $this->sanitize_json_recursive( $data );
+                }
+            }
+        }
+        wp_send_json_success( $out );
+    }
 
     public function ajax_booking_get_config() {
         check_ajax_referer( 'smva_nonce', 'nonce' );

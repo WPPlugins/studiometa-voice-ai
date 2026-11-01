@@ -762,6 +762,22 @@
 .smva-appt-grid input[type=text].smva-field-invalid{border-color:#dc2626}
 .smva-appt-save-row{display:flex;align-items:center;gap:12px;margin-top:20px;padding-top:18px;border-top:1px solid var(--smva-border);flex-wrap:wrap}
 .smva-appt-save-row .smva-int-msg{margin-top:0}
+.smva-appt-list-title{font-size:13px;font-weight:600;color:var(--smva-text);margin:18px 0 8px}
+.smva-appt-list-title:first-child{margin-top:0}
+.smva-appt-list{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+.smva-appt-list-empty{font-size:12px;color:var(--smva-text-3)}
+.smva-appt-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px;border:1px solid var(--smva-border);border-radius:8px}
+.smva-appt-in{min-width:0;padding:6px 8px;border:1px solid var(--smva-border-lg);border-radius:6px;font-size:13px}
+.smva-appt-in-name{flex:2 1 180px}
+.smva-appt-in-minutes{width:72px;flex:0 0 72px}
+.smva-appt-in-price{flex:1 1 110px}
+.smva-appt-in-services{flex:2 1 200px}
+.smva-appt-unit{font-size:12px;color:var(--smva-text-3)}
+.smva-appt-days{display:flex;gap:4px;flex-wrap:wrap}
+.smva-appt-day-chip{display:inline-flex;align-items:center;gap:3px;font-size:12px;padding:3px 6px;border:1px solid var(--smva-border);border-radius:999px;cursor:pointer}
+.smva-appt-day-chip input{margin:0}
+.smva-appt-remove{margin-left:auto;font-size:16px;line-height:1}
+.smva-card > .smva-appt-toggle-row + .smva-appt-toggle-row{margin-top:16px}
 
 .smva-int-grow{flex:1}
 .smva-int-sub{font-size:12px;color:var(--smva-text-3);margin-top:2px}
@@ -944,3 +960,9 @@
 .smva-ob-ok .dashicons{font-size:18px}
 .smva-ob-svg{display:inline-flex;width:1em;height:1em;vertical-align:middle}
 .smva-ob-svg svg{width:100%;height:100%}
+.smva-results-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.smva-results-tile{padding:14px;border:1px solid var(--smva-border);border-radius:10px}
+.smva-results-value{font-size:24px;font-weight:700;color:var(--smva-text);line-height:1.1}
+.smva-results-label{font-size:12px;font-weight:600;color:var(--smva-text-2);margin-top:4px}
+.smva-results-sub{font-size:11px;color:var(--smva-text-3);margin-top:4px}
+.smva-results-loading,.smva-results-note{font-size:12px;color:var(--smva-text-3);grid-column:1/-1}

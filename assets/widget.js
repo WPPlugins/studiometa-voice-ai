@@ -1050,6 +1050,13 @@
             // NEW: text input panel
             '#smva-text-panel{display:none;padding:12px 16px 14px;border-top:1px solid #e8f0fe;background:#f0f4ff;flex-direction:column;gap:8px;flex-shrink:0}',
             '#smva-text-panel.show{display:flex}',
+            '#smva-chat-form{display:flex;flex-direction:column;gap:8px;padding:10px 14px;border-top:1px solid #e8f0fe;background:#f0f4ff;flex-shrink:0}',
+            '.smva-cf-row{display:flex;flex-direction:column;gap:3px}',
+            '.smva-cf-label{font-size:11px;font-weight:600;color:'+c+'}',
+            '.smva-cf-input{border:1.5px solid '+c+'55;border-radius:10px;padding:8px 11px;font-size:13px;font-family:inherit;background:#fff;color:#111827;direction:'+(isRTL?'rtl':'ltr')+'}',
+            '.smva-cf-input:focus{outline:none;border-color:'+c+'}',
+            '.smva-cf-actions{display:flex;justify-content:flex-end}',
+            '.smva-cf-send{padding:8px 16px;border-radius:10px;background:'+c+';color:#fff;border:none;font-size:13px;font-weight:600;cursor:pointer}',
             '#smva-text-label{font-size:12px;font-weight:600;color:'+c+';letter-spacing:-.01em}',
             '.smva-text-input-row{display:flex;gap:8px;align-items:center}',
             '#smva-text-fields{display:none;flex-direction:column;gap:8px}',
@@ -2443,6 +2450,73 @@
         if (changed) updateChatUI();
     };
 
+    /**
+     * The agent asked for a few values (name, email...) in a text chat. Shown
+     * as a small form above the message box; submitting sends one ordinary
+     * chat message ("Your name: ..., Your email: ...") so the backend needs
+     * nothing new. Typing in the normal box instead still works — the form
+     * just goes away when a reply comes back.
+     */
+    function showChatForm(data) {
+        const tab = h('smva-chat-tab');
+        const footer = tab && tab.querySelector('.smva-chat-ft');
+        if (!tab || !footer) return;
+        const old = h('smva-chat-form');
+        if (old) old.remove();
+
+        const fields = Array.isArray(data.fields) && data.fields.length
+            ? data.fields
+            : [{ field: data.field || 'value', label: data.label || t('type_response'), placeholder: data.placeholder || '' }];
+
+        const form = document.createElement('form');
+        form.id = 'smva-chat-form';
+        form.setAttribute('novalidate', '');
+        const inputs = fields.slice(0, 4).map(function (f, i) {
+            const wrap = document.createElement('label');
+            wrap.className = 'smva-cf-row';
+            const lbl = document.createElement('span');
+            lbl.className = 'smva-cf-label';
+            lbl.textContent = f.label || f.field || '';
+            const inp = document.createElement('input');
+            inp.className = 'smva-cf-input';
+            inp.type = /email/i.test(f.field || '') ? 'email' : (/phone|tel/i.test(f.field || '') ? 'tel' : 'text');
+            inp.autocomplete = /email/i.test(f.field || '') ? 'email' : (/name/i.test(f.field || '') ? 'name' : 'off');
+            inp.placeholder = f.placeholder || '';
+            inp.dataset.field = f.field || ('field_' + i);
+            inp.dataset.label = f.label || f.field || '';
+            wrap.appendChild(lbl);
+            wrap.appendChild(inp);
+            form.appendChild(wrap);
+            return inp;
+        });
+        const actions = document.createElement('div');
+        actions.className = 'smva-cf-actions';
+        const send = document.createElement('button');
+        send.type = 'submit';
+        send.className = 'smva-cf-send';
+        send.textContent = t('send') || 'Send';
+        actions.appendChild(send);
+        form.appendChild(actions);
+
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const empty = inputs.filter(function (i) { return !i.value.trim(); })[0];
+            if (empty) { empty.focus(); return; }
+            const text = inputs.map(function (i) { return i.dataset.label + ': ' + i.value.trim(); }).join(', ');
+            inputs.forEach(function (i) { saveLeadFragment(i.dataset.field, i.dataset.label, i.value.trim(), 'Chat form'); });
+            form.remove();
+            addChatMessage('user', text);
+            chatHistory.push({ role: 'user', content: text });
+            isTyping = !hoState();
+            updateChatUI();
+            if (!chatWs || chatWs.readyState !== WebSocket.OPEN) { connectChatSession(text); }
+            else { chatWs.send(JSON.stringify({ type: 'chat', text: text })); }
+        });
+
+        tab.insertBefore(form, footer);
+        setTimeout(function () { if (inputs[0]) inputs[0].focus(); }, 50);
+    }
+
     window.__smvaOptionTap = function (label) {
         addChatMessage('user', label);
         chatHistory.push({ role: 'user', content: label });
@@ -2681,6 +2755,8 @@
         const text = input.value.trim();
         if (!text) return;
         if (suggestionsShown) hideSuggestions();
+        const openForm = h('smva-chat-form');
+        if (openForm) openForm.remove();
         addChatMessage('user', text);
         chatHistory.push({ role: 'user', content: text });
         input.value = '';
@@ -2700,7 +2776,7 @@
             if (!chatTok) { return; }
             chatWs = new WebSocket(CONFIG.wsUrl + '?token=' + encodeURIComponent(chatTok));
             let pendingMessage = firstMessage;
-            chatWs.onopen = () => { chatWs.send(JSON.stringify({ type: 'start', licenseKey: chatTok, sessionType: 'chat', isChatOnly: true, conversationId: smvaConversationId() })); };
+            chatWs.onopen = () => { chatWs.send(JSON.stringify({ type: 'start', licenseKey: chatTok, sessionType: 'chat', isChatOnly: true, conversationId: smvaConversationId(), features: ['text_input'] })); };
             chatWs.onmessage = (e) => {
                 try {
                     const data = JSON.parse(e.data);
@@ -2719,6 +2795,7 @@
                     // using display_text) showed nothing at all in chat-only mode.
                     } else if (data.type === 'display_text') { renderDisplayText(data);
                     } else if (data.type === 'options') { renderOptions(data);
+                    } else if (data.type === 'text_input_request') { showChatForm(data);
                     } else if (data.type === 'options_resolved') {
                         if (typeof window.__smvaRetireOptions === 'function') window.__smvaRetireOptions();
                     } else if (data.type === 'handoff' || data.type === 'staff_message' || data.type === 'handoff_notice') { smvaHandoffEvent(data);

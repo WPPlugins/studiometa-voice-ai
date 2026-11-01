@@ -381,6 +381,12 @@ if ( ! defined( 'ABSPATH' ) ) exit;
             <div class="smva-status-card"><div class="smva-status-card-top"><div class="smva-status-card-label"><?php esc_html_e( 'Widget', 'studiometa-voice-ai' ); ?></div><span class="<?php echo $widget_mode ? 'smva-dot-ok' : 'smva-dot-warn'; ?>"></span></div><div class="smva-status-card-value"><?php echo esc_html( ucfirst( str_replace( '_', ' ', $widget_mode ?: 'shortcode' ) ) ); ?></div><div class="smva-status-card-sub"><?php echo $widget_mode === 'sitewide' ? esc_html__( 'Shows on every page', 'studiometa-voice-ai' ) : esc_html__( 'Shown via [smva_widget] shortcode', 'studiometa-voice-ai' ); ?></div></div>
         </div>
 
+        <?php // Filled in by admin.js (smva_results) so a slow backend never holds up the dashboard. ?>
+        <div class="smva-card" id="smva-results" style="margin-bottom:16px">
+            <div class="smva-card-header"><h2 class="smva-card-title"><?php esc_html_e( 'Results', 'studiometa-voice-ai' ); ?></h2><span class="smva-hint-inline"><?php esc_html_e( 'What your agent did in the last 30 days.', 'studiometa-voice-ai' ); ?></span></div>
+            <div class="smva-results-grid" id="smva-results-grid"><div class="smva-results-loading"><?php esc_html_e( 'Loading...', 'studiometa-voice-ai' ); ?></div></div>
+        </div>
+
         <?php
         $dv_used  = floatval( $usage['voice_minutes_used']  ?? 0 );
         $dv_limit = intval(   $usage['voice_minutes_limit'] ?? 0 );

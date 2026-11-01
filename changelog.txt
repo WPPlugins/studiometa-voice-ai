@@ -3,6 +3,11 @@
 The most recent releases are listed in readme.txt (as many as fit its
 5000-character limit). Everything before them is kept here.
 
+= 1.9.6 =
+* The voice tab now tells visitors that their call is recorded and transcribed, in their own language, before they press Start. Some places require everyone in a conversation to be told before recording begins. If you disclose it elsewhere on your site, turn it off under Voice AI → Widget → Privacy.
+* WordPress's own privacy tools now cover the plugin. An export or erase request for a visitor's email address includes the contact details they gave the assistant, and the Privacy Policy Guide in Settings → Privacy offers suggested wording you can adopt.
+* Call recordings are now deleted after 30 days and transcripts after 90 days, with the short AI summary kept so older sessions still show what they were about. The External Services section of this readme previously said visitor audio was only processed for the length of the call; it now describes what is actually stored, and for how long.
+
 = 1.9.5 =
 * New: Smart Navigation. List the pages visitors most often ask for — contact, pricing, anything else — with the words they use to ask for them. When a visitor's message matches, the assistant answers as usual and then opens that page for them, carrying the conversation across so nothing is lost on the way.
 * Smart Navigation has its own on/off switch, and your list is kept either way. Matching happens in the browser against the keywords you list, so it never changes how the assistant answers. It also stays out of the way while the assistant is collecting a visitor's name or email, rather than moving the page under a half-finished form.
