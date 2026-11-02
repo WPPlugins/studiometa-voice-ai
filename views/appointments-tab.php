@@ -91,7 +91,7 @@ $smva_appt_has_phone = '' !== (string) get_option( 'smva_phone_number', '' );
 	<div class="smva-section">
 		<div class="smva-section-title"><?php esc_html_e( 'Services, Staff & Add-ons', 'studiometa-voice-ai' ); ?></div>
 		<p class="smva-section-desc">
-			<?php esc_html_e( 'All optional. With services, the agent asks what the visitor wants and books the right length. With staff, each person is booked on their own, so two people can both take 10:00. Add-ons are offered once while booking.', 'studiometa-voice-ai' ); ?>
+			<?php esc_html_e( 'All optional. With services, the agent asks what the visitor wants and books the right length. With staff, each person is booked on their own, so two people can both take 10:00, and the agent can say who does what and who works when. Add-ons are offered once while booking.', 'studiometa-voice-ai' ); ?>
 		</p>
 
 		<div class="smva-card">
@@ -236,6 +236,76 @@ $smva_appt_has_phone = '' !== (string) get_option( 'smva_phone_number', '' );
 	</div>
 
 	<div class="smva-section">
+		<div class="smva-section-title"><?php esc_html_e( 'Appointments', 'studiometa-voice-ai' ); ?></div>
+		<p class="smva-section-desc">
+			<?php esc_html_e( 'Upcoming appointments and the last 30 days. If someone did not come, mark it as a no-show: it counts on the dashboard, and next time they book the agent recommends a reminder.', 'studiometa-voice-ai' ); ?>
+		</p>
+		<div class="smva-card">
+			<div class="smva-appt-preview-head">
+				<span id="smva-appt-list-summary" class="smva-hint-inline"></span>
+				<button type="button" class="smva-btn smva-btn-ghost smva-btn-sm" id="smva-appt-list-refresh"><?php esc_html_e( 'Refresh', 'studiometa-voice-ai' ); ?></button>
+			</div>
+			<div id="smva-appt-list" class="smva-appt-table-wrap">
+				<div class="smva-appt-preview-empty"><?php esc_html_e( 'Loading...', 'studiometa-voice-ai' ); ?></div>
+			</div>
+		</div>
+	</div>
+
+	<?php
+	$smva_viewers     = get_option( 'smva_schedule_viewers', array() );
+	$smva_viewers     = is_array( $smva_viewers ) ? array_map( 'intval', $smva_viewers ) : array();
+	$smva_candidates  = get_users( array(
+		'role__not_in' => array( 'administrator' ),
+		'orderby'      => 'display_name',
+		'number'       => 300,
+		'fields'       => array( 'ID', 'display_name', 'user_email' ),
+	) );
+	?>
+	<div class="smva-section">
+		<div class="smva-section-title"><?php esc_html_e( 'Schedule Page', 'studiometa-voice-ai' ); ?></div>
+		<p class="smva-section-desc">
+			<?php
+			printf(
+				/* translators: %s: the shortcode, e.g. [smva_schedule] */
+				esc_html__( 'Put %s on any page to see this week at a glance there, and it also appears on the WordPress dashboard. Administrators always see it; tick anyone else who should. Everyone else sees nothing in its place.', 'studiometa-voice-ai' ),
+				'<code>[smva_schedule]</code>'
+			);
+			?>
+		</p>
+		<div class="smva-card">
+			<div class="smva-appt-list-title"><?php esc_html_e( 'Who can see the schedule', 'studiometa-voice-ai' ); ?></div>
+			<?php if ( empty( $smva_candidates ) ) : ?>
+				<p class="smva-field-hint">
+					<?php
+					printf(
+						/* translators: %s: link to Users → Add New */
+						esc_html__( 'Only administrators so far. To let someone else see it, %s for them first (the Subscriber role is enough).', 'studiometa-voice-ai' ),
+						'<a href="' . esc_url( admin_url( 'user-new.php' ) ) . '">' . esc_html__( 'add a WordPress user', 'studiometa-voice-ai' ) . '</a>'
+					);
+					?>
+				</p>
+			<?php else : ?>
+				<?php if ( count( $smva_candidates ) > 8 ) : ?>
+					<input type="search" id="smva-viewers-filter" class="smva-appt-in" placeholder="<?php esc_attr_e( 'Filter by name or email', 'studiometa-voice-ai' ); ?>">
+				<?php endif; ?>
+				<div class="smva-viewers" id="smva-viewers">
+					<?php foreach ( $smva_candidates as $smva_u ) : ?>
+						<label class="smva-viewer" data-search="<?php echo esc_attr( strtolower( $smva_u->display_name . ' ' . $smva_u->user_email ) ); ?>">
+							<input type="checkbox" value="<?php echo esc_attr( $smva_u->ID ); ?>" <?php checked( in_array( (int) $smva_u->ID, $smva_viewers, true ) ); ?>>
+							<span class="smva-viewer-name"><?php echo esc_html( $smva_u->display_name ); ?></span>
+							<span class="smva-viewer-email"><?php echo esc_html( $smva_u->user_email ); ?></span>
+						</label>
+					<?php endforeach; ?>
+				</div>
+				<div class="smva-appt-save-row">
+					<button type="button" class="smva-btn smva-btn-primary" id="smva-viewers-save"><?php esc_html_e( 'Save', 'studiometa-voice-ai' ); ?></button>
+					<span id="smva-viewers-msg" class="smva-int-msg"></span>
+				</div>
+			<?php endif; ?>
+		</div>
+	</div>
+
+	<div class="smva-section">
 		<div class="smva-section-title"><?php esc_html_e( 'Calendar Sync', 'studiometa-voice-ai' ); ?></div>
 		<p class="smva-section-desc">
 			<?php esc_html_e( 'Connect a calendar so the agent never books over something you already have, and every appointment lands in your calendar automatically. Booking works without this.', 'studiometa-voice-ai' ); ?>
@@ -304,7 +374,7 @@ $smva_appt_has_phone = '' !== (string) get_option( 'smva_phone_number', '' );
 					<?php esc_html_e( 'Refresh', 'studiometa-voice-ai' ); ?>
 				</button>
 			</div>
-			<div id="smva-appt-preview" class="smva-appt-preview">
+			<div id="smva-appt-preview" class="smva-appt-preview smva-schedule">
 				<div class="smva-appt-preview-empty"><?php esc_html_e( 'Loading...', 'studiometa-voice-ai' ); ?></div>
 			</div>
 		</div>

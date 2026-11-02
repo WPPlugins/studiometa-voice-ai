@@ -2546,6 +2546,7 @@ function tr(key, fallback) {
         });
         cells.push(days);
         cells.push(input('smva-appt-in-services', joinNames(item.services), tr('apptStaffServices', 'Services they do (empty = all)')));
+        cells.push(input('smva-appt-in-about', item.about, tr('apptStaffAbout', 'About, e.g. colour specialist, 10 years'), 'text', { maxlength: '160' }));
       } else {
         cells.push(input('smva-appt-in-name', item.name, tr('apptAddonName', 'Add-on, e.g. Deep conditioning'), 'text', { maxlength: '80' }));
         cells.push(input('smva-appt-in-price', item.price, tr('apptPrice', 'Price, e.g. $40'), 'text', { maxlength: '40' }));
@@ -2580,7 +2581,7 @@ function tr(key, fallback) {
         } else if (kind === 'staff') {
           var days = [];
           row.querySelectorAll('.smva-appt-days input:checked').forEach(function (cb) { days.push(cb.value); });
-          out.push({ name: name, days: days, services: splitNames(row.querySelector('.smva-appt-in-services').value) });
+          out.push({ name: name, days: days, services: splitNames(row.querySelector('.smva-appt-in-services').value), about: (row.querySelector('.smva-appt-in-about').value || '').trim() });
         } else {
           out.push({ name: name, price: (row.querySelector('.smva-appt-in-price').value || '').trim(), services: splitNames(row.querySelector('.smva-appt-in-services').value) });
         }
@@ -2826,28 +2827,14 @@ function tr(key, fallback) {
       } catch (e) { return dateStr; }
     }
 
-    function renderPreview(data) {
+    // The week view itself lives in assets/schedule.js, shared with the
+    // [smva_schedule] shortcode and the WordPress dashboard widget. Here it
+    // draws from the form as it stands, so an unsaved edit previews too.
+    function renderPreview(data, appts) {
       var el = document.getElementById('smva-appt-preview');
       var summary = document.getElementById('smva-appt-preview-summary');
-      if (!el) return;
-
-      if (!data || !data.days || !data.days.length) {
-        el.innerHTML = '<div class="smva-appt-preview-empty">No availability in the next 7 days with your current hours.</div>';
-        if (summary) summary.textContent = '';
-        return;
-      }
-
-      if (summary) summary.textContent = data.total + ' open slot' + (data.total === 1 ? '' : 's') + ' · ' + data.timezone;
-
-      el.innerHTML = data.days.map(function (day) {
-        var chips = day.slots.map(function (s) {
-          return '<span class="smva-appt-slot-chip">' + formatSlotTime(s.localTime) + '</span>';
-        }).join('');
-        return '<div class="smva-appt-preview-day">'
-          + '<div class="smva-appt-preview-date">' + formatSlotDate(day.date) + '</div>'
-          + '<div class="smva-appt-preview-slots">' + chips + '</div>'
-          + '</div>';
-      }).join('');
+      if (!el || !window.SMVASchedule) return;
+      window.SMVASchedule.render(el, data, appts, readConfigFromUI(), summary);
     }
 
     /**
@@ -2861,8 +2848,13 @@ function tr(key, fallback) {
       if (el) el.innerHTML = '<div class="smva-appt-preview-empty">Loading...</div>';
       var args = { booking_config: JSON.stringify(readConfigFromUI()) };
       if (live === true) args.refresh = '1';
-      post('smva_booking_slots', args).then(function (res) {
-        if (res.success) renderPreview(res.data);
+      // Booked appointments are drawn too; a failed list just leaves them out.
+      var appts = post('smva_booking_appointments').then(function (r) {
+        return r && r.success ? (r.data && r.data.appointments) || [] : [];
+      }).catch(function () { return []; });
+      Promise.all([post('smva_booking_slots', args), appts]).then(function (out) {
+        var res = out[0];
+        if (res.success) renderPreview(res.data, out[1]);
         else if (el) el.innerHTML = '<div class="smva-appt-preview-empty">Could not load availability.</div>';
       });
     }
@@ -3623,6 +3615,7 @@ jQuery(function($){
       grid.appendChild(tile(tr('resMoved', 'Kept by moving'), b.moved || 0, tr('resMovedSub', 'Would-be cancellations rebooked')));
       grid.appendChild(tile(tr('resCancelled', 'Cancelled'), b.cancelled || 0));
       grid.appendChild(tile(tr('resUpcoming', 'Upcoming'), b.upcoming || 0, tr('resUpcomingSub', 'Appointments still ahead')));
+      grid.appendChild(tile(tr('resNoShows', 'No-shows'), b.no_shows || 0, b.no_show_rate == null ? '' : b.no_show_rate + '% ' + tr('resNoShowRate', 'of past appointments')));
       grid.appendChild(tile(tr('resConversations', 'Conversations'), (b.conversations || {}).total || 0, channels(b.conversations)));
     }
     grid.appendChild(tile(tr('resLeads', 'Leads captured'), d.leads || 0));
@@ -3642,5 +3635,142 @@ jQuery(function($){
   }).catch(function () {
     grid.textContent = '';
     grid.appendChild(tile(tr('resUnavailable', 'Results are unavailable right now.'), '—'));
+  });
+})();
+
+// ── Appointments: list and no-shows ───────────────────────────────────────
+// Upcoming appointments and the last 30 days, from the backend. A past one
+// can be marked as a no-show (or put back). Built with textContent: names,
+// emails and services are visitor- or owner-typed text.
+(function () {
+  var box = document.getElementById('smva-appt-list');
+  if (!box || typeof smvaAdmin === 'undefined') return;
+  var summary = document.getElementById('smva-appt-list-summary');
+
+  function post(action, data) {
+    return fetch(smvaAdmin.ajaxUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams(Object.assign({ action: action, nonce: smvaAdmin.nonce }, data || {})),
+    }).then(function (r) { return r.json(); });
+  }
+
+  function cell(text, cls) {
+    var td = document.createElement('td');
+    if (cls) td.className = cls;
+    td.textContent = text == null ? '' : String(text);
+    return td;
+  }
+
+  // In the appointment's own zone, so a Paris business reads Paris times
+  // whatever the admin's browser is set to.
+  function when(iso, tz) {
+    try {
+      return new Date(iso).toLocaleString([], { timeZone: tz || 'UTC', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    } catch (e) { return iso; }
+  }
+
+  function render(list) {
+    box.textContent = '';
+    if (!list.length) {
+      var empty = document.createElement('div');
+      empty.className = 'smva-appt-preview-empty';
+      empty.textContent = tr('apptListEmpty', 'No appointments in the last 30 days or coming up.');
+      box.appendChild(empty);
+      if (summary) summary.textContent = '';
+      return;
+    }
+    var now = Date.now();
+    var table = document.createElement('table');
+    table.className = 'smva-appt-table';
+    var body = document.createElement('tbody');
+    list.forEach(function (a) {
+      var past = Date.parse(a.starts_at) < now;
+      var tr_ = document.createElement('tr');
+      tr_.appendChild(cell(when(a.starts_at, a.timezone), 'smva-appt-when'));
+      tr_.appendChild(cell(a.customer_name || '—'));
+      tr_.appendChild(cell([a.customer_email, a.customer_phone].filter(Boolean).join(' · '), 'smva-appt-contact'));
+      tr_.appendChild(cell([a.service, a.staff ? tr('apptWith', 'with') + ' ' + a.staff : ''].filter(Boolean).join(' ')));
+      var status = a.status === 'no_show' ? tr('apptNoShow', 'No-show') : (past ? tr('apptPast', 'Past') : tr('apptUpcoming', 'Upcoming'));
+      var st = cell(status, 'smva-appt-status smva-appt-status-' + (a.status === 'no_show' ? 'noshow' : (past ? 'past' : 'upcoming')));
+      tr_.appendChild(st);
+      var act = document.createElement('td');
+      if (past) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'smva-btn smva-btn-ghost smva-btn-sm';
+        btn.textContent = a.status === 'no_show' ? tr('apptUndo', 'Undo') : tr('apptMarkNoShow', 'Mark no-show');
+        btn.addEventListener('click', function () {
+          btn.disabled = true;
+          post('smva_booking_mark', { appointment_id: a.id, status: a.status === 'no_show' ? 'confirmed' : 'no_show' })
+            .then(function (res) {
+              if (res && res.success) { load(); return; }
+              btn.disabled = false;
+              window.alert((res && res.data && res.data.message) || tr('couldNotSave', 'Could not save.'));
+            })
+            .catch(function () { btn.disabled = false; });
+        });
+        act.appendChild(btn);
+      }
+      tr_.appendChild(act);
+      body.appendChild(tr_);
+    });
+    table.appendChild(body);
+    box.appendChild(table);
+    if (summary) summary.textContent = list.length + ' ' + tr('apptCount', 'appointments');
+  }
+
+  function load() {
+    post('smva_booking_appointments').then(function (res) {
+      if (res && res.success) render((res.data && res.data.appointments) || []);
+      else {
+        box.textContent = '';
+        var err = document.createElement('div');
+        err.className = 'smva-appt-preview-empty';
+        err.textContent = (res && res.data && res.data.message) || tr('apptListError', 'Could not load appointments.');
+        box.appendChild(err);
+      }
+    }).catch(function () {});
+  }
+
+  var refresh = document.getElementById('smva-appt-list-refresh');
+  if (refresh) refresh.addEventListener('click', load);
+  load();
+})();
+
+// ── Appointments → Who can see the schedule ───────────────────────────────
+(function () {
+  var save = document.getElementById('smva-viewers-save');
+  if (!save || typeof smvaAdmin === 'undefined') return;
+  var box = document.getElementById('smva-viewers');
+  var msg = document.getElementById('smva-viewers-msg');
+  var filter = document.getElementById('smva-viewers-filter');
+  if (filter) {
+    filter.addEventListener('input', function () {
+      var q = filter.value.trim().toLowerCase();
+      box.querySelectorAll('.smva-viewer').forEach(function (row) {
+        row.style.display = !q || (row.getAttribute('data-search') || '').indexOf(q) !== -1 ? '' : 'none';
+      });
+    });
+  }
+  save.addEventListener('click', function () {
+    var ids = [];
+    box.querySelectorAll('input[type=checkbox]:checked').forEach(function (cb) { ids.push(cb.value); });
+    save.disabled = true;
+    msg.className = 'smva-int-msg';
+    msg.textContent = '';
+    fetch(smvaAdmin.ajaxUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ action: 'smva_schedule_viewers_save', nonce: smvaAdmin.nonce, user_ids: ids.join(',') }),
+    }).then(function (r) { return r.json(); }).then(function (res) {
+      save.disabled = false;
+      msg.className = 'smva-int-msg ' + (res && res.success ? 'ok' : 'err');
+      msg.textContent = res && res.success ? tr('saved', 'Saved.') : ((res && res.data && res.data.message) || tr('couldNotSave', 'Could not save.'));
+    }).catch(function () {
+      save.disabled = false;
+      msg.className = 'smva-int-msg err';
+      msg.textContent = tr('networkErrorRetry', 'Network error. Please try again.');
+    });
   });
 })();

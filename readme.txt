@@ -4,7 +4,7 @@ Donate link: https://studiometa.io/
 Tags: ai receptionist, woocommerce chatbot, woocommerce, voice assistant, appointment booking
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 1.12.0
+Stable tag: 1.13.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -47,7 +47,7 @@ It answers from your own site content, docs and pages — not a canned script.
 * **Live chat with your team** — visitors who ask for a person reach your team via Telegram, on your site
 * **CRM integration** — connect your own HubSpot account and every call and chat logs as a contact with notes
 * **Custom tools & automation** — connect your agent to any automation platform (n8n, Make, Zapier) via a webhook you provide
-* **Results dashboard** — bookings, cancellations saved by a move, conversations, leads, and remaining quota
+* **Results dashboard** — bookings, cancellations saved by a move, no-shows, conversations, leads, and remaining quota
 
 = Built for =
 
@@ -275,13 +275,16 @@ Visit [studiometa.io/contact](https://studiometa.io/contact/) or use the support
 
 == Screenshots ==
 
-1. Chat widget on a live site showing clickable contact cards
-2. Voice call in progress — real-time voice conversation with AI agent
-3. Admin dashboard — usage stats, session history, and quota tracking
-4. Agent customization — knowledge base import, system prompt, and suggested questions
-5. Widget appearance — six visual themes to match your brand
-6. Live chat with your team — a visitor talks to a person from your team without leaving the site
-7. Staff Requests — connect your team's Telegram group, set the wait, and see how it works
+1. The voice and chat widget on a live site
+2. Live chat with your team — a visitor talks to a person from your team without leaving the site
+3. Dashboard — setup progress, status, and what your agent did in the last 30 days
+4. Guided setup — choose your business type, then seven short steps
+5. Agent customization — train from your website, knowledge base, and system prompt
+6. Widget appearance — six visual themes to match your brand
+7. Services, staff and add-ons — the agent books the right length with the right person
+8. Availability Preview — the week ahead on one time grid, per staff member
+9. Appointments list — upcoming and recent bookings, with no-shows marked in one click
+10. Staff Requests — connect your team's Telegram group, set the wait, and see how it works
 
 == Third-Party Assets ==
 
@@ -293,6 +296,14 @@ administrator IP address is sent to a third party.
 Source: https://github.com/rastikerdar/vazirmatn
 
 == Changelog ==
+
+= 1.13.0 =
+* New: an Appointments list under Appointments shows what is coming up and the last 30 days. Mark a past appointment as a no-show, or undo it.
+* The Results card counts no-shows and shows them as a share of past appointments. When someone who missed an appointment books again, the agent recommends a reminder.
+* When a visitor leaves a mobile number and you offer text reminders or confirmation calls, the agent now always asks before booking.
+* The Availability Preview is now a week view: open times, booked appointments and closed hours on one time grid, with today marked.
+* New: the [smva_schedule] shortcode shows that week view on any page, and it appears on the WordPress dashboard too. Only administrators and the people you choose under Appointments can see it.
+* With staff, the week view can show one person at a time, and the agent can say who does what and who works when. Add a short "about" line per person.
 
 = 1.12.0 =
 * New: services, staff and add-ons under Appointments. The agent asks which service a visitor wants and books the right length, each staff member is booked on their own so two people can both take 10:00, and one add-on is offered while booking.
@@ -318,12 +329,10 @@ Source: https://github.com/rastikerdar/vazirmatn
 * New: Staff Requests. What only a person can decide is recorded for your team to take, note and close, and visitors are told exactly the wording you choose. They can later ask where a request stands, with its reference and the email or phone they gave.
 * Replies to visitors are never sent from an administrator's email address.
 
-= 1.9.7 =
-* Security fix: despite what the 1.8.0 notes said, an order number alone, with no email, returned that order's status, items and total. The email is now always required, and a wrong email gets the same reply as an order that does not exist.
-* Failed order lookups pause for an hour after five misses, only for the conversation, order number or email being guessed at, never for your whole store.
-* Fixed: a voice call ended by silence no longer reads "Call ended by assistant" and closes the panel.
-
 == Upgrade Notice ==
+
+= 1.13.0 =
+Adds an appointments list where you can mark no-shows, and a no-show count on the Results card.
 
 = 1.12.0 =
 Adds services, staff, add-ons, text reminders and confirmation calls under Appointments, and a Results card on the dashboard. Nothing changes until you set them up.

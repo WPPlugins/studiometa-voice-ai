@@ -3,6 +3,11 @@
 The most recent releases are listed in readme.txt (as many as fit its
 5000-character limit). Everything before them is kept here.
 
+= 1.9.7 =
+* Security fix: despite what the 1.8.0 notes said, an order number alone, with no email, returned that order's status, items and total. The email is now always required, and a wrong email gets the same reply as an order that does not exist.
+* Failed order lookups pause for an hour after five misses, only for the conversation, order number or email being guessed at, never for your whole store.
+* Fixed: a voice call ended by silence no longer reads "Call ended by assistant" and closes the panel.
+
 = 1.9.6 =
 * The voice tab now tells visitors that their call is recorded and transcribed, in their own language, before they press Start. Some places require everyone in a conversation to be told before recording begins. If you disclose it elsewhere on your site, turn it off under Voice AI → Widget → Privacy.
 * WordPress's own privacy tools now cover the plugin. An export or erase request for a visitor's email address includes the contact details they gave the assistant, and the Privacy Policy Guide in Settings → Privacy offers suggested wording you can adopt.

@@ -53,6 +53,27 @@ class SMVA_Plugin {
         }
     }
 
+    /** User IDs the owner chose, besides administrators, to see the week view. */
+    private function schedule_viewer_ids() {
+        $ids = get_option( 'smva_schedule_viewers', array() );
+        return is_array( $ids ) ? array_values( array_filter( array_map( 'intval', $ids ) ) ) : array();
+    }
+
+    /** Administrators, and the people listed under Appointments → Who can see the schedule. */
+    private function can_view_schedule() {
+        if ( current_user_can( 'manage_options' ) ) {
+            return true;
+        }
+        $uid = get_current_user_id();
+        return $uid > 0 && in_array( $uid, $this->schedule_viewer_ids(), true );
+    }
+
+    private function require_schedule_viewer() {
+        if ( ! $this->can_view_schedule() ) {
+            wp_send_json_error( array( 'message' => 'Unauthorized' ), 403 );
+        }
+    }
+
     /**
      * Very small public rate limit for widget quota checks.
      */
@@ -469,6 +490,10 @@ class SMVA_Plugin {
         add_action( 'wp_enqueue_scripts',    array( $this, 'widget_assets' ) );
         add_action( 'wp_footer',             array( $this, 'inject_widget' ) );
         add_shortcode( 'smva_widget',        array( $this, 'render_widget_shortcode' ) );
+        // The availability week view on any page, for administrators only,
+        // and on the WordPress dashboard.
+        add_shortcode( 'smva_schedule',      array( $this, 'render_schedule_shortcode' ) );
+        add_action( 'wp_dashboard_setup',    array( $this, 'register_schedule_dashboard_widget' ) );
         add_action( 'admin_notices',         array( $this, 'maybe_trial_notice' ) );
         add_action( 'admin_notices',         array( $this, 'maybe_review_notice' ) );
 
@@ -550,6 +575,9 @@ class SMVA_Plugin {
         add_action( 'wp_ajax_smva_info_docs_save',          array( $this, 'ajax_info_docs_save' ) );
         add_action( 'wp_ajax_smva_booking_slots',           array( $this, 'ajax_booking_slots' ) );
         add_action( 'wp_ajax_smva_results',                 array( $this, 'ajax_results' ) );
+        add_action( 'wp_ajax_smva_booking_appointments',    array( $this, 'ajax_booking_appointments' ) );
+        add_action( 'wp_ajax_smva_booking_mark',            array( $this, 'ajax_booking_mark' ) );
+        add_action( 'wp_ajax_smva_schedule_viewers_save',   array( $this, 'ajax_schedule_viewers_save' ) );
         add_action( 'wp_ajax_smva_send_feedback',          array( $this, 'ajax_send_feedback' ) );
         add_action( 'wp_ajax_smva_calendar_status',         array( $this, 'ajax_calendar_status' ) );
         add_action( 'wp_ajax_smva_calendar_connect_url',    array( $this, 'ajax_calendar_connect_url' ) );
@@ -1131,15 +1159,21 @@ JS;
     }
 
     public function admin_assets( $hook ) {
+        // The dashboard widget needs only the week view, not the whole admin app.
+        if ( 'index.php' === $hook && $this->can_view_schedule() ) {
+            $this->enqueue_schedule_assets();
+            return;
+        }
         if ( strpos( $hook, 'smva' ) === false ) return;
         wp_enqueue_media();
-        wp_enqueue_style( 'smva-admin',  SMVA_URL . 'assets/admin.css', array(), SMVA_VERSION );
+        $this->enqueue_schedule_assets();
+        wp_enqueue_style( 'smva-admin',  SMVA_URL . 'assets/admin.css', array( 'smva-schedule' ), SMVA_VERSION );
         // Hide WP footer and adjust layout on plugin page
         $screen = get_current_screen();
         if ( $screen && $screen->id === 'toplevel_page_smva' ) {
             wp_add_inline_style( 'smva-admin', '#wpfooter{display:none!important}#wpcontent{padding-bottom:0!important}' );
         }
-        wp_enqueue_script( 'smva-admin', SMVA_URL . 'assets/admin.js',  array( 'jquery' ), SMVA_VERSION, true );
+        wp_enqueue_script( 'smva-admin', SMVA_URL . 'assets/admin.js',  array( 'jquery', 'smva-schedule' ), SMVA_VERSION, true );
         // Guided setup. Its markup and data are on the dashboard only; elsewhere the script finds nothing and returns.
         wp_enqueue_script( 'smva-onboarding', SMVA_URL . 'assets/onboarding.js', array( 'jquery', 'smva-admin' ), SMVA_VERSION, true );
         $smva_admin_timezone = get_option( 'smva_agent_timezone', '' );
@@ -1209,6 +1243,7 @@ JS;
                 'apptPrice'                => __( 'Price, e.g. $40', 'studiometa-voice-ai' ),
                 'apptStaffName'            => __( 'Name, e.g. Andre', 'studiometa-voice-ai' ),
                 'apptStaffServices'        => __( 'Services they do (empty = all)', 'studiometa-voice-ai' ),
+                'apptStaffAbout'           => __( 'About, e.g. colour specialist, 10 years', 'studiometa-voice-ai' ),
                 'apptAddonName'            => __( 'Add-on, e.g. Deep conditioning', 'studiometa-voice-ai' ),
                 'apptAddonServices'        => __( 'With services (empty = all)', 'studiometa-voice-ai' ),
                 'remove'                   => __( 'Remove', 'studiometa-voice-ai' ),
@@ -1239,6 +1274,27 @@ JS;
                 'resAddons'                => __( 'Bookings with an add-on', 'studiometa-voice-ai' ),
                 'resUnavailable'           => __( 'Results are unavailable right now.', 'studiometa-voice-ai' ),
                 'resNoBackend'             => __( 'Booking and conversation numbers could not be loaded. Check your license under License.', 'studiometa-voice-ai' ),
+                'resNoShows'               => __( 'No-shows', 'studiometa-voice-ai' ),
+                'resNoShowRate'            => __( 'of past appointments', 'studiometa-voice-ai' ),
+
+                // Appointments → list.
+                'apptListEmpty'            => __( 'No appointments in the last 30 days or coming up.', 'studiometa-voice-ai' ),
+                'apptListError'            => __( 'Could not load appointments.', 'studiometa-voice-ai' ),
+                'apptUpcoming'             => __( 'Upcoming', 'studiometa-voice-ai' ),
+                'apptPast'                 => __( 'Past', 'studiometa-voice-ai' ),
+                'apptNoShow'               => __( 'No-show', 'studiometa-voice-ai' ),
+                'apptMarkNoShow'           => __( 'Mark no-show', 'studiometa-voice-ai' ),
+                'apptUndo'                 => __( 'Undo', 'studiometa-voice-ai' ),
+                'apptWith'                 => __( 'with', 'studiometa-voice-ai' ),
+                'apptCount'                => __( 'appointments', 'studiometa-voice-ai' ),
+                'previewClosed'            => __( 'Closed', 'studiometa-voice-ai' ),
+                'previewOpen'              => __( 'open', 'studiometa-voice-ai' ),
+                'previewFull'              => __( 'Fully booked', 'studiometa-voice-ai' ),
+                'previewOpenSlot'          => __( 'Open', 'studiometa-voice-ai' ),
+                'previewBooked'            => __( 'Booked', 'studiometa-voice-ai' ),
+                'previewAllStaff'          => __( 'All staff', 'studiometa-voice-ai' ),
+                'previewSomeFree'          => __( 'Some staff free', 'studiometa-voice-ai' ),
+                'previewDayOff'            => __( 'Day off', 'studiometa-voice-ai' ),
 
                 // Staff Requests tab.
                 'rqConfirmDisable'         => __( 'Turn off staff requests? The assistant will stop passing requests to your team. Requests already recorded are kept.', 'studiometa-voice-ai' ),
@@ -1446,6 +1502,79 @@ JS;
 
     public function render_widget_shortcode() {
         return $this->render_widget_bootstrap();
+    }
+
+    // ── Availability week view outside the Appointments tab ──────────────────
+
+    /** The week view's script, styles and data, shared by every place it appears. */
+    private function enqueue_schedule_assets() {
+        wp_enqueue_style( 'smva-schedule', SMVA_URL . 'assets/schedule.css', array(), SMVA_VERSION );
+        wp_enqueue_script( 'smva-schedule', SMVA_URL . 'assets/schedule.js', array(), SMVA_VERSION, true );
+        $config = json_decode( (string) get_option( 'smva_booking_config', '' ), true );
+        wp_localize_script( 'smva-schedule', 'smvaSchedule', array(
+            'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+            'nonce'   => wp_create_nonce( 'smva_nonce' ),
+            // The saved hours, for shading closed time. The slots themselves
+            // always come fresh from the backend.
+            'config'  => is_array( $config ) ? $config : new stdClass(),
+            'i18n'    => array(
+                'loading'         => __( 'Loading...', 'studiometa-voice-ai' ),
+                'previewError'    => __( 'Could not load availability.', 'studiometa-voice-ai' ),
+                'previewSlotOne'  => __( 'open slot', 'studiometa-voice-ai' ),
+                'previewSlotMany' => __( 'open slots', 'studiometa-voice-ai' ),
+                'previewClosed'   => __( 'Closed', 'studiometa-voice-ai' ),
+                'previewOpen'     => __( 'open', 'studiometa-voice-ai' ),
+                'previewFull'     => __( 'Fully booked', 'studiometa-voice-ai' ),
+                'previewOpenSlot' => __( 'Open', 'studiometa-voice-ai' ),
+                'previewBooked'   => __( 'Booked', 'studiometa-voice-ai' ),
+                'previewAllStaff' => __( 'All staff', 'studiometa-voice-ai' ),
+                'previewSomeFree' => __( 'Some staff free', 'studiometa-voice-ai' ),
+                'previewDayOff'   => __( 'Day off', 'studiometa-voice-ai' ),
+                'apptWith'        => __( 'with', 'studiometa-voice-ai' ),
+            ),
+        ) );
+    }
+
+    private function schedule_markup( $embedded ) {
+        $html  = '<div class="smva-schedule' . ( $embedded ? ' smva-schedule-embed' : '' ) . '" data-smva-schedule="1">';
+        $html .= '<div class="smva-schedule-top"><div>';
+        if ( $embedded ) {
+            $html .= '<span class="smva-schedule-title">' . esc_html__( 'Availability this week', 'studiometa-voice-ai' ) . '</span>';
+        }
+        $html .= '<span class="smva-schedule-summary"></span></div>';
+        $html .= '<button type="button" class="smva-schedule-refresh">' . esc_html__( 'Refresh', 'studiometa-voice-ai' ) . '</button></div>';
+        $html .= '<div class="smva-schedule-body"></div>';
+        if ( $embedded ) {
+            $html .= '<p class="smva-schedule-note">' . esc_html__( 'Only administrators and the people chosen under Appointments see this. Everyone else sees nothing here.', 'studiometa-voice-ai' ) . '</p>';
+        }
+        return $html . '</div>';
+    }
+
+    /**
+     * [smva_schedule] — the week view on any page, for administrators and the
+     * people chosen under Appointments → Who can see the schedule. Anyone else
+     * gets an empty string, and the AJAX behind it refuses them too, so the
+     * shortcode can sit on a public page without showing anyone's bookings.
+     */
+    public function render_schedule_shortcode() {
+        if ( ! $this->can_view_schedule() ) {
+            return '';
+        }
+        $this->enqueue_schedule_assets();
+        return $this->schedule_markup( true );
+    }
+
+    public function register_schedule_dashboard_widget() {
+        if ( ! $this->can_view_schedule() || '1' !== get_option( 'smva_booking_enabled', '0' ) ) {
+            return;
+        }
+        wp_add_dashboard_widget(
+            'smva_schedule_dashboard',
+            esc_html__( 'StudioMeta — availability this week', 'studiometa-voice-ai' ),
+            function () {
+                echo $this->schedule_markup( false ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts in schedule_markup().
+            }
+        );
     }
 
     // ── API / Cache Helpers ───────────────────────────────────────────────────
@@ -3098,6 +3227,74 @@ JS;
         wp_send_json_success( $out );
     }
 
+    /** Appointments tab → Appointments: upcoming and the last 30 days, from the backend. */
+    public function ajax_booking_appointments() {
+        check_ajax_referer( 'smva_nonce', 'nonce' );
+        // Read-only, so the people chosen to see the schedule may load it too.
+        $this->require_schedule_viewer();
+
+        $creds = $this->get_api_credentials();
+        if ( empty( $creds['license_key'] ) || empty( $creds['internal_token'] ) ) {
+            wp_send_json_error( array( 'message' => __( 'Activate your license first.', 'studiometa-voice-ai' ) ) );
+        }
+        $response = $this->api_post_json( '/plugin/booking/appointments', array_merge( $creds, array( 'past_days' => 30 ) ), 10 );
+        if ( is_wp_error( $response ) ) {
+            wp_send_json_error( array( 'message' => __( 'Connection error.', 'studiometa-voice-ai' ) ) );
+        }
+        $data = json_decode( wp_remote_retrieve_body( $response ), true );
+        if ( wp_remote_retrieve_response_code( $response ) !== 200 || ! is_array( $data ) ) {
+            wp_send_json_error( array( 'message' => $data['error'] ?? __( 'Could not load appointments.', 'studiometa-voice-ai' ) ) );
+        }
+        wp_send_json_success( array(
+            'appointments' => is_array( $data['appointments'] ?? null ) ? $this->sanitize_json_recursive( $data['appointments'] ) : array(),
+        ) );
+    }
+
+    /** Appointments → Who can see the schedule. Administrators only. */
+    public function ajax_schedule_viewers_save() {
+        check_ajax_referer( 'smva_nonce', 'nonce' );
+        $this->require_admin_capability();
+        $raw = isset( $_POST['user_ids'] ) ? sanitize_text_field( wp_unslash( $_POST['user_ids'] ) ) : '';
+        $ids = array();
+        foreach ( explode( ',', $raw ) as $id ) {
+            $id = absint( $id );
+            // Only real users; administrators already see it and need no entry.
+            if ( $id && get_userdata( $id ) && ! user_can( $id, 'manage_options' ) ) {
+                $ids[] = $id;
+            }
+        }
+        update_option( 'smva_schedule_viewers', array_values( array_unique( $ids ) ), false );
+        wp_send_json_success( array( 'count' => count( $ids ) ) );
+    }
+
+    /** Mark a past appointment as a no-show, or undo it. */
+    public function ajax_booking_mark() {
+        check_ajax_referer( 'smva_nonce', 'nonce' );
+        $this->require_admin_capability();
+
+        $id     = isset( $_POST['appointment_id'] ) ? sanitize_text_field( wp_unslash( $_POST['appointment_id'] ) ) : '';
+        $status = isset( $_POST['status'] ) ? sanitize_key( wp_unslash( $_POST['status'] ) ) : '';
+        if ( ! preg_match( '/^[0-9a-f-]{36}$/i', $id ) || ! in_array( $status, array( 'no_show', 'confirmed' ), true ) ) {
+            wp_send_json_error( array( 'message' => __( 'Invalid request.', 'studiometa-voice-ai' ) ) );
+        }
+        $creds = $this->get_api_credentials();
+        if ( empty( $creds['license_key'] ) || empty( $creds['internal_token'] ) ) {
+            wp_send_json_error( array( 'message' => __( 'Activate your license first.', 'studiometa-voice-ai' ) ) );
+        }
+        $response = $this->api_post_json( '/plugin/booking/appointments/mark', array_merge( $creds, array(
+            'appointment_id' => $id,
+            'status'         => $status,
+        ) ), 10 );
+        if ( is_wp_error( $response ) ) {
+            wp_send_json_error( array( 'message' => __( 'Connection error.', 'studiometa-voice-ai' ) ) );
+        }
+        $data = json_decode( wp_remote_retrieve_body( $response ), true );
+        if ( wp_remote_retrieve_response_code( $response ) !== 200 || empty( $data['success'] ) ) {
+            wp_send_json_error( array( 'message' => $data['error'] ?? __( 'Could not update the appointment.', 'studiometa-voice-ai' ) ) );
+        }
+        wp_send_json_success( array( 'status' => $status ) );
+    }
+
     public function ajax_booking_get_config() {
         check_ajax_referer( 'smva_nonce', 'nonce' );
         $this->require_admin_capability();
@@ -3340,7 +3537,7 @@ JS;
 
     public function ajax_booking_slots() {
         check_ajax_referer( 'smva_nonce', 'nonce' );
-        $this->require_admin_capability();
+        $this->require_schedule_viewer();
 
         $creds = $this->get_api_credentials();
         if ( empty( $creds['license_key'] ) || empty( $creds['internal_token'] ) ) {
@@ -3358,7 +3555,8 @@ JS;
         }
 
         // An unsaved config previews the effect of an edit before committing it.
-        if ( ! empty( $_POST['booking_config'] ) ) {
+        // Only an administrator is editing; a schedule viewer sees the saved one.
+        if ( ! empty( $_POST['booking_config'] ) && current_user_can( 'manage_options' ) ) {
             $raw     = sanitize_textarea_field( wp_unslash( $_POST['booking_config'] ) );
             $preview = $this->sanitize_json_recursive( json_decode( $raw, true ) );
             if ( is_array( $preview ) ) {
@@ -3379,6 +3577,11 @@ JS;
         wp_send_json_success( array(
             'timezone' => sanitize_text_field( $data['timezone'] ?? 'UTC' ),
             'total'    => intval( $data['total'] ?? 0 ),
+            // With staff, every slot says who is free and the preview can be
+            // filtered to one person.
+            'staff'    => is_array( $data['staff'] ?? null ) ? $this->sanitize_json_recursive( $data['staff'] ) : array(),
+            // Passed as the backend sent it: sanitize_json_recursive() lowercases
+            // keys, which turns localTime into localtime and empties the grid.
             'days'     => is_array( $data['days'] ?? null ) ? $data['days'] : array(),
         ) );
     }

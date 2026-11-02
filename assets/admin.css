@@ -772,6 +772,7 @@
 .smva-appt-in-minutes{width:72px;flex:0 0 72px}
 .smva-appt-in-price{flex:1 1 110px}
 .smva-appt-in-services{flex:2 1 200px}
+.smva-appt-in-about{flex:1 1 100%}
 .smva-appt-unit{font-size:12px;color:var(--smva-text-3)}
 .smva-appt-days{display:flex;gap:4px;flex-wrap:wrap}
 .smva-appt-day-chip{display:inline-flex;align-items:center;gap:3px;font-size:12px;padding:3px 6px;border:1px solid var(--smva-border);border-radius:999px;cursor:pointer}
@@ -966,3 +967,19 @@
 .smva-results-label{font-size:12px;font-weight:600;color:var(--smva-text-2);margin-top:4px}
 .smva-results-sub{font-size:11px;color:var(--smva-text-3);margin-top:4px}
 .smva-results-loading,.smva-results-note{font-size:12px;color:var(--smva-text-3);grid-column:1/-1}
+.smva-appt-table-wrap{overflow-x:auto}
+.smva-appt-table{width:100%;border-collapse:collapse;font-size:13px}
+.smva-appt-table td{padding:8px 10px;border-top:1px solid var(--smva-border);vertical-align:middle}
+.smva-appt-table tr:first-child td{border-top:0}
+.smva-appt-when{white-space:nowrap;font-weight:600}
+.smva-appt-contact{color:var(--smva-text-2)}
+.smva-appt-status{font-size:12px;font-weight:600;white-space:nowrap}
+.smva-appt-status-upcoming{color:#047857}
+.smva-appt-status-past{color:var(--smva-text-3)}
+.smva-appt-status-noshow{color:#b91c1c}
+.smva-viewers{display:flex;flex-direction:column;gap:2px;max-height:260px;overflow-y:auto;margin-top:8px;border:1px solid var(--smva-border);border-radius:8px;padding:6px}
+.smva-viewer{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:6px;cursor:pointer}
+.smva-viewer:hover{background:var(--smva-bg)}
+.smva-viewer-name{font-size:13px;font-weight:600}
+.smva-viewer-email{font-size:12px;color:var(--smva-text-3)}
+#smva-viewers-filter{width:100%;max-width:320px}
