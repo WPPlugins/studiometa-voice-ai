@@ -183,7 +183,7 @@ class SMVA_Business_Presets {
 				// The gap is the drive to the next job.
 				'booking'   => array( 'slot_minutes' => 60, 'buffer_minutes' => 30 ),
 				'private'   => false,
-				'rules'     => __( 'Home services adds hazard rules: anyone who smells gas, sees sparks or smoke from wiring, or hears a carbon monoxide alarm is told first to get out and call 911 or the utility, and the agent never talks anyone through a gas or electrical repair.', 'studiometa-voice-ai' ),
+				'rules'     => __( 'Home services adds hazard rules: anyone who smells gas, sees sparks or smoke from wiring, or hears a carbon monoxide alarm is told first to get out and call 911 or the utility, the agent never talks anyone through a gas or electrical repair, and urgent jobs such as active flooding are flagged URGENT in your leads.', 'studiometa-voice-ai' ),
 				/* translators: %s: business name */
 				'prompt'    => __( 'You are the customer service assistant for %s, a home services company. Help customers with the services we offer, the areas we cover, estimates and booking a visit, using only the Knowledge Base. To pass on a job, take their name, phone number, address or area, and a short description of the problem. Never quote a price or an arrival time that is not in the Knowledge Base.', 'studiometa-voice-ai' ),
 			),
@@ -261,7 +261,7 @@ class SMVA_Business_Presets {
 				),
 				'booking'   => array( 'slot_minutes' => 30, 'buffer_minutes' => 0 ),
 				'private'   => false,
-				'rules'     => __( 'Auto repair adds a safety rule: anyone describing failing brakes, smoke, a fuel smell or a loose wheel is told first not to drive the vehicle, and the agent never says a vehicle is safe to drive.', 'studiometa-voice-ai' ),
+				'rules'     => __( 'Auto repair adds a safety rule: anyone describing failing brakes, smoke, a fuel smell or a loose wheel is told first not to drive the vehicle and flagged URGENT in your leads, and the agent never says a vehicle is safe to drive.', 'studiometa-voice-ai' ),
 				/* translators: %s: business name */
 				'prompt'    => __( 'You are the service desk assistant for %s, an auto repair shop. Help customers with the services we offer, booking a service appointment, estimates and checking on their vehicle, using only the Knowledge Base. When booking, ask for the vehicle\'s year, make and model and what it needs. Never quote a price or a completion time that is not in the Knowledge Base: a technician will inspect the vehicle.', 'studiometa-voice-ai' ),
 			),

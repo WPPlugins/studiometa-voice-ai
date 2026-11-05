@@ -3,6 +3,12 @@
 The most recent releases are listed in readme.txt (as many as fit its
 5000-character limit). Everything before them is kept here.
 
+= 1.10.0 =
+* New: live chat with your team. Connect your team's Telegram group under Voice AI → Staff Requests. When a chat visitor asks for a person, the group gets their request and the conversation so far, and whoever taps "I'll take it" chats with them from Telegram while they stay on your site. The visitor sees how long they may wait.
+* If nobody takes it in the time you set, the request is saved and the visitor is told your team will get back to them, with a reference.
+* New: Staff Requests. What only a person can decide is recorded for your team to take, note and close, and visitors are told exactly the wording you choose. They can later ask where a request stands, with its reference and the email or phone they gave.
+* Replies to visitors are never sent from an administrator's email address.
+
 = 1.9.7 =
 * Security fix: despite what the 1.8.0 notes said, an order number alone, with no email, returned that order's status, items and total. The email is now always required, and a wrong email gets the same reply as an order that does not exist.
 * Failed order lookups pause for an hour after five misses, only for the conversation, order number or email being guessed at, never for your whole store.

@@ -2217,6 +2217,134 @@ function tr(key, fallback) {
   })();
 
 
+  // ── Urgent alerts ─────────────────────────────────────────────────────────
+  // The settings live on the backend, which is what sends the alerts and decides
+  // what can be saved. A test goes out for real, so it only ever tests what is
+  // saved: testing a number you just typed would ring the previous one.
+  (function () {
+    var card = document.getElementById('smva-urgent-card');
+    if (!card) return;
+
+    var enabledEl = document.getElementById('smva-urgent-enabled');
+    var bodyEl    = document.getElementById('smva-urgent-body');
+    var numberEl  = document.getElementById('smva-urgent-number');
+    var saveBtn   = document.getElementById('smva-urgent-save');
+    var testBtn   = document.getElementById('smva-urgent-test');
+    var msg       = document.getElementById('smva-urgent-msg');
+    var telegram  = document.getElementById('smva-urgent-telegram');
+    var phone     = document.getElementById('smva-urgent-phone');
+
+    var E164 = /^\+[1-9]\d{6,14}$/;
+    var status = null;
+    var dirty = false;
+    var busy = false;
+
+    function setMsg(kind, text) {
+      msg.className   = kind ? 'smva-int-msg ' + kind : 'smva-int-msg';
+      msg.textContent = text || '';
+    }
+
+    function refreshButtons() {
+      saveBtn.disabled = busy || !status;
+      testBtn.disabled = busy || !status || dirty || !(status.telegram_linked || (status.phone_connected && status.number));
+      testBtn.title = dirty ? tr('urgentSaveFirst', 'Save your changes first, then send a test.') : '';
+    }
+
+    function showStatus() {
+      enabledEl.checked = !!status.enabled;
+      numberEl.value = status.number || '';
+      bodyEl.classList.toggle('smva-hidden', !status.enabled);
+      telegram.textContent = status.telegram_linked
+        ? tr('urgentTelegramOn', 'Telegram: posts to %s').replace('%s', status.chat_title || '')
+        : tr('urgentTelegramOff', 'Telegram: not connected. Connect a group under Voice AI → Staff Requests.');
+      phone.textContent = !status.phone_connected
+        ? tr('urgentPhoneNoTwilio', 'Call and text: connect your Twilio number above first.')
+        : (status.number ? tr('urgentPhoneOn', 'Call and text: ready') : tr('urgentPhoneNoNumber', 'Call and text: enter an on-call number below.'));
+      dirty = false;
+      refreshButtons();
+    }
+
+    function post(action, fields) {
+      return fetch(smvaAdmin.ajaxUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams(Object.assign({ action: action, nonce: smvaAdmin.nonce }, fields || {})),
+      }).then(function (r) { return r.json(); });
+    }
+
+    function markDirty() {
+      dirty = true;
+      setMsg('', '');
+      bodyEl.classList.toggle('smva-hidden', !enabledEl.checked);
+      refreshButtons();
+    }
+    enabledEl.addEventListener('change', markDirty);
+    numberEl.addEventListener('input', markDirty);
+
+    saveBtn.addEventListener('click', function () {
+      var number = numberEl.value.replace(/[\s()\-.]/g, '');
+      if (number && !E164.test(number)) {
+        setMsg('err', tr('urgentBadNumber', 'Enter the on-call number in E.164 format, e.g. +15551234567.'));
+        return;
+      }
+      busy = true;
+      refreshButtons();
+      setMsg('', '');
+      post('smva_urgent_alert_save', { enabled: enabledEl.checked ? '1' : '0', number: number })
+        .then(function (data) {
+          if (data.success) {
+            status = data.data;
+            showStatus();
+            setMsg('ok', tr('urgentSaved', 'Urgent alert settings saved.'));
+          } else {
+            setMsg('err', (data.data && data.data.message) || 'Could not save. Please try again.');
+          }
+        })
+        .catch(function () { setMsg('err', 'Network error. Please try again.'); })
+        .finally(function () { busy = false; refreshButtons(); });
+    });
+
+    testBtn.addEventListener('click', function () {
+      busy = true;
+      refreshButtons();
+      setMsg('', tr('urgentSending', 'Sending a real test alert…'));
+      post('smva_urgent_alert_test')
+        .then(function (data) {
+          if (!data.success) {
+            setMsg('err', (data.data && data.data.message) || 'Could not send the test. Please try again.');
+            return;
+          }
+          var words = {
+            sent: tr('urgentResultSent', 'sent'),
+            failed: tr('urgentResultFailed', 'FAILED'),
+            not_set_up: tr('urgentResultNotSetUp', 'not set up'),
+          };
+          var r = data.data;
+          var failed = r.telegram === 'failed' || r.call === 'failed' || r.text === 'failed';
+          setMsg(failed ? 'err' : 'ok', [
+            tr('urgentChannelTelegram', 'Telegram') + ': ' + (words[r.telegram] || r.telegram),
+            tr('urgentChannelCall', 'Call') + ': ' + (words[r.call] || r.call),
+            tr('urgentChannelText', 'Text') + ': ' + (words[r.text] || r.text),
+          ].join(' · '));
+        })
+        .catch(function () { setMsg('err', 'Network error. Please try again.'); })
+        .finally(function () { busy = false; refreshButtons(); });
+    });
+
+    post('smva_urgent_alert_status')
+      .then(function (data) {
+        if (!data.success) {
+          setMsg('err', (data.data && data.data.message) || tr('urgentCouldNotLoad', 'Could not load these settings. Reload the page to try again.'));
+          return;
+        }
+        status = data.data;
+        enabledEl.disabled = false;
+        showStatus();
+      })
+      .catch(function () { setMsg('err', tr('urgentCouldNotLoad', 'Could not load these settings. Reload the page to try again.')); });
+  })();
+
+
   // ── Email a caller, and returning-caller recall ────────────────────────────
   // The documents live on the backend: it composes the email mid-call and its
   // answer is what decides whether the agent may tell the caller anything was
@@ -3214,11 +3342,19 @@ jQuery(function($){
               var created = l.created_at ? new Date(l.created_at).toLocaleString() : '—';
               var email = l.email ? String(l.email) : '';
               var phone = l.phone ? String(l.phone) : '';
-              return '<tr><td style="font-size:12px;white-space:nowrap">'+esc(created)+'</td>'+ 
+              // Only outcomes the owner can act on or rely on. 'duplicate' and
+              // 'transferred' mean someone already knows.
+              var alertBadge = '';
+              if (l.alert_status === 'sent') {
+                  alertBadge = ' <span style="font-size:11px;padding:2px 8px;background:#ecfdf5;color:#047857;border-radius:10px;white-space:nowrap">'+esc(tr('leadAlertSent','Alert sent'))+'</span>';
+              } else if (l.alert_status === 'failed' || l.alert_status === 'rate_limited') {
+                  alertBadge = ' <span title="'+esc(tr('leadAlertFailedHelp','This lead was marked urgent, but no alert could be confirmed. Call them back as soon as you can.'))+'" style="font-size:11px;padding:2px 8px;background:#fef2f2;color:#b91c1c;border-radius:10px;white-space:nowrap">'+esc(tr('leadAlertFailed','Alert failed'))+'</span>';
+              }
+              return '<tr><td style="font-size:12px;white-space:nowrap">'+esc(created)+'</td>'+
               '<td>'+esc(l.name||'—')+'</td>'+ 
               '<td>'+(email?'<a href="mailto:'+esc(email)+'">'+esc(email)+'</a>':'—')+'</td>'+ 
               '<td>'+(phone?'<a href="tel:'+esc(phone)+'">'+esc(phone)+'</a>':'—')+'</td>'+ 
-              '<td><span style="font-size:11px;padding:2px 8px;background:#eff6ff;color:#1d4ed8;border-radius:10px">'+esc(l.source||'—')+'</span></td>'+ 
+              '<td><span style="font-size:11px;padding:2px 8px;background:#eff6ff;color:#1d4ed8;border-radius:10px">'+esc(l.source||'—')+'</span>'+alertBadge+'</td>'+
               '<td style="font-size:12px;color:#6b7280;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(l.notes||'—')+'</td>'+ 
               '<td><button class="button button-small smva-lead-del" data-id="'+esc(l.id||'')+'">Delete</button></td></tr>';
           }).join('');

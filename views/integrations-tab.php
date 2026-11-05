@@ -396,5 +396,43 @@ $smva_woo_enabled = get_option( 'smva_woo_enabled', '0' ) === '1';
 
             <input type="hidden" id="smva-transfer-json" value="<?php echo esc_attr( $smva_transfer_json ); ?>">
         </div>
+
+        <?php // Urgent alerts. Always shown: a Telegram group can carry them with no phone number connected. ?>
+        <div class="smva-integration-card" id="smva-urgent-card">
+            <div class="smva-int-header">
+                <div class="smva-int-grow">
+                    <div class="smva-int-name"><?php esc_html_e( 'Urgent alerts', 'studiometa-voice-ai' ); ?></div>
+                    <div class="smva-int-sub"><?php esc_html_e( 'Tell your team right away, at any hour, when the agent marks a request urgent', 'studiometa-voice-ai' ); ?></div>
+                </div>
+            </div>
+
+            <label class="smva-transfer-toggle">
+                <input type="checkbox" id="smva-urgent-enabled" disabled>
+                <span><?php esc_html_e( 'Send me urgent alerts', 'studiometa-voice-ai' ); ?></span>
+            </label>
+
+            <div id="smva-urgent-body" class="smva-hidden">
+                <div class="smva-int-hint" id="smva-urgent-telegram"></div>
+                <div class="smva-int-hint" id="smva-urgent-phone"></div>
+
+                <div class="smva-transfer-field">
+                    <label class="smva-phone-label" for="smva-urgent-number"><?php esc_html_e( 'On-call number', 'studiometa-voice-ai' ); ?></label>
+                    <input type="tel" id="smva-urgent-number" class="smva-int-token-input" placeholder="+15551234567" autocomplete="off">
+                </div>
+
+                <div class="smva-int-hint">
+                    <?php esc_html_e( 'This phone gets a call at any hour, even at night, plus a text with the caller&rsquo;s number. Both come from your own Twilio number and are billed by Twilio. Use a mobile, in E.164 format, and not the number your agent answers. On US numbers, texts may be blocked unless your number is registered for A2P messaging, so do not rely on the text alone.', 'studiometa-voice-ai' ); ?>
+                </div>
+                <div class="smva-int-hint">
+                    <?php esc_html_e( 'The agent decides what is urgent from the rules for your business type, so an alert is not guaranteed for every request. Your agent only tells a caller the team was alerted when an alert was confirmed sent. Dental, clinic and law firm alerts leave out what the person said, which stays in your Leads tab. Mute settings on Telegram can silence the group, so test this before you rely on it.', 'studiometa-voice-ai' ); ?>
+                </div>
+            </div>
+
+            <div class="smva-transfer-footer">
+                <button type="button" class="smva-btn smva-btn-primary smva-btn-sm" id="smva-urgent-save" disabled><?php esc_html_e( 'Save alert settings', 'studiometa-voice-ai' ); ?></button>
+                <button type="button" class="smva-btn smva-btn-ghost smva-btn-sm" id="smva-urgent-test" disabled><?php esc_html_e( 'Send test alert', 'studiometa-voice-ai' ); ?></button>
+                <span id="smva-urgent-msg" class="smva-int-msg"></span>
+            </div>
+        </div>
     </div>
 </div><!-- .smva-tab-content -->

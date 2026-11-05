@@ -4,7 +4,7 @@ Donate link: https://studiometa.io/
 Tags: ai receptionist, woocommerce chatbot, woocommerce, voice assistant, appointment booking
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 1.13.0
+Stable tag: 1.14.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -13,16 +13,14 @@ AI voice & chat receptionist for WordPress. Answers 24/7, books appointments, an
 
 == Description ==
 
-**StudioMeta** turns your WordPress site into a 24/7 AI receptionist — a real-time AI voice agent and AI chat widget that answers visitors by voice or text, books real appointments on your calendar, and, on a WooCommerce store, answers "where is my order?" and product questions from your own live data. It only hands off to a human when it should.
-
-It answers from your own site content, docs and pages — not a canned script.
+**StudioMeta** turns your WordPress site into a 24/7 AI receptionist — a real-time AI voice agent and AI chat widget that answers visitors by voice or text, books real appointments on your calendar, and, on a WooCommerce store, answers "where is my order?" and product questions from your own live data.
 
 **Every install includes a free trial — no signup, no credit card required.** Click "Start Free Trial" to get 30 voice minutes and 100 chat messages, for 30 days.
 
 = Why an AI voice agent, not just another chat widget? =
 
 * **Answers by real-time voice, not just text** — visitors talk to it like a phone call, right in the browser
-* **Books real appointments** — checks your working hours and books open calendar slots on the spot, and visitors can move or cancel them later, no calendar tool or webhook required
+* **Books real appointments** — checks your working hours and books open calendar slots on the spot, and visitors can move or cancel them later
 * **Trained on your own content** — point it at your site, docs or PDFs and it builds a knowledge base in one click
 * **No API key to manage** — the AI runs on our hosted infrastructure
 * **No coding required** — install, click Start Free Trial, and the widget is live
@@ -33,7 +31,7 @@ It answers from your own site content, docs and pages — not a canned script.
 * **AI live chat** — the same agent in a classic chat widget, for visitors who prefer typing
 * **Appointment booking** — books real calendar slots during the conversation, with your own services, staff and add-ons
 * **Google Calendar sync** — connect in one click, no API key; busy times stay off what visitors are offered
-* **Move or cancel by voice, chat or phone** — visitors change their own appointment in the conversation; a one-time code emailed to them stops anyone else from doing it, and you get an email for every change
+* **Move or cancel by voice, chat or phone** — visitors change their own appointment in the conversation, confirmed by an emailed code, and you get an email for every change
 * **Confirmation and reminder emails** — each booking gets a confirmation with an add-to-calendar and a cancel link, and a reminder the day before
 * **Text reminders and confirmation calls** — optional, from your own Twilio number, only to visitors who say yes
 * **Multi-language** — English, Persian (فارسی), Arabic, French, Spanish, and more, auto-detected per visitor
@@ -41,8 +39,9 @@ It answers from your own site content, docs and pages — not a canned script.
 * **Customizable widget** — color, position (bottom-left/right), style (FAB or pill), six ready themes
 * **Gutenberg block** — place the widget inline in any page or post, no shortcode needed
 * **Agent customization** — name, voice, response style, instructions, timezone and suggested-question chips
-* **WooCommerce store assistant** — answers order and product questions from your own store: order status for guest checkouts as well as account holders, live prices, stock, specifications, and a one-click link that fills the cart and opens checkout
+* **WooCommerce store assistant** — answers order and product questions from your own store: order status, live prices, stock, specifications, and a one-click link that fills the cart and opens checkout
 * **Answers your phone too** — connect your own Twilio number and the same agent answers real phone calls, and, if you turn it on, remembers returning callers
+* **Urgent alerts** — optional Telegram post, phone call and text when a request is urgent, at any hour
 * **Smart Navigation** — opens the page a visitor asks for, such as pricing or contact, mid-conversation
 * **Live chat with your team** — visitors who ask for a person reach your team via Telegram, on your site
 * **CRM integration** — connect your own HubSpot account and every call and chat logs as a contact with notes
@@ -64,11 +63,11 @@ It answers from your own site content, docs and pages — not a canned script.
 
 = Upgrading to a paid plan =
 
-If you want unlimited or higher quotas, visit [studiometa.io/pricing](https://studiometa.io/pricing/). After purchase, your widget reactivates automatically within 5 minutes — no need to copy and paste a license key.
+If you want unlimited or higher quotas, visit [studiometa.io/pricing](https://studiometa.io/pricing/). After purchase, your widget reactivates automatically within 5 minutes.
 
 == External services ==
 
-**This plugin connects to external services provided by StudioMeta to function.** This is required because the plugin is an interface to a hosted AI assistant. The following services are used:
+**This plugin connects to external services provided by StudioMeta to function.** This is required because the plugin is an interface to a hosted AI assistant.
 
 = 1. StudioMeta Voice AI API (api2.studiometa.io) =
 
@@ -171,7 +170,7 @@ You can disconnect at any time from **Voice AI → Appointments**, or by revokin
 * When someone calls your connected number: Twilio sends the call to StudioMeta's servers, and the caller's audio and the agent's replies are streamed for the duration of the call
 * If you turn on text reminders or confirmation calls under **Appointments**: the day before, StudioMeta's servers text or call, from your number, visitors who said yes when booking
 
-**Data sent:** your Twilio Account SID and Auth Token (stored encrypted on StudioMeta's servers, never in your WordPress database), the phone number you connected, during calls the caller's audio, and for reminders the visitor's phone number, the appointment time and your business name. Phone calls are transcribed on our servers exactly as widget calls are, and recorded only if you turn on Save call audio, with the same 30-day retention for the audio.
+**Data sent:** your Twilio Account SID and Auth Token (stored encrypted on StudioMeta's servers, never in your WordPress database), the phone number you connected, during calls the caller's audio, for reminders the visitor's phone number, the appointment time and your business name, and for urgent alerts your on-call number and the person's details and request. Phone calls are transcribed on our servers exactly as widget calls are, and recorded only if you turn on Save call audio, with the same 30-day retention for the audio.
 
 **Data NOT sent:** your Twilio billing details, call recordings held in your Twilio account, or any other data from your Twilio account.
 
@@ -182,7 +181,7 @@ You can disconnect at any time from **Voice AI → Integrations**, or by removin
 
 = 8. Telegram (indirectly, via api2.studiometa.io) — optional, only if you connect a group =
 
-Lets your team take over a chat from your own Telegram group, connected under **Voice AI → Staff Requests**. The plugin never contacts Telegram itself; StudioMeta's servers relay messages. When a chat visitor asks for a person, the group receives their request, the contact details they gave and the conversation so far, then the messages exchanged while a team member chats with them. Those messages stay in your group, under Telegram's terms, until you delete them. Without a connected group nothing is sent to Telegram.
+Lets your team take over a chat from your own Telegram group, connected under **Voice AI → Staff Requests**. The plugin never contacts Telegram itself; StudioMeta's servers relay messages. When a chat visitor asks for a person, the group receives their request, the contact details they gave and the conversation so far, then the messages exchanged while a team member chats with them. With urgent alerts on, the group also gets the contact details of anyone marked urgent and, except on dental, clinic and law firm sites, their request. Those messages stay in your group, under Telegram's terms, until you delete them. Without a connected group nothing is sent to Telegram.
 
 * Telegram Terms of Service: [https://telegram.org/tos](https://telegram.org/tos)
 * Telegram Privacy Policy: [https://telegram.org/privacy](https://telegram.org/privacy)
@@ -297,6 +296,12 @@ Source: https://github.com/rastikerdar/vazirmatn
 
 == Changelog ==
 
+= 1.14.0 =
+* New: urgent alerts under Voice AI → Integrations. When the agent marks a request urgent, it posts in your Telegram group, and calls and texts an on-call number from your own Twilio number. Off until you turn it on, and you can send a real test alert first.
+* The agent says the team was alerted only when an alert was confirmed sent, and it does not promise that anyone will call or come.
+* The Leads tab shows whether each urgent lead's alert went out.
+* Home services and auto repair agents can now mark a request urgent. Agents on every site now tell someone in an emergency to call emergency services, and name 911 only when the person is clearly in Canada or the United States.
+
 = 1.13.0 =
 * New: an Appointments list under Appointments shows what is coming up and the last 30 days. Mark a past appointment as a no-show, or undo it.
 * The Results card counts no-shows and shows them as a share of past appointments. When someone who missed an appointment books again, the agent recommends a reminder.
@@ -323,13 +328,10 @@ Source: https://github.com/rastikerdar/vazirmatn
 * Health, veterinary, restaurant, home-services and auto-repair agents follow extra safety rules your own instructions cannot remove.
 * Call audio is now only saved if you turn on "Save call audio". Transcripts and summaries are unchanged.
 
-= 1.10.0 =
-* New: live chat with your team. Connect your team's Telegram group under Voice AI → Staff Requests. When a chat visitor asks for a person, the group gets their request and the conversation so far, and whoever taps "I'll take it" chats with them from Telegram while they stay on your site. The visitor sees how long they may wait.
-* If nobody takes it in the time you set, the request is saved and the visitor is told your team will get back to them, with a reference.
-* New: Staff Requests. What only a person can decide is recorded for your team to take, note and close, and visitors are told exactly the wording you choose. They can later ask where a request stands, with its reference and the email or phone they gave.
-* Replies to visitors are never sent from an administrator's email address.
-
 == Upgrade Notice ==
+
+= 1.14.0 =
+Adds urgent alerts: a Telegram post, a phone call and a text when the agent marks a request urgent. Off until you turn it on under Voice AI → Integrations.
 
 = 1.13.0 =
 Adds an appointments list where you can mark no-shows, and a no-show count on the Results card.

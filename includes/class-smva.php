@@ -244,6 +244,7 @@ class SMVA_Plugin {
             '<p>' . $kept . ' ' . esc_html__( 'Contact details a visitor gives the agent (such as a name, email address or phone number) are also stored on this site so the site owner can follow up.', 'studiometa-voice-ai' ) . '</p>' .
             '<p>' . esc_html__( 'If a visitor asks for something the agent cannot decide, the agent can pass the request to the site\'s staff. The request and the contact details given with it are stored on this site until the site owner deletes them, and are used only to answer it.', 'studiometa-voice-ai' ) . '</p>' .
             '<p>' . esc_html__( 'If a chat visitor asks to talk to a person and the site owner has connected a Telegram group, the request, the visitor\'s contact details and the conversation so far are sent to that group through Telegram, and the visitor\'s messages are relayed there while a staff member is chatting with them. Telegram\'s own privacy policy applies to messages in that group, and they stay there until the site owner deletes them.', 'studiometa-voice-ai' ) . '</p>' .
+            '<p>' . esc_html__( 'If the site owner has turned on urgent alerts and a visitor or caller reports something urgent, their name and contact details, and on most sites a short description of the request, are sent to the owner\'s Telegram group and by text message through Twilio, and the owner\'s phone is called with the caller\'s number. Telegram\'s and Twilio\'s own privacy policies apply to those messages.', 'studiometa-voice-ai' ) . '</p>' .
             '<p>' . esc_html__( 'Visitor IP addresses, WordPress account names and passwords are not sent to StudioMeta.', 'studiometa-voice-ai' ) . '</p>';
 
         wp_add_privacy_policy_content( __( 'StudioMeta Voice AI', 'studiometa-voice-ai' ), $content );
@@ -566,6 +567,9 @@ class SMVA_Plugin {
         add_action( 'wp_ajax_smva_phone_connect',      array( $this, 'ajax_phone_connect' ) );
         add_action( 'wp_ajax_smva_phone_disconnect',   array( $this, 'ajax_phone_disconnect' ) );
         add_action( 'wp_ajax_smva_save_transfer',      array( $this, 'ajax_save_transfer' ) );
+        add_action( 'wp_ajax_smva_urgent_alert_status', array( $this, 'ajax_urgent_alert_status' ) );
+        add_action( 'wp_ajax_smva_urgent_alert_save',   array( $this, 'ajax_urgent_alert_save' ) );
+        add_action( 'wp_ajax_smva_urgent_alert_test',   array( $this, 'ajax_urgent_alert_test' ) );
         add_action( 'wp_ajax_smva_hubspot_status',     array( $this, 'ajax_hubspot_status' ) );
 
         // Appointments
@@ -1349,6 +1353,26 @@ JS;
                 'confirmDisconnectPhone'   => __( 'Disconnect this number? Calls to it will no longer be answered by your agent.', 'studiometa-voice-ai' ),
                 'confirmDisconnectGcal'    => __( 'Disconnect Google Calendar? Booking will keep working from your working hours alone.', 'studiometa-voice-ai' ),
                 'noDepartments'            => __( 'No departments yet. Add one to let the agent transfer callers.', 'studiometa-voice-ai' ),
+                /* translators: %s: the name of the connected Telegram group */
+                'urgentTelegramOn'         => __( 'Telegram: posts to %s', 'studiometa-voice-ai' ),
+                'urgentTelegramOff'        => __( 'Telegram: not connected. Connect a group under Voice AI → Staff Requests.', 'studiometa-voice-ai' ),
+                'urgentPhoneOn'            => __( 'Call and text: ready', 'studiometa-voice-ai' ),
+                'urgentPhoneNoNumber'      => __( 'Call and text: enter an on-call number below.', 'studiometa-voice-ai' ),
+                'urgentPhoneNoTwilio'      => __( 'Call and text: connect your Twilio number above first.', 'studiometa-voice-ai' ),
+                'urgentBadNumber'          => __( 'Enter the on-call number in E.164 format, e.g. +15551234567.', 'studiometa-voice-ai' ),
+                'urgentSaved'              => __( 'Urgent alert settings saved.', 'studiometa-voice-ai' ),
+                'urgentSaveFirst'          => __( 'Save your changes first, then send a test.', 'studiometa-voice-ai' ),
+                'urgentSending'            => __( 'Sending a real test alert…', 'studiometa-voice-ai' ),
+                'urgentResultSent'         => __( 'sent', 'studiometa-voice-ai' ),
+                'urgentResultFailed'       => __( 'FAILED', 'studiometa-voice-ai' ),
+                'urgentResultNotSetUp'     => __( 'not set up', 'studiometa-voice-ai' ),
+                'urgentChannelTelegram'    => __( 'Telegram', 'studiometa-voice-ai' ),
+                'urgentChannelCall'        => __( 'Call', 'studiometa-voice-ai' ),
+                'urgentChannelText'        => __( 'Text', 'studiometa-voice-ai' ),
+                'urgentCouldNotLoad'       => __( 'Could not load these settings. Reload the page to try again.', 'studiometa-voice-ai' ),
+                'leadAlertSent'            => __( 'Alert sent', 'studiometa-voice-ai' ),
+                'leadAlertFailed'          => __( 'Alert failed', 'studiometa-voice-ai' ),
+                'leadAlertFailedHelp'      => __( 'This lead was marked urgent, but no alert could be confirmed. Call them back as soon as you can.', 'studiometa-voice-ai' ),
                 'newDepartment'            => __( 'New department', 'studiometa-voice-ai' ),
                 'remove'                   => __( 'Remove', 'studiometa-voice-ai' ),
                 'department'               => __( 'Department', 'studiometa-voice-ai' ),
@@ -4571,6 +4595,69 @@ JS;
             'message'     => 'Transfer settings saved.',
             'departments' => $departments,
         ) );
+    }
+
+    /**
+     * POST to /plugin/urgent-alert/{path} and return the decoded answer. Ends the
+     * request with the backend's own reason on failure: it decides what can be
+     * saved, and its words are what the owner needs to see.
+     */
+    private function urgent_alert_backend( $path, $fields = array() ) {
+        check_ajax_referer( 'smva_nonce', 'nonce' );
+        $this->require_admin_capability();
+
+        // A test waits on Telegram and on Twilio, each of which may take a while.
+        $response = $this->api_post_json(
+            '/plugin/urgent-alert/' . $path,
+            array_merge( $this->get_api_credentials(), $fields ),
+            30
+        );
+        if ( is_wp_error( $response ) ) {
+            wp_send_json_error( array( 'message' => __( 'Could not reach StudioMeta. Try again in a minute.', 'studiometa-voice-ai' ) ) );
+        }
+        $data = json_decode( wp_remote_retrieve_body( $response ), true );
+        if ( wp_remote_retrieve_response_code( $response ) >= 400 || ! is_array( $data ) ) {
+            $message = is_array( $data ) && ! empty( $data['error'] )
+                ? sanitize_text_field( $data['error'] )
+                : __( 'StudioMeta could not do that right now. Try again in a minute.', 'studiometa-voice-ai' );
+            wp_send_json_error( array( 'message' => $message ) );
+        }
+        return $data;
+    }
+
+    private function send_urgent_alert_status( $data ) {
+        wp_send_json_success( array(
+            'enabled'         => ! empty( $data['enabled'] ),
+            'number'          => sanitize_text_field( (string) ( $data['number'] ?? '' ) ),
+            'telegram_linked' => ! empty( $data['telegram_linked'] ),
+            'chat_title'      => sanitize_text_field( (string) ( $data['chat_title'] ?? '' ) ),
+            'phone_connected' => ! empty( $data['phone_connected'] ),
+        ) );
+    }
+
+    public function ajax_urgent_alert_status() {
+        $this->send_urgent_alert_status( $this->urgent_alert_backend( 'status' ) );
+    }
+
+    public function ajax_urgent_alert_save() {
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in urgent_alert_backend().
+        $enabled = '1' === sanitize_text_field( wp_unslash( $_POST['enabled'] ?? '0' ) );
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in urgent_alert_backend().
+        $number = preg_replace( '/[\s()\-.]/', '', sanitize_text_field( wp_unslash( $_POST['number'] ?? '' ) ) );
+
+        $this->send_urgent_alert_status( $this->urgent_alert_backend( 'settings', array(
+            'enabled' => $enabled,
+            'number'  => $number,
+        ) ) );
+    }
+
+    public function ajax_urgent_alert_test() {
+        $data    = $this->urgent_alert_backend( 'test' );
+        $results = array();
+        foreach ( array( 'telegram', 'call', 'text' ) as $channel ) {
+            $results[ $channel ] = sanitize_key( (string) ( $data[ $channel ] ?? 'failed' ) );
+        }
+        wp_send_json_success( $results );
     }
 
     public function ajax_hubspot_status() {
