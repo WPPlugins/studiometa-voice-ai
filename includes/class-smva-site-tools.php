@@ -159,8 +159,13 @@ class SMVA_Site_Tools {
 			);
 		}
 
-		$probe = wp_remote_post( $endpoint . '?secret=' . rawurlencode( $secret ), array(
-			'headers'     => array( 'Content-Type' => 'application/json' ),
+		// The header, not ?secret=: a query string lands in every access log
+		// between here and PHP.
+		$probe = wp_remote_post( $endpoint, array(
+			'headers'     => array(
+				'Content-Type'  => 'application/json',
+				'X-Smva-Secret' => $secret,
+			),
 			'body'        => wp_json_encode( array(
 				'tool_name' => self::PING_TOOL,
 				'arguments' => array(),

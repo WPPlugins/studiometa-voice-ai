@@ -2854,27 +2854,73 @@
       }
       return str;
     }
+    /*
+     * Message text → HTML, built so that nothing the message says can become
+     * markup of its own.
+     *
+     * The links are found in the RAW text, in one pass, and each piece is
+     * escaped on its own as it is written out. The version this replaced
+     * escaped first and then ran three regexes over the HTML it had already
+     * built; the bare-domain pass could not reliably tell it was inside an
+     * href it had just written, inserted a second <a> there, and so let a
+     * crafted URL close the attribute and add an event handler. Messages come
+     * from the agent and from staff on Telegram, so that was script on the
+     * merchant's own origin. Never regex over generated HTML here again.
+     *
+     * Emphasis is marked before tokenising, with private-use characters, so a
+     * **bold** run may still wrap a link; the markers only ever turn into the
+     * fixed tags below.
+     */
+    var SMVA_EM = { bOpen: '', bClose: '', iOpen: '', iClose: '' };
+    var SMVA_LINK_RE = new RegExp(
+        // [label](https://…)
+        '\\[([^\\]\\n]+)\\]\\((https?:\\/\\/[^\\s)\\uE000-\\uE003]+)\\)'
+        // https://…
+        + '|(https?:\\/\\/[^\\s<>"\'()\\uE000-\\uE003]+)'
+        // bare domain, e.g. aarenocare.ca — not the tail of an email or a longer word
+        + '|(?<![A-Za-z0-9@._\\/-])((?:[A-Za-z0-9-]+\\.)+(?:ca|com|net|org|io|co|info|biz)(?![A-Za-z0-9-])(?:\\/[^\\s<>"\'()\\uE000-\\uE003]*)?)',
+        'g'
+    );
+    function smvaSafeHref(raw) {
+        try {
+            var u = new URL(raw);
+            return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : null;
+        } catch (e) { return null; }
+    }
+    function smvaTextHtml(s) {
+        return esc(smvaIsolateNumbers(s))
+            .replace(//g, '<strong>').replace(//g, '</strong>')
+            .replace(//g, '<em>').replace(//g, '</em>')
+            .replace(/\n/g, '<br>');
+    }
+    function smvaLinkHtml(label, href) {
+        var safe = smvaSafeHref(href.replace(/[-]/g, ''));
+        if (!safe) return smvaTextHtml(label);
+        return '<a href="' + esc(safe) + '" target="_blank" rel="noopener nofollow" style="color:inherit;text-decoration:underline;word-break:break-all;">' + smvaTextHtml(label) + '</a>';
+    }
     function formatMsg(text) {
-      text = persianToWestern(text);
-      // Before escaping and before the autolink passes, so the isolates ride
-      // through both as ordinary characters. The pattern this replaced only
-      // matched a 3-3-4 number, which missed every number the agent wrote in
-      // any other shape.
-      text = smvaIsolateNumbers(text);
-      var escaped = esc(text);
-      // Step 1: markdown links [text](url) → <a>
-      escaped = escaped.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;word-break:break-all;">$1</a>');
-      // Step 2: plain https?:// URLs not already in href
-      escaped = escaped.replace(/(?<!href=["'])(https?:\/\/[^\s<>"\)]+)/g, '<a href="$1" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;word-break:break-all;">$1</a>');
-      // Step 3: bare domains (e.g. aarenocare.ca) not already linked
-      escaped = escaped.replace(/(?<![\/"\'=@])((?:[a-zA-Z0-9-]+\.)+(?:ca|com|net|org|io|co|info|biz)(?:\/[^\s<>"\)]*)?)/g, function(m, p1, offset, str) { var before = str.substring(Math.max(0,offset-20),offset); if (/href=|https?:\/\/|@[a-zA-Z]/.test(before)) return m; return '<a href="https://' + m + '" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;word-break:break-all;">' + m + '</a>'; });
-      // **bold**
-      escaped = escaped.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-      // *italic*
-      escaped = escaped.replace(/\*(.+?)\*/g, '<em>$1</em>');
-      // newlines → <br>
-      escaped = escaped.replace(/\n/g, '<br>');
-      return escaped;
+      text = persianToWestern(String(text || '')).replace(/[-]/g, '');
+      text = text.replace(/\*\*(.+?)\*\*/g, SMVA_EM.bOpen + '$1' + SMVA_EM.bClose)
+                 .replace(/\*(.+?)\*/g, SMVA_EM.iOpen + '$1' + SMVA_EM.iClose);
+      var out = '', last = 0, m;
+      SMVA_LINK_RE.lastIndex = 0;
+      while ((m = SMVA_LINK_RE.exec(text)) !== null) {
+          var whole = m[0];
+          // Sentence punctuation after a URL belongs to the sentence.
+          var trail = '';
+          if (!m[1]) {
+              var t = whole.match(/[.,;:!?]+$/);
+              if (t) { trail = t[0]; whole = whole.slice(0, -trail.length); }
+          }
+          out += smvaTextHtml(text.slice(last, m.index));
+          if (m[1]) out += smvaLinkHtml(m[1], m[2]);
+          else if (m[3]) out += smvaLinkHtml(whole, whole);
+          else out += smvaLinkHtml(whole, 'https://' + whole);
+          out += smvaTextHtml(trail);
+          last = m.index + m[0].length;
+      }
+      out += smvaTextHtml(text.slice(last));
+      return out;
     }
     function updateChatUI() {
         const container = h('smva-msgs');
@@ -3220,13 +3266,31 @@ function renderOptions(p){
   if(typeof window.__smvaPushCard==='function')window.__smvaPushCard('options',p);
 }
 
+/*
+ * The link a url card opens, or null for no button. Only http(s). A value
+ * starting with one "/" is a page on this site; "//host" and "/\host" look the
+ * same at a glance but leave the site, so they must parse back to our own
+ * origin to count as one.
+ */
+function smvaCardUrl(text){
+  var raw=String(text||'').trim();
+  try{
+    if(raw.charAt(0)==='/'){
+      var local=new URL(raw,window.location.href);
+      return local.origin===window.location.origin?local.href:null;
+    }
+    var u=new URL(/^https?:\/\//i.test(raw)?raw:'https://'+raw);
+    return (u.protocol==='https:'||u.protocol==='http:')?u.href:null;
+  }catch(e){return null;}
+}
+
 function smvaDisplayTextCardHtml(p){
   var text=String(p.text), kind=(p.kind||'text').toLowerCase();
   var label=p.label||({email:'Email',phone:'Phone',url:'Link',address:'Address',text:'Info'}[kind]||'Info');
   var href=null,icon='\ud83d\udccb',primary='';
   if(kind==='email'){href='mailto:'+text;icon='\u2709\ufe0f';primary='Email';}
   else if(kind==='phone'){href='tel:'+text.replace(/[^\d+]/g,'');icon='\ud83d\udcde';primary='Call';}
-  else if(kind==='url'){href=/^https?:\/\//i.test(text)?text:(text.charAt(0)==='/'?text:'https://'+text);icon='\ud83d\udd17';primary='Open';}
+  else if(kind==='url'){href=smvaCardUrl(text);icon='\ud83d\udd17';primary='Open';}
   else if(kind==='address'){href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(text);icon='\ud83d\udccd';primary='Map';}
   var esc=smvaEscHtml;
   // phone/email/url are always written left-to-right regardless of the

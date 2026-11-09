@@ -4,7 +4,7 @@ Donate link: https://studiometa.io/
 Tags: ai receptionist, woocommerce chatbot, woocommerce, voice assistant, appointment booking
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 1.14.0
+Stable tag: 1.14.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -296,6 +296,13 @@ Source: https://github.com/rastikerdar/vazirmatn
 
 == Changelog ==
 
+= 1.14.1 =
+* Security: links in chat messages are now built safely. A specially crafted link in an agent or team reply could run code on your site in the visitor's browser.
+* Security: the lead forms that visitors' browsers send to your site are now limited per visitor, contacts sent to HubSpot from them are capped at 200 a day, and a flood of fake leads can no longer push out the real ones stored on your site.
+* Order status answers now only ever read customer notes, never private notes your team left on the order.
+* Settings restored from StudioMeta are checked before they are saved, the widget colour must be a real colour, and call recordings in the dashboard only ever play as audio.
+* Visitors are counted by their own address behind Cloudflare automatically. Behind another proxy, name the header that carries it with the SMVA_TRUSTED_IP_HEADER constant.
+
 = 1.14.0 =
 * New: urgent alerts under Voice AI → Integrations. When the agent marks a request urgent, it posts in your Telegram group, and calls and texts an on-call number from your own Twilio number. Off until you turn it on, and you can send a real test alert first.
 * The agent says the team was alerted only when an alert was confirmed sent, and it does not promise that anyone will call or come.
@@ -323,12 +330,10 @@ Source: https://github.com/rastikerdar/vazirmatn
 * Law firm, real estate and gym agents now follow fixed rules your own instructions cannot remove, and "Optimize with AI" keeps every sentence about what your agent must not do or promise.
 * Train My Agent no longer stops when only the suggested questions fail.
 
-= 1.10.1 =
-* New: choose your business type (dental, medical, veterinary, restaurant, salon, home services, law firm, real estate, online store, auto repair, gym or general) and review suggested questions, quick-action buttons, appointment length and a starter prompt before anything changes. Anything you set yourself is left alone unless you tick it.
-* Health, veterinary, restaurant, home-services and auto-repair agents follow extra safety rules your own instructions cannot remove.
-* Call audio is now only saved if you turn on "Save call audio". Transcripts and summaries are unchanged.
-
 == Upgrade Notice ==
+
+= 1.14.1 =
+Security update: fixes a way a crafted link in a chat reply could run code in the visitor's browser, and limits abuse of the lead forms. Recommended for every site.
 
 = 1.14.0 =
 Adds urgent alerts: a Telegram post, a phone call and a text when the agent marks a request urgent. Off until you turn it on under Voice AI → Integrations.

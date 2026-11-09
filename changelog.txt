@@ -3,6 +3,11 @@
 The most recent releases are listed in readme.txt (as many as fit its
 5000-character limit). Everything before them is kept here.
 
+= 1.10.1 =
+* New: choose your business type (dental, medical, veterinary, restaurant, salon, home services, law firm, real estate, online store, auto repair, gym or general) and review suggested questions, quick-action buttons, appointment length and a starter prompt before anything changes. Anything you set yourself is left alone unless you tick it.
+* Health, veterinary, restaurant, home-services and auto-repair agents follow extra safety rules your own instructions cannot remove.
+* Call audio is now only saved if you turn on "Save call audio". Transcripts and summaries are unchanged.
+
 = 1.10.0 =
 * New: live chat with your team. Connect your team's Telegram group under Voice AI → Staff Requests. When a chat visitor asks for a person, the group gets their request and the conversation so far, and whoever taps "I'll take it" chats with them from Telegram while they stay on your site. The visitor sees how long they may wait.
 * If nobody takes it in the time you set, the request is saved and the visitor is told your team will get back to them, with a reference.

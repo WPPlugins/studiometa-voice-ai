@@ -1444,7 +1444,7 @@ function tr(key, fallback) {
       success: function (res) {
         window.SMVAAdminDebug.voiceSummary.lastResponse = res;
         window.SMVAAdminDebug.voiceSummary.lastResponseAt = Date.now();
-        if (!res.success) { $tbody.html('<tr><td colspan="5">' + (res.data || 'Error') + '</td></tr>'); return; }
+        if (!res.success) { $tbody.html('<tr><td colspan="5">' + escHtml(res.data || 'Error') + '</td></tr>'); return; }
         var payload = res.data || {};
         var sessions = payload.sessions || (payload.data && payload.data.sessions) || payload.items || payload.records || payload.results || payload.conversations || (Array.isArray(payload.data) ? payload.data : []) || [];
         if (!Array.isArray(sessions) && sessions && typeof sessions === 'object') { sessions = Object.keys(sessions).map(function(k){ return sessions[k]; }); }
@@ -1530,7 +1530,7 @@ function tr(key, fallback) {
       success: function (res) {
         window.SMVAAdminDebug.voiceSummary.lastTranscriptResponse = res;
         window.SMVAAdminDebug.voiceSummary.lastTranscriptAt = Date.now();
-        if (!res.success) { $('#smva-vs-transcript-body').html('<p>Error: ' + (res.data || 'Failed') + '</p>'); return; }
+        if (!res.success) { $('#smva-vs-transcript-body').html('<p>Error: ' + escHtml(res.data || 'Failed') + '</p>'); return; }
         var turns = res.data.transcript || [];
         if (!turns.length) { $('#smva-vs-transcript-body').html('<p><em>No transcript recorded.</em></p>'); return; }
         var html = '<div style="display:flex;flex-direction:column;gap:10px;">';
@@ -1703,7 +1703,7 @@ function tr(key, fallback) {
       url: smvaAdmin.ajaxUrl, method: 'POST',
       data: { action: 'smva_voice_summarize', nonce: smvaAdmin.nonce, session_id: VS.activeSession },
       success: function (res) {
-        if (!res.success) { $('#smva-vs-summary-text').html('<p style="color:red;">Error: ' + (res.data || 'Failed') + '</p>'); $btn.prop('disabled', false).text('Retry'); return; }
+        if (!res.success) { $('#smva-vs-summary-text').html('<p style="color:red;">Error: ' + escHtml(res.data || 'Failed') + '</p>'); $btn.prop('disabled', false).text('Retry'); return; }
         var summary = res.data.summary || '';
         $('#smva-vs-summary-text').html('<p>' + escHtml(summary) + '</p>');
         $btn.prop('disabled', false).text('Regenerate Summary');

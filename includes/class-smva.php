@@ -78,12 +78,147 @@ class SMVA_Plugin {
      * Very small public rate limit for widget quota checks.
      */
     private function check_public_rate_limit( $action, $ttl = 5 ) {
-        $ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'unknown';
-        $key = 'smva_rl_' . md5( $action . '|' . $ip );
+        $key = 'smva_rl_' . md5( $action . '|' . $this->client_ip() );
         if ( get_transient( $key ) ) {
             wp_send_json_error( array( 'message' => 'Too many requests. Please try again shortly.' ), 429 );
         }
         set_transient( $key, 1, absint( $ttl ) );
+    }
+
+    /**
+     * Allow at most $max calls per visitor in $window seconds. Unlike
+     * check_public_rate_limit() this lets a short burst through — the widget
+     * saves a name, an email and a phone one right after another — while still
+     * capping how much one visitor can send.
+     *
+     * The key is the action and the visitor, never anything else the request
+     * says: a key that included the posted field name let every new field
+     * name start a fresh limit.
+     */
+    private function check_public_rate_quota( $action, $max, $window ) {
+        $key   = 'smva_rlq_' . md5( $action . '|' . $this->client_ip() );
+        $count = (int) get_transient( $key );
+        if ( $count >= $max ) {
+            wp_send_json_error( array( 'message' => 'Too many requests. Please try again shortly.' ), 429 );
+        }
+        if ( 0 === $count ) {
+            set_transient( $key . '_until', time() + $window, $window );
+            set_transient( $key, 1, $window );
+        } else {
+            $remaining = (int) get_transient( $key . '_until' ) - time();
+            set_transient( $key, $count + 1, max( 1, $remaining ) );
+        }
+    }
+
+    /**
+     * The visitor's address, as rate limits count it.
+     *
+     * REMOTE_ADDR, or Cloudflare's CF-Connecting-IP when the request comes
+     * from a Cloudflare edge. Behind any other proxy or load balancer every
+     * visitor arrives from the proxy's own address, so the owner can name the
+     * header to trust. No other header is trusted by default, because
+     * without a proxy in front anyone can send it. Set it with
+     *   define( 'SMVA_TRUSTED_IP_HEADER', 'HTTP_CF_CONNECTING_IP' );
+     * or the smva_trusted_ip_header filter.
+     *
+     * IPv6 is counted per /64, the block one connection is normally given, so
+     * stepping through addresses inside it does not reset a limit.
+     */
+    private function client_ip() {
+        $ip     = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+        $header = apply_filters( 'smva_trusted_ip_header', defined( 'SMVA_TRUSTED_IP_HEADER' ) ? SMVA_TRUSTED_IP_HEADER : '' );
+        // Cloudflare needs no setting: when the request really comes from one
+        // of its edges, its CF-Connecting-IP header is the visitor. From any
+        // other address that header is just text the caller wrote. Without
+        // this, every visitor reaching the site through one edge would share
+        // one limit.
+        if ( ( ! is_string( $header ) || '' === $header ) && self::is_cloudflare_ip( $ip ) ) {
+            $header = 'HTTP_CF_CONNECTING_IP';
+        }
+        if ( is_string( $header ) && '' !== $header && ! empty( $_SERVER[ $header ] ) ) {
+            // X-Forwarded-For style lists: the first entry is the client.
+            $first = trim( explode( ',', sanitize_text_field( wp_unslash( $_SERVER[ $header ] ) ) )[0] );
+            if ( filter_var( $first, FILTER_VALIDATE_IP ) ) {
+                $ip = $first;
+            }
+        }
+        if ( filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6 ) ) {
+            $packed = inet_pton( $ip );
+            if ( false !== $packed ) {
+                $ip = inet_ntop( substr( $packed, 0, 8 ) . str_repeat( "\0", 8 ) ) . '/64';
+            }
+        }
+        return '' !== $ip ? $ip : 'unknown';
+    }
+
+    /**
+     * Whether $ip is one of Cloudflare's published edge addresses
+     * (https://www.cloudflare.com/ips/). They change rarely; an edge missing
+     * here only means its visitors are counted by the edge address, as before.
+     */
+    private static function is_cloudflare_ip( $ip ) {
+        static $ranges = array(
+            '173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22',
+            '141.101.64.0/18', '108.162.192.0/18', '190.93.240.0/20', '188.114.96.0/20',
+            '197.234.240.0/22', '198.41.128.0/17', '162.158.0.0/15', '104.16.0.0/13',
+            '104.24.0.0/14', '172.64.0.0/13', '131.0.72.0/22',
+            '2400:cb00::/32', '2606:4700::/32', '2803:f800::/32', '2405:b500::/32',
+            '2405:8100::/32', '2a06:98c0::/29', '2c0f:f248::/32',
+        );
+        $packed = filter_var( $ip, FILTER_VALIDATE_IP ) ? inet_pton( $ip ) : false;
+        if ( false === $packed ) {
+            return false;
+        }
+        foreach ( $ranges as $range ) {
+            list( $net, $bits ) = explode( '/', $range );
+            $net = inet_pton( $net );
+            if ( strlen( $net ) !== strlen( $packed ) ) {
+                continue;
+            }
+            $bytes = intdiv( (int) $bits, 8 );
+            $rest  = (int) $bits % 8;
+            if ( substr( $packed, 0, $bytes ) !== substr( $net, 0, $bytes ) ) {
+                continue;
+            }
+            if ( 0 === $rest ) {
+                return true;
+            }
+            $mask = ( 0xFF << ( 8 - $rest ) ) & 0xFF;
+            if ( ( ord( $packed[ $bytes ] ) & $mask ) === ( ord( $net[ $bytes ] ) & $mask ) ) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether one more contact may go to HubSpot today. These pushes start
+     * from a public endpoint, so without a ceiling a script could fill the
+     * merchant's CRM with made-up contacts.
+     */
+    private function hubspot_push_allowed() {
+        $key  = 'smva_hs_push_' . gmdate( 'Ymd' );
+        $sent = (int) get_transient( $key );
+        if ( $sent >= (int) apply_filters( 'smva_hubspot_daily_push_limit', 200 ) ) {
+            return false;
+        }
+        set_transient( $key, $sent + 1, DAY_IN_SECONDS );
+        return true;
+    }
+
+    /**
+     * Whether a NEW local lead may be started this hour. Updates to a lead
+     * already stored always go through. Without this, a script could push
+     * every real lead out of the 200-lead list in a few minutes.
+     */
+    private function new_local_lead_allowed() {
+        $key   = 'smva_new_leads_' . gmdate( 'YmdH' );
+        $count = (int) get_transient( $key );
+        if ( $count >= (int) apply_filters( 'smva_new_local_leads_per_hour', 60 ) ) {
+            return false;
+        }
+        set_transient( $key, $count + 1, HOUR_IN_SECONDS );
+        return true;
     }
 
     private function get_local_leads() {
@@ -95,8 +230,24 @@ class SMVA_Plugin {
         if ( ! is_array( $leads ) ) {
             $leads = array();
         }
-        // Keep the local fallback lightweight.
-        $leads = array_slice( array_values( $leads ), -200 );
+        $leads = array_values( $leads );
+        // Keep the local fallback lightweight. When it is over the limit, the
+        // oldest leads the owner was never emailed about (fragments, or
+        // anything without a request) go first; complete leads are kept.
+        $max = 200;
+        if ( count( $leads ) > $max ) {
+            $excess = count( $leads ) - $max;
+            foreach ( $leads as $i => $lead ) {
+                if ( $excess <= 0 ) {
+                    break;
+                }
+                if ( empty( $lead['notified_at'] ) ) {
+                    unset( $leads[ $i ] );
+                    $excess--;
+                }
+            }
+            $leads = array_slice( array_values( $leads ), -$max );
+        }
         update_option( 'smva_local_leads', $leads, false );
     }
 
@@ -116,8 +267,8 @@ class SMVA_Plugin {
         $session_id = sanitize_key( $session_id ? $session_id : 'session_' . wp_generate_uuid4() );
         $field      = sanitize_text_field( $field );
         $label      = sanitize_text_field( $label );
-        $value      = sanitize_text_field( $value );
-        $source     = sanitize_text_field( $source );
+        $value      = mb_substr( sanitize_text_field( $value ), 0, 1000 );
+        $source     = mb_substr( sanitize_text_field( $source ), 0, 100 );
 
         if ( '' === $value ) {
             return false;
@@ -131,7 +282,7 @@ class SMVA_Plugin {
         foreach ( $leads as &$lead ) {
             if ( isset( $lead['id'] ) && $lead['id'] === $id ) {
                 $found = true;
-                $lead[ $key ] = 'notes' === $key && ! empty( $lead['notes'] ) ? trim( $lead['notes'] . "\n" . $value ) : $value;
+                $lead[ $key ] = 'notes' === $key && ! empty( $lead['notes'] ) ? mb_substr( trim( $lead['notes'] . "\n" . $value ), 0, 5000 ) : $value;
                 $lead['updated_at'] = current_time( 'mysql' );
                 $lead['source'] = $source ?: ( $lead['source'] ?? 'Widget local fallback' );
                 break;
@@ -140,6 +291,9 @@ class SMVA_Plugin {
         unset( $lead );
 
         if ( ! $found ) {
+            if ( ! $this->new_local_lead_allowed() ) {
+                return false;
+            }
             $leads[] = array(
                 'id'         => $id,
                 'created_at' => current_time( 'mysql' ),
@@ -168,12 +322,12 @@ class SMVA_Plugin {
      */
     private function upsert_local_lead_complete( $session_id, $fields, $source = 'widget' ) {
         $session_id = sanitize_key( $session_id ? $session_id : 'session_' . wp_generate_uuid4() );
-        $source     = sanitize_text_field( $source );
+        $source     = mb_substr( sanitize_text_field( $source ), 0, 100 );
         $id         = 'local_' . md5( $session_id );
 
         $incoming = array();
         foreach ( array( 'name', 'email', 'phone', 'company', 'notes' ) as $k ) {
-            $incoming[ $k ] = isset( $fields[ $k ] ) ? sanitize_text_field( $fields[ $k ] ) : '';
+            $incoming[ $k ] = isset( $fields[ $k ] ) ? mb_substr( sanitize_text_field( $fields[ $k ] ), 0, 'notes' === $k ? 5000 : 200 ) : '';
         }
 
         $leads = $this->get_local_leads();
@@ -184,7 +338,7 @@ class SMVA_Plugin {
                 foreach ( $incoming as $k => $v ) {
                     if ( '' === $v ) { continue; }
                     if ( 'notes' === $k && ! empty( $lead['notes'] ) && false === strpos( $lead['notes'], $v ) ) {
-                        $lead['notes'] = trim( $lead['notes'] . "\n" . $v );
+                        $lead['notes'] = mb_substr( trim( $lead['notes'] . "\n" . $v ), 0, 5000 );
                     } else {
                         $lead[ $k ] = $v;
                     }
@@ -197,6 +351,9 @@ class SMVA_Plugin {
         unset( $lead );
 
         if ( ! $found ) {
+            if ( ! $this->new_local_lead_allowed() ) {
+                return false;
+            }
             $leads[] = array(
                 'id'         => $id,
                 'created_at' => current_time( 'mysql' ),
@@ -864,55 +1021,60 @@ class SMVA_Plugin {
         $agent = json_decode( wp_remote_retrieve_body( $r ), true );
         if ( empty( $agent ) || ! is_array( $agent ) ) return;
 
+        // Everything below came over the network. Each value is sanitized for
+        // what it is before it is stored, because these options reach the
+        // widget on every page: a compromised or spoofed backend must not be
+        // able to plant markup or CSS on the merchant's site through them.
+        $text = function ( $key ) use ( $agent ) {
+            return isset( $agent[ $key ] ) && is_scalar( $agent[ $key ] ) ? sanitize_text_field( (string) $agent[ $key ] ) : '';
+        };
+
         // Restore language
-        if ( ! empty( $agent['language'] ) ) {
-            update_option( 'smva_lang', $agent['language'] );
+        if ( '' !== $text( 'language' ) ) {
+            update_option( 'smva_lang', $text( 'language' ) );
         }
 
         // Restore extra languages
         if ( isset( $agent['extra_langs'] ) && is_array( $agent['extra_langs'] ) ) {
-            update_option( 'smva_extra_langs', wp_json_encode( $agent['extra_langs'] ) );
+            update_option( 'smva_extra_langs', wp_json_encode( array_values( array_map( 'sanitize_text_field', array_filter( $agent['extra_langs'], 'is_scalar' ) ) ) ) );
         }
 
         // Restore suggested questions
         if ( isset( $agent['suggested_questions'] ) ) {
             $sq = $agent['suggested_questions'];
+            if ( is_string( $sq ) && '' !== $sq ) {
+                $sq = json_decode( $sq, true );
+            }
             if ( is_array( $sq ) ) {
-                update_option( 'smva_suggested_questions', wp_json_encode( $sq ) );
-            } elseif ( is_string( $sq ) && ! empty( $sq ) ) {
-                update_option( 'smva_suggested_questions', $sq );
+                update_option( 'smva_suggested_questions', wp_json_encode( array_values( array_map( 'sanitize_text_field', array_filter( $sq, 'is_scalar' ) ) ) ) );
             }
         }
 
         // Restore greeting
-        if ( ! empty( $agent['first_message'] ) ) {
-            update_option( 'smva_greeting', $agent['first_message'] );
+        if ( ! empty( $agent['first_message'] ) && is_scalar( $agent['first_message'] ) ) {
+            update_option( 'smva_greeting', sanitize_textarea_field( (string) $agent['first_message'] ) );
         }
 
         // Restore agent identity settings
-        if ( ! empty( $agent['agent_name'] ) ) {
-            update_option( 'smva_agent_name', $agent['agent_name'] );
+        $plain = array(
+            'agent_name'      => 'smva_agent_name',
+            'voice_id'        => 'smva_voice_id',
+            'agent_timezone'  => 'smva_agent_timezone',
+            'response_style'  => 'smva_response_style',
+            'widget_position' => 'smva_widget_position',
+            'widget_style'    => 'smva_widget_style',
+        );
+        foreach ( $plain as $field => $option ) {
+            if ( '' !== $text( $field ) ) {
+                update_option( $option, $text( $field ) );
+            }
         }
-        if ( ! empty( $agent['voice_id'] ) ) {
-            update_option( 'smva_voice_id', $agent['voice_id'] );
+        if ( '' !== $text( 'webhook_url' ) ) {
+            update_option( 'smva_webhook_url', esc_url_raw( $text( 'webhook_url' ), array( 'https', 'http' ) ) );
         }
-        if ( ! empty( $agent['agent_timezone'] ) ) {
-            update_option( 'smva_agent_timezone', $agent['agent_timezone'] );
-        }
-        if ( ! empty( $agent['response_style'] ) ) {
-            update_option( 'smva_response_style', $agent['response_style'] );
-        }
-        if ( ! empty( $agent['webhook_url'] ) ) {
-            update_option( 'smva_webhook_url', $agent['webhook_url'] );
-        }
-        if ( ! empty( $agent['widget_position'] ) ) {
-            update_option( 'smva_widget_position', $agent['widget_position'] );
-        }
-        if ( ! empty( $agent['widget_style'] ) ) {
-            update_option( 'smva_widget_style', $agent['widget_style'] );
-        }
-        if ( ! empty( $agent['primary_color'] ) ) {
-            update_option( 'smva_widget_color', $agent['primary_color'] );
+        $color = sanitize_hex_color( $text( 'primary_color' ) );
+        if ( $color ) {
+            update_option( 'smva_widget_color', $color );
         }
 
         // Mark as synced
@@ -1494,7 +1656,9 @@ JS;
             'widgetMode'        => $mode,
             'plan'              => get_option( 'smva_plan', '' ),
             'quota'             => ( is_array( $quota ) && empty( $quota['error'] ) ) ? $quota : null,
-            'primaryColor'      => get_option( 'smva_widget_color', '#2563eb' ),
+            // Re-checked on the way out too, so a value stored before
+            // sanitize_hex_color was applied on save cannot reach the CSS.
+            'primaryColor'      => sanitize_hex_color( get_option( 'smva_widget_color', '#2563eb' ) ) ?: '#2563eb',
             'position'          => get_option( 'smva_widget_position', 'bottom-right' ),
             'widgetStyle'       => get_option( 'smva_widget_style', 'fab' ),
             'widgetTheme'       => get_option( 'smva_widget_theme', 'classic' ),
@@ -2315,7 +2479,18 @@ JS;
 
         foreach ( $fields as $post_key => $option_key ) {
             if ( isset( $_POST[ $post_key ] ) ) {
-                update_option( $option_key, sanitize_text_field( wp_unslash( $_POST[ $post_key ] ) ) );
+                $value = sanitize_text_field( wp_unslash( $_POST[ $post_key ] ) );
+                // Goes straight into the widget's CSS: only a real colour.
+                if ( 'smva_widget_color' === $option_key ) {
+                    $value = sanitize_hex_color( $value );
+                    if ( ! $value ) {
+                        continue;
+                    }
+                }
+                if ( 'smva_agent_logo' === $option_key ) {
+                    $value = esc_url_raw( $value, array( 'https', 'http' ) );
+                }
+                update_option( $option_key, $value );
             }
         }
 
@@ -4079,7 +4254,10 @@ JS;
         }
 
         foreach ( $this->voice_recording_candidates( $session_id, $track, $source_url ) as $url ) {
-            $response = wp_remote_get( $url, array( 'timeout' => 30, 'headers' => $headers ) );
+            // No redirects: the licence key and internal token ride in these
+            // headers, and a followed redirect would hand them to whatever
+            // host it pointed at.
+            $response = wp_remote_get( $url, array( 'timeout' => 30, 'headers' => $headers, 'redirection' => 0 ) );
             if ( is_wp_error( $response ) ) {
                 continue;
             }
@@ -4091,8 +4269,11 @@ JS;
 
             // 206 is success too, and is what every playing browser gets.
             if ( ( 200 === $code || 206 === $code ) && ! empty( $body ) ) {
-                $content_type = wp_remote_retrieve_header( $response, 'content-type' );
-                if ( empty( $content_type ) ) {
+                // Served from wp-admin's own origin, so only ever as audio:
+                // text/html from upstream here would run as a page inside the
+                // admin.
+                $content_type = strtolower( trim( strtok( (string) wp_remote_retrieve_header( $response, 'content-type' ), ';' ) ) );
+                if ( ! preg_match( '#^audio/[a-z0-9.+-]+$#', $content_type ) ) {
                     $content_type = 'audio/wav';
                 }
 
@@ -4105,7 +4286,8 @@ JS;
                     }
                 }
 
-                header( 'Content-Type: ' . sanitize_text_field( $content_type ) );
+                header( 'Content-Type: ' . $content_type );
+                header( 'X-Content-Type-Options: nosniff' );
                 header( 'Content-Length: ' . strlen( $body ) );
                 header( 'Accept-Ranges: bytes' );
                 header( 'Cache-Control: no-cache' );
@@ -4165,8 +4347,8 @@ JS;
 
     public function ajax_capture_lead_fragment() {
         check_ajax_referer( 'smva_widget_nonce', 'nonce' );
-        $field_rl = sanitize_text_field( wp_unslash( $_POST['field'] ?? 'x' ) );
-        $this->check_public_rate_limit( 'capture_lead_fragment_' . $field_rl, 1 );
+        // A burst is normal (name, email, phone in a row); a stream is not.
+        $this->check_public_rate_quota( 'capture_lead_fragment', 20, 10 * MINUTE_IN_SECONDS );
 
         $session_id = sanitize_text_field( wp_unslash( $_POST['session_id'] ?? '' ) );
         $field      = sanitize_text_field( wp_unslash( $_POST['field'] ?? '' ) );
@@ -4202,7 +4384,8 @@ JS;
         // worth having if the visitor abandons the conversation before the model calls
         // save_lead — which is what emits lead_captured, and is not guaranteed.
         $hs_token = get_option( 'smva_hubspot_token', '' );
-        if ( 'email' === $field && $hs_token && get_option( 'smva_hubspot_connected', '0' ) === '1' ) {
+        if ( 'email' === $field && is_email( $value ) && $hs_token && get_option( 'smva_hubspot_connected', '0' ) === '1'
+             && $this->hubspot_push_allowed() ) {
             wp_remote_post( 'https://api.hubapi.com/contacts/v1/contact/createOrUpdate/email/' . rawurlencode( $value ), array(
                 'headers'  => array(
                     'Content-Type'  => 'application/json',
@@ -4226,6 +4409,7 @@ JS;
     public function ajax_capture_lead() {
         check_ajax_referer( 'smva_widget_nonce', 'nonce' );
         $this->check_public_rate_limit( 'capture_lead', 2 );
+        $this->check_public_rate_quota( 'capture_lead', 10, HOUR_IN_SECONDS );
 
         $session_id = sanitize_text_field( wp_unslash( $_POST['session_id'] ?? '' ) );
         $fields = array(
@@ -4250,7 +4434,8 @@ JS;
         // Push to HubSpot if connected (non-blocking, best-effort).
         $hs_token = get_option( 'smva_hubspot_token', '' );
         if ( $hs_token && get_option( 'smva_hubspot_connected', '0' ) === '1'
-             && ( '' !== $fields['email'] || '' !== $fields['phone'] || '' !== $fields['name'] ) ) {
+             && ( '' !== $fields['email'] || '' !== $fields['phone'] || '' !== $fields['name'] )
+             && $this->hubspot_push_allowed() ) {
             $props = array();
             if ( '' !== $fields['name'] )  { $props['firstname'] = $fields['name']; }
             if ( '' !== $fields['phone'] ) { $props['phone'] = $fields['phone']; }

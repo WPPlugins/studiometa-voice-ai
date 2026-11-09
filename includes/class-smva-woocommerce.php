@@ -279,7 +279,9 @@ class SMVA_WooCommerce {
 	 * standard tracking field (that varies per shipping plugin).
 	 */
 	private function latest_tracking_note( $order ) {
-		$notes = wc_get_order_notes( array( 'order_id' => $order->get_id(), 'limit' => 20 ) );
+		// Customer notes only. Private notes are the team talking to itself and
+		// must never be read out to whoever proved they placed the order.
+		$notes = wc_get_order_notes( array( 'order_id' => $order->get_id(), 'type' => 'customer', 'limit' => 20 ) );
 		foreach ( $notes as $note ) {
 			if ( stripos( $note->content, 'track' ) !== false ) {
 				return wp_strip_all_tags( $note->content );
