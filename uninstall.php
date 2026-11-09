@@ -17,8 +17,11 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 
 global $wpdb;
 
-// Best-effort: notify the licensing API that this site is uninstalling
-// so the trial / license can be released server-side. Non-blocking.
+// Tell the licensing API this site is uninstalling, so it stops accepting
+// this site's internal token. Blocking, with a short timeout: a fire-and-
+// forget request can be cut off when PHP exits right after, and then the
+// token would stay live. Deleting a plugin is rare, so waiting up to five
+// seconds is the better trade. A failure never stops the uninstall.
 $license_key    = get_option( 'smva_license_key', '' );
 $internal_token = get_option( 'smva_internal_token', '' );
 
@@ -30,22 +33,24 @@ if ( $license_key && $internal_token ) {
             'internal_token' => $internal_token,
             'site_url'       => get_site_url(),
         ) ),
-        'timeout'  => 3,
-        'blocking' => false,
+        'timeout'  => 5,
     ) );
 }
 
 // ── Delete ALL plugin data ──────────────────────────────────────────────────
 //
-// Only the two license credentials are kept, so reinstalling restores the
-// existing license. EVERYTHING else is removed — including visitor PII
+// Only the licence key is kept, so a reinstall can bring the licence back
+// with one click (the licence tab offers "Reactivate on this site"). A key is
+// not a secret on its own. The internal token is: it used to be kept too, and
+// stayed live in the database and in every backup after the owner had deleted
+// the plugin. It is now deleted here, and the call above makes the backend
+// stop accepting it. EVERYTHING else is removed too, including visitor PII
 // (smva_local_leads: names, emails, phone numbers) and the third-party
-// integration secret (smva_hubspot_token), both of which used to be left behind
-// on a site the owner had explicitly deleted the plugin from.
+// integration secret (smva_hubspot_token).
 //
 // A prefix sweep rather than a hand-maintained list, so an option added in a
 // future version cannot be forgotten here.
-$smva_keep = array( 'smva_license_key', 'smva_internal_token' );
+$smva_keep = array( 'smva_license_key' );
 
 if ( ! function_exists( 'smva_purge_options' ) ) {
     function smva_purge_options( $keep ) {
@@ -63,6 +68,12 @@ if ( ! function_exists( 'smva_purge_options' ) ) {
         foreach ( (array) $names as $name ) {
             if ( in_array( $name, $keep, true ) ) { continue; }
             delete_option( $name );
+        }
+        // Lets the licence tab tell "you reinstalled, reactivate" apart from
+        // "your subscription ended" after a reinstall, since both look like a
+        // key with no token.
+        if ( get_option( 'smva_license_key', '' ) ) {
+            update_option( 'smva_uninstalled_at', time(), false );
         }
     }
 }

@@ -4,7 +4,7 @@ Donate link: https://studiometa.io/
 Tags: ai receptionist, woocommerce chatbot, woocommerce, voice assistant, appointment booking
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 1.14.1
+Stable tag: 1.14.2
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -296,6 +296,10 @@ Source: https://github.com/rastikerdar/vazirmatn
 
 == Changelog ==
 
+= 1.14.2 =
+* Security: deleting the plugin now also switches off this site's connection to StudioMeta. Only your licence key is kept, so the secret token no longer stays in your database or in later backups.
+* After reinstalling, the License tab welcomes you back with a "Reactivate on this site" button instead of saying your subscription ended. Reactivating brings back your agent and its settings.
+
 = 1.14.1 =
 * Security: links in chat messages are now built safely. A specially crafted link in an agent or team reply could run code on your site in the visitor's browser.
 * Security: the lead forms that visitors' browsers send to your site are now limited per visitor, contacts sent to HubSpot from them are capped at 200 a day, and a flood of fake leads can no longer push out the real ones stored on your site.
@@ -324,13 +328,10 @@ Source: https://github.com/rastikerdar/vazirmatn
 * The chat can show a small form for a name and email when the agent asks for them.
 * Visitors can move or cancel an appointment in the conversation after entering a code emailed to them, and you get an email for every change.
 
-= 1.11.0 =
-* New: guided setup. A new site is walked through seven steps: business type, learning from your website, where you are, voice, booking, call audio, and a live test of the chat on your own site. Each step is saved as you go, and you can reopen it from the dashboard.
-* Your time zone is detected from your browser, so appointments and reminders run on your clock instead of UTC.
-* Law firm, real estate and gym agents now follow fixed rules your own instructions cannot remove, and "Optimize with AI" keeps every sentence about what your agent must not do or promise.
-* Train My Agent no longer stops when only the suggested questions fail.
-
 == Upgrade Notice ==
+
+= 1.14.2 =
+Security update: deleting the plugin now switches off its connection to StudioMeta and keeps only your licence key, with one-click reactivation if you reinstall.
 
 = 1.14.1 =
 Security update: fixes a way a crafted link in a chat reply could run code in the visitor's browser, and limits abuse of the lead forms. Recommended for every site.

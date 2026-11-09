@@ -182,7 +182,16 @@ if ( ! defined( 'ABSPATH' ) ) exit;
     <div class="smva-card">
         <div class="smva-card-header"><h2 class="smva-card-title"><?php esc_html_e( 'License', 'studiometa-voice-ai' ); ?></h2></div>
 
-        <?php if ( ! $is_active && ! empty( get_option('smva_license_key') ) ) : ?>
+        <?php if ( ! $is_active && ! empty( get_option( 'smva_license_key' ) ) && get_option( 'smva_uninstalled_at' ) ) : ?>
+            <div class="smva-notice" style="margin-bottom:16px">
+                <strong><?php esc_html_e( 'Welcome back.', 'studiometa-voice-ai' ); ?></strong>
+                <?php esc_html_e( 'Your licence key was kept when the plugin was deleted. Reactivate it on this site to bring back your agent and its settings. If the licence is now used on another site, this moves it back here.', 'studiometa-voice-ai' ); ?>
+                <div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                    <button type="button" id="smva-reactivate-here-btn" class="smva-btn smva-btn-primary smva-btn-sm"><?php esc_html_e( 'Reactivate on this site', 'studiometa-voice-ai' ); ?></button>
+                    <span id="smva-reactivate-msg" style="font-size:13px;color:#6b7280"></span>
+                </div>
+            </div>
+        <?php elseif ( ! $is_active && ! empty( get_option('smva_license_key') ) ) : ?>
             <div class="smva-notice smva-notice-error" style="margin-bottom:16px">
                 ⚠️ <?php esc_html_e( 'Your subscription has been cancelled or expired.', 'studiometa-voice-ai' ); ?>
                 <strong><a href="?page=smva&tab=license" id="smva-upgrade-btn" style="color:inherit"><?php esc_html_e( 'Renew your plan', 'studiometa-voice-ai' ); ?></a></strong> <?php esc_html_e( 'to restore access.', 'studiometa-voice-ai' ); ?>

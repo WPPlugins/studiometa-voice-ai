@@ -970,6 +970,7 @@ class SMVA_Plugin {
 
         update_option( 'smva_license_key',    $data['license_key'] ?? '' );
         update_option( 'smva_internal_token', $data['internal_token'] );
+        delete_option( 'smva_uninstalled_at' );
         update_option( 'smva_plan',           $data['plan'] ?? 'trial' );
         update_option( 'smva_trial_attempted', '1' );
 
@@ -2130,6 +2131,7 @@ JS;
 
         if ( $status === 200 && ! empty( $data['activated'] ) ) {
             update_option( 'smva_internal_token', $data['internal_token'] ?? '' );
+            delete_option( 'smva_uninstalled_at' );
             update_option( 'smva_plan',           $data['plan'] ?? '' );
             $this->invalidate_quota_cache();
             wp_send_json_success( array( 'message' => '✓ Reactivated!' ) );
@@ -2351,6 +2353,7 @@ JS;
         if ( $status === 200 && ! empty( $data['activated'] ) ) {
             update_option( 'smva_license_key',    $key );
             update_option( 'smva_internal_token', $data['internal_token'] ?? '' );
+            delete_option( 'smva_uninstalled_at' );
             update_option( 'smva_plan',           $data['plan'] ?? '' );
             update_option( 'smva_business_name',  $data['business_name'] ?? get_bloginfo( 'name' ) );
             update_option( 'smva_trial_notice_dismissed', '1' );
