@@ -1,5 +1,100 @@
+/**
+ * Translate a message written in English in this file. PHP supplies the
+ * translations, keyed by the English text, in smvaAdmin.strings (see
+ * includes/admin-js-strings.php); anything missing there stays English.
+ * A new message used here must be added to that file to be translatable.
+ */
+function smvaS(text) {
+    var table = (window.smvaAdmin && window.smvaAdmin.strings) || {};
+    return Object.prototype.hasOwnProperty.call(table, text) && table[text] ? table[text] : text;
+}
+
 /* StudioMeta Voice AI - Admin JS */
 jQuery(function($) {
+
+    // The settings pages are rendered from a copy of what the backend last
+    // said, so they appear at once. Each one carries a marker (.smva-sync)
+    // with a hash of what it was rendered from. Here, after the page is on
+    // screen, the backend is asked for the current data:
+    //   - same hash: the page is right, saving is switched on;
+    //   - different: the copy was stale, so the page reloads from the new one
+    //     (unless the owner has started typing, who is told instead);
+    //   - no answer: the page says so and saving stays off, because saving a
+    //     stale or empty form would overwrite the agent's real settings.
+    // Once the owner has clicked through to another page, an answer that
+    // arrives late must not reload this one out from under that click.
+    var smvaLeaving = false;
+    window.addEventListener('beforeunload', function () { smvaLeaving = true; });
+
+    $('.smva-sync').each(function () {
+        var $n = $(this);
+        var kind = $n.attr('data-kind');
+        var rendered = String($n.attr('data-hash') || '');
+        var hasCopy = $n.attr('data-has-copy') === '1';
+        var locks = $n.attr('data-lock') === '1';
+        var scope = $n.attr('data-scope');
+        var $root = scope ? $(scope) : $n.parent();
+        var which = scope
+            ? 'button'
+            : 'button[type=submit], button[id*="save"], #smva-train-apply, #smva-auto-train-open, #smva-optimize-btn, #smva-add-tool-btn, #smva-kb-upload-btn, #smva-infodoc-add';
+        var $locked = $();
+        var touched = false;
+        var reloadKey = 'smva_sync_reload_' + kind;
+
+        function lock() {
+            if (!locks) return;
+            $locked = $locked.add($root.find(which).filter(':enabled').prop('disabled', true).attr('title', $n.attr('data-locked-title') || ''));
+        }
+        function unlock() {
+            $locked.prop('disabled', false).removeAttr('title');
+            $locked = $();
+        }
+        function say(type, title, text, retry, reload) {
+            $n.removeClass('notice-info notice-error notice-warning smva-load-failed').addClass('notice-' + type);
+            if (type === 'error') $n.addClass('smva-load-failed');
+            $n.find('.smva-sync-title').text(title || '');
+            $n.find('.smva-sync-text').text(text || '');
+            $n.find('.smva-sync-retry').prop('hidden', !retry);
+            $n.find('.smva-sync-reload').prop('hidden', !reload);
+            $n.prop('hidden', false);
+        }
+        function failed() {
+            say('error', $n.attr('data-failed-title'), $n.attr('data-failed'), true, false);
+            lock();
+        }
+        function reloadedJustNow() {
+            try { return (Date.now() - parseInt(sessionStorage.getItem(reloadKey) || '0', 10)) < 10000; } catch (e) { return false; }
+        }
+        function check(force) {
+            if (hasCopy) $n.prop('hidden', true); else say('info', '', $n.attr('data-loading'), false, false);
+            $.post(smvaAdmin.ajaxUrl, { action: 'smva_backend_sync', nonce: smvaAdmin.nonce, kind: kind, force: force ? 1 : 0 })
+                .done(function (res) {
+                    if (smvaLeaving) return;
+                    if (!res || !res.success || !res.data || !res.data.hash) { failed(); return; }
+                    // What is on screen is what the backend holds, or we have
+                    // only just reloaded for it and reloading again cannot help.
+                    if (String(res.data.hash) === rendered || reloadedJustNow()) {
+                        $n.prop('hidden', true);
+                        unlock();
+                        return;
+                    }
+                    if (touched) {
+                        say('warning', '', $n.attr('data-changed'), false, true);
+                        return;
+                    }
+                    try { sessionStorage.setItem(reloadKey, String(Date.now())); } catch (e) {}
+                    window.location.reload();
+                })
+                .fail(failed);
+        }
+
+        $root.on('input change', 'input, textarea, select', function () { touched = true; });
+        $n.on('click', '.smva-sync-retry', function () { check(true); });
+        $n.on('click', '.smva-sync-reload', function (e) { e.preventDefault(); window.location.reload(); });
+        lock();
+        check(false);
+    });
+
   function smvaLimStep(id, step) {
     var el = document.getElementById(id);
     if (!el) return;
@@ -20,7 +115,7 @@ jQuery(function($) {
 
     function showLoading(msg) {
         $('#smva-agent-loading').show();
-        $('#smva-loading-text').text(msg || 'Processing...');
+        $('#smva-loading-text').text(msg || smvaS('Processing...'));
         $('#smva-agent-msg').text('').css('color','');
     }
     function hideLoading() {
@@ -32,7 +127,7 @@ jQuery(function($) {
 
     // ── License Activation (with confirm-replace flow) ─────────────────────
     function performActivation(key, confirmReplace) {
-        var $btn = $('#smva-activate-btn').text('Activating...').prop('disabled', true);
+        var $btn = $('#smva-activate-btn').text(smvaS('Activating...')).prop('disabled', true);
         var $msg = $('#smva-license-msg').removeClass('smva-msg-success smva-msg-error').hide();
 
         var payload = {
@@ -56,7 +151,7 @@ jQuery(function($) {
                     if (res.data.reload) setTimeout(function() { location.reload(); }, 1200);
                 } else {
                     var errData = res.data || {};
-                    $msg.addClass('smva-msg-error').text(errData.message || 'Error').show();
+                    $msg.addClass('smva-msg-error').text(errData.message || smvaS('Error')).show();
                     $btn.text(smvaAdmin.i18n.activate).prop('disabled', false);
                 }
             })
@@ -74,16 +169,16 @@ jQuery(function($) {
 
 
     $('#smva-start-trial-btn').on('click', function() {
-        var $btn = $(this).text('Starting trial...').prop('disabled', true);
+        var $btn = $(this).text(smvaS('Starting trial...')).prop('disabled', true);
         var $msg = $('#smva-trial-msg').removeClass('smva-msg-success smva-msg-error').hide();
         $.post(ajaxUrl, { action: 'smva_start_trial', nonce: nonce })
             .done(function(res) {
                 if (res.success) {
-                    $msg.addClass('smva-msg-success').text((res.data && res.data.message) || 'Trial activated.').show();
+                    $msg.addClass('smva-msg-success').text((res.data && res.data.message) || smvaS('Trial activated.')).show();
                     if (res.data && res.data.reload) setTimeout(function() { location.reload(); }, 1000);
                 } else {
                     var errData = res.data || {};
-                    $msg.addClass('smva-msg-error').text(errData.message || 'Could not start trial.').show();
+                    $msg.addClass('smva-msg-error').text(errData.message || smvaS('Could not start trial.')).show();
                     $btn.text(smvaAdmin.i18n.startFreeTrial).prop('disabled', false);
                 }
             })
@@ -101,22 +196,22 @@ jQuery(function($) {
             + '<div class="smva-modal">'
             +   '<h3 style="margin:0 0 12px;font-size:18px">⚠ License is in use elsewhere</h3>'
             +   '<p style="font-size:14px;color:#374151;margin:0 0 12px">'
-            +     'This license is currently active on:'
+            +     smvaS('This license is currently active on:')
             +   '</p>'
             +   '<div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:10px 14px;margin-bottom:16px;font-family:monospace;font-size:13px;color:#111827;word-break:break-all">'
             +     esc(currentSite)
             +   '</div>'
             +   '<p style="font-size:13px;color:#6b7280;margin:0 0 8px">'
             +     'Activating here will <strong>deactivate the widget on that site</strong>. '
-            +     'The agent settings on this site will start blank.'
+            +     smvaS('The agent settings on this site will start blank.')
             +   '</p>'
             +   '<p style="font-size:12px;color:#9ca3af;margin:0 0 20px">'
-            +     'If you need the widget on multiple sites, please purchase additional licenses at '
+            +     smvaS('If you need the widget on multiple sites, please purchase additional licenses at ')
             +     '<a href="' + esc(window.smvaAdmin.pricingUrl || 'https://studiometa.io/pricing/') + '" target="_blank">studiometa.io/pricing</a>.'
             +   '</p>'
             +   '<div style="display:flex;gap:8px;justify-content:flex-end">'
-            +     '<button type="button" id="smva-cancel-replace" class="smva-btn">Cancel</button>'
-            +     '<button type="button" id="smva-confirm-replace" class="smva-btn smva-btn-danger" style="background:#dc2626;color:#fff;border-color:#dc2626">Yes, deactivate other site</button>'
+            +     '<button type="button" id="smva-cancel-replace" class="smva-btn">' + smvaS('Cancel') + '</button>'
+            +     '<button type="button" id="smva-confirm-replace" class="smva-btn smva-btn-danger" style="background:#dc2626;color:#fff;border-color:#dc2626">' + smvaS('Yes, deactivate other site') + '</button>'
             +   '</div>'
             + '</div></div>';
 
@@ -138,13 +233,13 @@ jQuery(function($) {
     }
 
     $('#smva-deactivate-btn').on('click', function() {
-        if (!confirm('Remove license from this site?\n\nThis will disconnect the AI widget. Your license key will be removed from this site — you can re-enter it anytime or use it on a different site.\n\nYour agent settings (KB, prompts, voice) are saved in the cloud and will be restored when you re-activate.')) return;
+        if (!confirm(smvaS('Remove license from this site?\n\nThis will disconnect the AI widget. Your license key will be removed from this site — you can re-enter it anytime or use it on a different site.\n\nYour agent settings (KB, prompts, voice) are saved in the cloud and will be restored when you re-activate.'))) return;
         $.post(ajaxUrl, {action:'smva_deactivate_license', nonce:nonce}).done(function(res) { if(res.success && res.data.reload) location.reload(); });
     });
 
     // Refresh quota (Dashboard / License tabs)
     $(document).on('click', '#smva-refresh-quota', function() {
-        var $btn = $(this).prop('disabled', true).text('Refreshing…');
+        var $btn = $(this).prop('disabled', true).text(smvaS('Refreshing…'));
         $.post(ajaxUrl, { action: 'smva_refresh_quota', nonce: nonce })
             .done(function(res) {
                 if (!res.success || !res.data) { return; }
@@ -310,7 +405,7 @@ jQuery(function($) {
             smvaPreviewSynth.cancel();
         }
         smvaPreviewUtterance = null;
-        $('#smva-preview-greeting-btn').prop('disabled', false).text('▶ Preview Greeting');
+        $('#smva-preview-greeting-btn').prop('disabled', false).text(smvaS('▶ Preview Greeting'));
         $('#smva-stop-preview-btn').hide();
     }
 
@@ -318,7 +413,7 @@ jQuery(function($) {
         var $input = $('#smva-first-message');
         var text = ($input.val() || $input.attr('placeholder') || '').trim();
         if (!text) {
-            setPreviewStatus('Enter a Voice Greeting first.', true);
+            setPreviewStatus(smvaS('Enter a Voice Greeting first.'), true);
             return;
         }
 
@@ -331,8 +426,8 @@ jQuery(function($) {
             smvaPreviewAudio = null;
         }
 
-        setPreviewStatus('Loading preview...', false);
-        $('#smva-preview-greeting-btn').prop('disabled', true).text('Loading...');
+        setPreviewStatus(smvaS('Loading preview...'), false);
+        $('#smva-preview-greeting-btn').prop('disabled', true).text(smvaS('Loading...'));
         $('#smva-stop-preview-btn').hide();
 
         // Played straight from a same-origin URL rather than fetched into a
@@ -357,18 +452,18 @@ jQuery(function($) {
 
         var resetPreviewButton = function() {
             smvaPreviewAudio = null;
-            $('#smva-preview-greeting-btn').prop('disabled', false).text('▶ Preview Greeting');
+            $('#smva-preview-greeting-btn').prop('disabled', false).text(smvaS('▶ Preview Greeting'));
             $('#smva-stop-preview-btn').hide();
         };
 
         audio.onplay = function() {
-            $('#smva-preview-greeting-btn').prop('disabled', true).text('Playing...');
+            $('#smva-preview-greeting-btn').prop('disabled', true).text(smvaS('Playing...'));
             $('#smva-stop-preview-btn').show();
-            setPreviewStatus('Previewing ' + meta.label + ' — ' + meta.tone + '.', false);
+            setPreviewStatus(smvaS('Previewing ') + meta.label + ' — ' + meta.tone + '.', false);
         };
         audio.onended = function() {
             resetPreviewButton();
-            setPreviewStatus('Preview finished.', false);
+            setPreviewStatus(smvaS('Preview finished.'), false);
         };
         audio.onerror = function() {
             resetPreviewButton();
@@ -378,28 +473,28 @@ jQuery(function($) {
             fetch(previewUrl, { credentials: 'same-origin', cache: 'no-store' })
                 .then(function(r) { return r.text(); })
                 .then(function(body) {
-                    var message = 'Preview could not be played.';
+                    var message = smvaS('Preview could not be played.');
                     try {
                         var parsed = JSON.parse(body);
                         if (parsed && parsed.data && parsed.data.message) {
-                            message = 'Preview failed: ' + parsed.data.message;
+                            message = smvaS('Preview failed: ') + parsed.data.message;
                         }
                     } catch (e) {
                         // Not JSON, so the response was audio the browser
                         // refused. On a site with a strict policy that is
                         // almost always the policy itself.
-                        message = 'Preview could not be played. If this site sets a Content-Security-Policy, it needs "media-src \'self\'".';
+                        message = smvaS('Preview could not be played. If this site sets a Content-Security-Policy, it needs "media-src \'self\'".');
                     }
                     setPreviewStatus(message, true);
                 })
                 .catch(function() {
-                    setPreviewStatus('Preview could not be played.', true);
+                    setPreviewStatus(smvaS('Preview could not be played.'), true);
                 });
         };
 
         audio.play().catch(function(err) {
             resetPreviewButton();
-            setPreviewStatus('Playback blocked by browser: ' + err.message, true);
+            setPreviewStatus(smvaS('Playback blocked by browser: ') + err.message, true);
         });
     }
 
@@ -414,7 +509,7 @@ jQuery(function($) {
     $('#smva-preview-greeting-btn').on('click', startGreetingPreview);
     $('#smva-stop-preview-btn').on('click', function() {
         stopGreetingPreview();
-        setPreviewStatus('Preview stopped.', false);
+        setPreviewStatus(smvaS('Preview stopped.'), false);
     });
     if (smvaPreviewSynth && smvaPreviewSynth.onvoiceschanged !== undefined) {
         smvaPreviewSynth.onvoiceschanged = function() {
@@ -448,8 +543,8 @@ jQuery(function($) {
             agent_timezone: $('[name=agent_timezone]').val(),
             smva_suggested_questions: $('[name=smva_suggested_questions]').val()
         }).done(function(res) {
-            if (res.success) $msg.text(res.data && res.data.message ? res.data.message : 'Saved').css('color', '#059669');
-            else $msg.text(res.data && res.data.message ? res.data.message : 'Error').css('color', '#dc2626');
+            if (res.success) $msg.text(res.data && res.data.message ? res.data.message : smvaS('Saved')).css('color', '#059669');
+            else $msg.text(res.data && res.data.message ? res.data.message : smvaS('Error')).css('color', '#dc2626');
         }).fail(function() { $msg.text(smvaAdmin.i18n.connectionError).css('color', '#dc2626'); })
         .always(function() { $btn.prop('disabled', false).text('💾 Save & Sync Agent'); setTimeout(function() { $msg.text('').css('color', ''); }, 4000); });
     });
@@ -492,7 +587,7 @@ jQuery(function($) {
             smva_widget_style: $('[name=smva_widget_style]').val(),
             smva_extra_langs: JSON.stringify(extraLangs),
         }).done(function(res) {
-            $msg.text(res.success ? 'Saved!' : ((res.data && res.data.message) || 'Error')).css('color', res.success ? '#059669' : '#dc2626');
+            $msg.text(res.success ? smvaS('Saved!') : ((res.data && res.data.message) || smvaS('Error'))).css('color', res.success ? '#059669' : '#dc2626');
         }).fail(function() { $msg.text(smvaAdmin.i18n.connectionError).css('color', '#dc2626'); })
         .always(function(res) { $btn.prop('disabled', false).text(smvaAdmin.i18n.saveGeneralSettings); setTimeout(function() { $msg.text(''); }, res && res.success === false ? 10000 : 3000); });
     });
@@ -524,7 +619,7 @@ jQuery(function($) {
             smva_recording_notice: $('[name=smva_recording_notice]').is(':checked') ? '1' : '0',
             smva_workflow_buttons: $('[name=smva_workflow_buttons]').val()
         }).done(function(res) {
-            $msg.text(res.success ? 'Saved!' : ((res.data && res.data.message) || 'Error')).css('color', res.success ? '#059669' : '#dc2626');
+            $msg.text(res.success ? smvaS('Saved!') : ((res.data && res.data.message) || smvaS('Error'))).css('color', res.success ? '#059669' : '#dc2626');
         }).fail(function() { $msg.text(smvaAdmin.i18n.connectionError).css('color', '#dc2626'); })
         .always(function(res) { $btn.prop('disabled', false).text(smvaAdmin.i18n.saveWidgetSettings); setTimeout(function() { $msg.text(''); }, res && res.success === false ? 10000 : 3000); });
     });
@@ -544,7 +639,7 @@ jQuery(function($) {
             smva_lead_email_notify: $('[name=smva_lead_email_notify]').is(':checked') ? '1' : '0',
             smva_lead_email_to: $('[name=smva_lead_email_to]').val()
         }).done(function(res) {
-            $msg.text(res.success ? 'Saved!' : 'Error').css('color', res.success ? '#059669' : '#dc2626');
+            $msg.text(res.success ? smvaS('Saved!') : smvaS('Error')).css('color', res.success ? '#059669' : '#dc2626');
         }).fail(function() { $msg.text(smvaAdmin.i18n.connectionError).css('color', '#dc2626'); })
         .always(function() { $btn.prop('disabled', false).text(smvaAdmin.i18n.saveNotificationSettings); setTimeout(function() { $msg.text(''); }, 3000); });
     });
@@ -559,18 +654,18 @@ jQuery(function($) {
         var $msg = $('#smva-agent-msg');
         var sp = $('[name=system_prompt]').val();
         var kb = $('[name=knowledge_base]').val();
-        if (!sp && !kb) { $msg.text('Enter system prompt or KB first.').css('color', '#dc2626'); return; }
-        $btn.prop('disabled', true).text('✨ Optimizing...');
-        showLoading('AI is analyzing and improving your system prompt and knowledge base...');
+        if (!sp && !kb) { $msg.text(smvaS('Enter system prompt or KB first.')).css('color', '#dc2626'); return; }
+        $btn.prop('disabled', true).text(smvaS('✨ Optimizing...'));
+        showLoading(smvaS('AI is analyzing and improving your system prompt and knowledge base...'));
         $.post(window.smvaAdmin.ajaxUrl, {action:'smva_optimize_agent', nonce:window.smvaAdmin.nonce, system_prompt_b64:btoa(unescape(encodeURIComponent(sp||''))), knowledge_base_b64:btoa(unescape(encodeURIComponent(kb||'')))})
         .done(function(res) {
             if (res.success) {
                 if (res.data.system_prompt) $('[name=system_prompt]').val(res.data.system_prompt);
                 if (res.data.knowledge_base) $('[name=knowledge_base]').val(res.data.knowledge_base);
-                $msg.text('Optimized!').css('color', '#059669');
-            } else $msg.text('Error: ' + (res.data && res.data.message ? res.data.message : 'Failed')).css('color', '#dc2626');
+                $msg.text(smvaS('Optimized!')).css('color', '#059669');
+            } else $msg.text(smvaS('Error: ') + (res.data && res.data.message ? res.data.message : smvaS('Failed'))).css('color', '#dc2626');
         }).fail(function() { hideLoading(); $msg.text(smvaAdmin.i18n.connectionError).css('color', '#dc2626'); })
-        .always(function() { hideLoading(); $btn.prop('disabled', false).text('✨ Optimize System Prompt & KB'); setTimeout(function() { $msg.text('').css('color', ''); }, 6000); });
+        .always(function() { hideLoading(); $btn.prop('disabled', false).text(smvaS('✨ Optimize System Prompt & KB')); setTimeout(function() { $msg.text('').css('color', ''); }, 6000); });
     });
 
     // ── Auto-train Wizard ──────────────────────────────────────────────
@@ -610,7 +705,7 @@ jQuery(function($) {
             html += '<input type="checkbox" class="smva-train-page-item" value="' + i + '"' + (onByDefault ? ' checked' : '') + ' style="width:15px;height:15px;cursor:pointer;flex:none"> ';
             html += '<span style="flex:1;word-break:break-all">' + $('<div>').text(item.title).html() + '</span></label>';
         });
-        $('#smva-train-pages-list').html(html || '<p style="font-size:13px;color:#9ca3af;margin:0">No pages found.</p>');
+        $('#smva-train-pages-list').html(html || '<p style="font-size:13px;color:#9ca3af;margin:0">' + smvaS('No pages found.') + '</p>');
         smvaTrainUpdatePagesCount();
     }
 
@@ -629,9 +724,9 @@ jQuery(function($) {
 
     $('#smva-train-find-pages-btn').on('click', function() {
         var url = $('#smva-train-pages-url').val().trim();
-        if (!url) { $('#smva-train-pages-error').text('Enter a website URL first.').show(); return; }
+        if (!url) { $('#smva-train-pages-error').text(smvaS('Enter a website URL first.')).show(); return; }
 
-        var $btn = $(this).prop('disabled', true).text('Finding...');
+        var $btn = $(this).prop('disabled', true).text(smvaS('Finding...'));
         $('#smva-train-pages-error').hide();
         $('#smva-train-pages-list').empty();
         $('#smva-train-pages-loading').show();
@@ -644,11 +739,11 @@ jQuery(function($) {
                 smvaTrainRenderPagesList(smvaTrainDiscoveredUrls);
             } else {
                 smvaTrainDiscoveredUrls = [];
-                $('#smva-train-pages-error').text(res.data && res.data.message ? res.data.message : 'Could not find pages at that URL.').show();
+                $('#smva-train-pages-error').text(res.data && res.data.message ? res.data.message : smvaS('Could not find pages at that URL.')).show();
             }
         })
         .fail(function() { $('#smva-train-pages-error').text(smvaAdmin.i18n.connectionError).show(); })
-        .always(function() { $('#smva-train-pages-loading').hide(); $btn.prop('disabled', false).text('Find Pages'); });
+        .always(function() { $('#smva-train-pages-loading').hide(); $btn.prop('disabled', false).text(smvaS('Find Pages')); });
     });
 
     // Build the KB from the picked live pages, then let the AI write a
@@ -672,7 +767,7 @@ jQuery(function($) {
         .done(function(kbRes) {
             if (!kbRes.success || !kbRes.data.knowledge_base) {
                 smvaShowTrainStep(0);
-                alert('Error: ' + (kbRes.data && kbRes.data.message ? kbRes.data.message : 'Could not build knowledge base from those pages.'));
+                alert(smvaS('Error: ') + (kbRes.data && kbRes.data.message ? kbRes.data.message : smvaS('Could not build knowledge base from those pages.')));
                 return;
             }
             var kb = kbRes.data.knowledge_base;
@@ -707,7 +802,7 @@ jQuery(function($) {
 
                 if (!optRes.success || !optRes.data) {
                     smvaShowTrainStep(0);
-                    alert('Error: ' + (optRes.data && optRes.data.message ? optRes.data.message : 'Could not write a system prompt for those pages.'));
+                    alert(smvaS('Error: ') + (optRes.data && optRes.data.message ? optRes.data.message : smvaS('Could not write a system prompt for those pages.')));
                     return;
                 }
 
@@ -717,7 +812,7 @@ jQuery(function($) {
                 setTimeout(function() {
                     $('#smva-train-result-prompt').val(trainResult.system_prompt);
                     $('#smva-train-result-kb').val(trainResult.knowledge_base);
-                    $('#smva-train-pages-info').text('Built from ' + (kbRes.data.pages_used || urls.length) + ' selected page(s).');
+                    $('#smva-train-pages-info').text(smvaS('Built from ') + (kbRes.data.pages_used || urls.length) + ' selected page(s).');
 
                     var html = '';
                     questions.forEach(function(q, i) {
@@ -725,7 +820,7 @@ jQuery(function($) {
                         html += '<input type="checkbox" checked data-q="' + i + '" style="width:16px;height:16px;cursor:pointer"> ';
                         html += '<span>' + $('<div>').text(q).html() + '</span></label>';
                     });
-                    $('#smva-train-result-questions').html(html || '<p style="font-size:13px;color:#9ca3af">Could not generate suggestions — edit them by hand below.</p>');
+                    $('#smva-train-result-questions').html(html || '<p style="font-size:13px;color:#9ca3af">' + smvaS('Could not generate suggestions — edit them by hand below.') + '</p>');
                     $('#smva-train-error').hide();
                     smvaShowTrainStep(3);
                 }, 300);
@@ -771,7 +866,7 @@ jQuery(function($) {
         // Auto-save
         $('#smva-agent-form').trigger('submit');
         $('#smva-train-modal').hide();
-        $btn.prop('disabled', false).text('✓ Apply & Save');
+        $btn.prop('disabled', false).text(smvaS('✓ Apply & Save'));
     });
 
     // Webhook
@@ -779,7 +874,7 @@ jQuery(function($) {
         var $btn = $(this).prop('disabled', true).text(smvaAdmin.i18n.saving);
         var $msg = $('#smva-webhook-msg').text('').css('color', '');
         $.post(window.smvaAdmin.ajaxUrl, {action:'smva_save_agent', nonce:window.smvaAdmin.nonce, webhook_url:$('#smva-webhook-url').val()})
-        .done(function(res) { $msg.text(res.success ? 'Saved!' : 'Error').css('color', res.success ? '#059669' : '#dc2626'); })
+        .done(function(res) { $msg.text(res.success ? smvaS('Saved!') : smvaS('Error')).css('color', res.success ? '#059669' : '#dc2626'); })
         .fail(function() { $msg.text(smvaAdmin.i18n.connectionError).css('color', '#dc2626'); })
         .always(function() { $btn.prop('disabled', false).text(smvaAdmin.i18n.saveWebhookUrl); setTimeout(function() { $msg.text(''); }, 3000); });
     });
@@ -789,7 +884,7 @@ jQuery(function($) {
         var $btn = $(this).prop('disabled', true).text(smvaAdmin.i18n.saving);
         var $msg = $('#smva-workflow-buttons-msg').text('').css('color', '');
         $.post(window.smvaAdmin.ajaxUrl, {action:'smva_save_settings', nonce:window.smvaAdmin.nonce, smva_workflow_buttons:$('#smva-workflow-buttons').val()})
-        .done(function(res) { $msg.text(res.success ? 'Saved!' : 'Error').css('color', res.success ? '#059669' : '#dc2626'); })
+        .done(function(res) { $msg.text(res.success ? smvaS('Saved!') : smvaS('Error')).css('color', res.success ? '#059669' : '#dc2626'); })
         .fail(function() { $msg.text(smvaAdmin.i18n.connectionError).css('color', '#dc2626'); })
         .always(function() { $btn.prop('disabled', false).text(smvaAdmin.i18n.saveQuickActionButtons); setTimeout(function() { $msg.text(''); }, 3000); });
     });
@@ -967,7 +1062,7 @@ jQuery(function($) {
         var $btn = $(this).prop('disabled', true).text(smvaAdmin.i18n.saving);
         var $msg = $('#smva-nav-links-msg').text('').css('color', '');
         $.post(window.smvaAdmin.ajaxUrl, {action:'smva_save_settings', nonce:window.smvaAdmin.nonce, smva_nav_links:$('#smva-nav-links').val(), smva_nav_enabled:$('#smva-nav-enabled').is(':checked')?'1':'0'})
-        .done(function(res) { $msg.text(res.success ? 'Saved!' : 'Error').css('color', res.success ? '#059669' : '#dc2626'); })
+        .done(function(res) { $msg.text(res.success ? smvaS('Saved!') : smvaS('Error')).css('color', res.success ? '#059669' : '#dc2626'); })
         .fail(function() { $msg.text(smvaAdmin.i18n.connectionError).css('color', '#dc2626'); })
         .always(function() { $btn.prop('disabled', false).text(smvaAdmin.i18n.saveNavLinks); setTimeout(function() { $msg.text(''); }, 3000); });
     });
@@ -983,7 +1078,7 @@ jQuery(function($) {
         $('#smva-tools-json').val(JSON.stringify(toolsList));
         var html = '';
         if (!toolsList.length) {
-            html = '<p style="color:#9ca3af;font-size:13px;text-align:center;padding:16px 0">No tools defined yet.</p>';
+            html = '<p style="color:#9ca3af;font-size:13px;text-align:center;padding:16px 0">' + smvaS('No tools defined yet.') + '</p>';
         } else {
             for (var i = 0; i < toolsList.length; i++) {
                 var t = toolsList[i];
@@ -991,8 +1086,8 @@ jQuery(function($) {
                 html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">';
                 html += '<code style="font-size:13px;font-weight:600">' + t.name + '</code>';
                 html += '<div style="display:flex;gap:6px">';
-                html += '<button type="button" class="smva-btn" style="padding:4px 10px;font-size:12px;flex:none;background:#e0f2fe;color:#0369a1" onclick="smvaEditTool(' + i + ')">Edit</button>';
-                html += '<button type="button" class="smva-btn smva-btn-danger" style="padding:4px 10px;font-size:12px;flex:none" onclick="smvaRemoveTool(' + i + ')">Remove</button>';
+                html += '<button type="button" class="smva-btn" style="padding:4px 10px;font-size:12px;flex:none;background:#e0f2fe;color:#0369a1" onclick="smvaEditTool(' + i + ')">' + smvaS('Edit') + '</button>';
+                html += '<button type="button" class="smva-btn smva-btn-danger" style="padding:4px 10px;font-size:12px;flex:none" onclick="smvaRemoveTool(' + i + ')">' + smvaS('Remove') + '</button>';
                 html += '</div>';
                 html += '</div><div style="font-size:12px;color:#6b7280">' + (t.description || '') + '</div></div>';
             }
@@ -1008,7 +1103,7 @@ jQuery(function($) {
     function renderParams() {
         var html = '';
         if (!editParams.length) {
-            html = '<p style="color:#9ca3af;font-size:12px;margin:0">No parameters yet.</p>';
+            html = '<p style="color:#9ca3af;font-size:12px;margin:0">' + smvaS('No parameters yet.') + '</p>';
         } else {
             for (var i = 0; i < editParams.length; i++) {
                 var p = editParams[i];
@@ -1067,7 +1162,7 @@ jQuery(function($) {
         var name = $('#smva-tool-name').val().trim().replace(/\s+/g, '_').toLowerCase();
         var desc = $('#smva-tool-desc').val().trim();
         var thinking = $('#smva-tool-thinking').val().trim();
-        if (!name) { alert('Tool name required'); return; }
+        if (!name) { alert(smvaS('Tool name required')); return; }
         // Read current values from DOM
         $('#smva-params-list .param-name').each(function() { var i=parseInt($(this).data('i')); if(editParams[i]) editParams[i].name=$(this).val(); });
         $('#smva-params-list .param-type').each(function() { var i=parseInt($(this).data('i')); if(editParams[i]) editParams[i].type=$(this).val(); });
@@ -1102,10 +1197,10 @@ jQuery(function($) {
                 smvaPlansCache = res.data.plans;
                 smvaRenderPlans(res.data.plans);
             } else {
-                jQuery('#smva-plans-grid').html('<div style="grid-column:1/-1;text-align:center;padding:20px;color:#dc2626">Could not load plans. Please try again.</div>');
+                jQuery('#smva-plans-grid').html('<div style="grid-column:1/-1;text-align:center;padding:20px;color:#dc2626">' + smvaS('Could not load plans. Please try again.') + '</div>');
             }
         }).fail(function() {
-            jQuery('#smva-plans-grid').html('<div style="grid-column:1/-1;text-align:center;padding:20px;color:#dc2626">Could not load plans. Please try again.</div>');
+            jQuery('#smva-plans-grid').html('<div style="grid-column:1/-1;text-align:center;padding:20px;color:#dc2626">' + smvaS('Could not load plans. Please try again.') + '</div>');
         });
     }
 
@@ -1143,7 +1238,7 @@ jQuery(function($) {
             if (plan.engine_badge && plan.engine_badge !== 'Standard') {
                 html += '<div style="font-size:12px;font-weight:600;color:' + d.color + ';margin-bottom:8px">✨ ' + plan.engine_badge + ' AI Engine</div>';
             }
-            html += '<button class="smva-btn smva-btn-primary smva-plan-select-btn" data-plan="' + plan.id + '" style="width:100%;justify-content:center;margin-top:auto">Select →</button>';
+            html += '<button class="smva-btn smva-btn-primary smva-plan-select-btn" data-plan="' + plan.id + '" style="width:100%;justify-content:center;margin-top:auto">' + smvaS('Select →') + '</button>';
             html += '</div>';
         });
 
@@ -1152,7 +1247,7 @@ jQuery(function($) {
 
     function smvaSelectPlan(planId) {
         var $btn = jQuery('.smva-plan-select-btn[data-plan="' + planId + '"]');
-        $btn.prop('disabled', true).text('Loading...');
+        $btn.prop('disabled', true).text(smvaS('Loading...'));
 
         jQuery.post(window.smvaAdmin.ajaxUrl, {
             action: 'smva_stripe_checkout',
@@ -1164,11 +1259,11 @@ jQuery(function($) {
             if (res.success && res.data && res.data.url) {
                 window.location.href = res.data.url;
             } else {
-                alert('Could not start checkout. Please try again.');
+                alert(smvaS('Could not start checkout. Please try again.'));
                 $btn.prop('disabled', false).text(smvaAdmin.i18n.selectArrow);
             }
         }).fail(function() {
-            alert('Connection error. Please try again.');
+            alert(smvaS('Connection error. Please try again.'));
             $btn.prop('disabled', false).text(smvaAdmin.i18n.selectArrow);
         });
     }
@@ -1191,7 +1286,7 @@ jQuery(function($) {
 
     // Manage Subscription → Stripe Customer Portal
     jQuery(document).on('click', '#smva-manage-subscription-btn', function() {
-        var $btn = jQuery(this).prop('disabled', true).text('Loading...');
+        var $btn = jQuery(this).prop('disabled', true).text(smvaS('Loading...'));
         jQuery.post(window.smvaAdmin.ajaxUrl, {
             action: 'smva_manage_subscription',
             nonce: window.smvaAdmin.nonce,
@@ -1200,12 +1295,12 @@ jQuery(function($) {
             if (res.success && res.data && res.data.url) {
                 window.location.href = res.data.url;
             } else {
-                alert(res.data && res.data.message ? res.data.message : 'Could not open subscription portal. Please try again.');
-                $btn.prop('disabled', false).text('⚙️ Manage Subscription');
+                alert(res.data && res.data.message ? res.data.message : smvaS('Could not open subscription portal. Please try again.'));
+                $btn.prop('disabled', false).text(smvaS('⚙️ Manage Subscription'));
             }
         }).fail(function() {
-            alert('Connection error. Please try again.');
-            $btn.prop('disabled', false).text('⚙️ Manage Subscription');
+            alert(smvaS('Connection error. Please try again.'));
+            $btn.prop('disabled', false).text(smvaS('⚙️ Manage Subscription'));
         });
     });
     jQuery('#smva-upgrade-modal-close').on('click', function() { jQuery('#smva-upgrade-modal').hide(); });
@@ -1233,14 +1328,14 @@ jQuery(function($) {
                 nonce: window.smvaAdmin.nonce,
             }).done(function(res) {
                 if (res.success && res.data && res.data.license_key) {
-                    $banner.html('⏳ Activating your new license...').css({'background':'#eff6ff','border-color':'#bfdbfe','color':'#1d4ed8'});
+                    $banner.html(smvaS('⏳ Activating your new license...')).css({'background':'#eff6ff','border-color':'#bfdbfe','color':'#1d4ed8'});
                     jQuery.post(window.smvaAdmin.ajaxUrl, {
                         action: 'smva_activate_license',
                         nonce: window.smvaAdmin.nonce,
                         license_key: res.data.license_key,
                     }).done(function(r) {
                         if (r.success) {
-                            $banner.html('✅ License activated! Loading your dashboard...').css({'background':'#d1fae5','border-color':'#6ee7b7','color':'#065f46'});
+                            $banner.html(smvaS('✅ License activated! Loading your dashboard...')).css({'background':'#d1fae5','border-color':'#6ee7b7','color':'#065f46'});
                             setTimeout(function() {
                                 window.location.href = window.location.pathname + '?page=smva&tab=dashboard';
                             }, 1500);
@@ -1272,7 +1367,7 @@ jQuery(function($) {
         }
 
         function showEmailFallback() {
-            $banner.html('✅ Payment successful! Your license key has been sent to your email. Paste it below and click Upgrade.').css({'background':'#fffbeb','border-color':'#fde68a','color':'#92400e'});
+            $banner.html(smvaS('✅ Payment successful! Your license key has been sent to your email. Paste it below and click Upgrade.')).css({'background':'#fffbeb','border-color':'#fde68a','color':'#92400e'});
         }
 
         // Wait 5s for webhook to arrive, then check once
@@ -1296,7 +1391,7 @@ jQuery(function($) {
             agent_name: $('[name=agent_name]').val() || '',
             voice_id: $('[name=voice_id]').val() || '',
         })
-        .done(function(res) { $msg.text(res.success ? 'Tools saved!' : 'Error').css('color', res.success ? '#059669' : '#dc2626'); })
+        .done(function(res) { $msg.text(res.success ? smvaS('Tools saved!') : smvaS('Error')).css('color', res.success ? '#059669' : '#dc2626'); })
         .fail(function() { $msg.text(smvaAdmin.i18n.connectionError).css('color', '#dc2626'); })
         .always(function() { $btn.prop('disabled', false).text(smvaAdmin.i18n.saveSyncTools); setTimeout(function() { $msg.text(''); }, 3000); });
     });
@@ -1309,8 +1404,8 @@ jQuery(function($) {
         $('#smva-logo-upload').on('click', function(e) {
             e.preventDefault();
             var frame = wp.media({
-                title: 'Select Agent Logo',
-                button: { text: 'Use this image' },
+                title: smvaS('Select Agent Logo'),
+                button: { text: smvaS('Use this image') },
                 multiple: false,
                 library: { type: 'image' }
             });
@@ -1320,7 +1415,7 @@ jQuery(function($) {
                 var preview = $('#smva-logo-preview');
                 preview.html('<img src="' + attachment.url + '" style="width:100%;height:100%;object-fit:cover;" id="smva-logo-img" />');
                 if (!$('#smva-logo-remove').length) {
-                    $('#smva-logo-upload').after('<button type="button" id="smva-logo-remove" class="button" style="margin-left:6px;color:#dc2626;">Remove</button>');
+                    $('#smva-logo-upload').after('<button type="button" id="smva-logo-remove" class="button" style="margin-left:6px;color:#dc2626;">' + smvaS('Remove') + '</button>');
                     bindRemove();
                 }
             });
@@ -1429,7 +1524,7 @@ function tr(key, fallback) {
 
   function vsLoadSessions() {
     var $tbody = $('#smva-vs-tbody');
-    $tbody.html('<tr><td colspan="5" style="text-align:center;padding:20px;">Loading…</td></tr>');
+    $tbody.html('<tr><td colspan="5" style="text-align:center;padding:20px;">' + smvaS('Loading…') + '</td></tr>');
     window.SMVAAdminDebug.voiceSummary.lastRequest = {
       action: 'smva_voice_sessions',
       page_num: VS.currentPage,
@@ -1444,7 +1539,7 @@ function tr(key, fallback) {
       success: function (res) {
         window.SMVAAdminDebug.voiceSummary.lastResponse = res;
         window.SMVAAdminDebug.voiceSummary.lastResponseAt = Date.now();
-        if (!res.success) { $tbody.html('<tr><td colspan="5">' + escHtml(res.data || 'Error') + '</td></tr>'); return; }
+        if (!res.success) { $tbody.html('<tr><td colspan="5">' + escHtml(res.data || smvaS('Error')) + '</td></tr>'); return; }
         var payload = res.data || {};
         var sessions = payload.sessions || (payload.data && payload.data.sessions) || payload.items || payload.records || payload.results || payload.conversations || (Array.isArray(payload.data) ? payload.data : []) || [];
         if (!Array.isArray(sessions) && sessions && typeof sessions === 'object') { sessions = Object.keys(sessions).map(function(k){ return sessions[k]; }); }
@@ -1452,7 +1547,7 @@ function tr(key, fallback) {
         window.SMVAAdminDebug.voiceSummary.parsedSessionCount = sessions.length;
         window.SMVAAdminDebug.voiceSummary.parsedPagination = pagination;
         VS.totalPages = pagination.pages || 1;
-        if (!sessions.length) { $tbody.html('<tr><td colspan="5" style="text-align:center;padding:20px;">No sessions found for the selected date range.</td></tr>'); vsBuildPagination(pagination); return; }
+        if (!sessions.length) { $tbody.html('<tr><td colspan="5" style="text-align:center;padding:20px;">' + smvaS('No sessions found for the selected date range.') + '</td></tr>'); vsBuildPagination(pagination); return; }
         var rows = '';
         // Returns the first value the backend actually sent. Unlike ||, a real 0
         // is kept, and "nothing was sent" stays distinguishable from "the value is 0".
@@ -1475,7 +1570,7 @@ function tr(key, fallback) {
           var turnsVal = smvaFirstPresent([s.turn_count, s.turns, s.message_count, s.messageCount]);
           var turns = (turnsVal === undefined) ? '—' : escHtml(String(turnsVal));
           var summaryText = s.ai_summary || s.summary || s.aiSummary || '';
-          var summBadge = summaryText ? '<span style="background:#d4edda;color:#155724;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;">✓ Summary</span>' : '<span style="background:#e9ecef;color:#6c757d;padding:2px 8px;border-radius:10px;font-size:11px;">No summary</span>';
+          var summBadge = summaryText ? '<span style="background:#d4edda;color:#155724;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;">✓ Summary</span>' : '<span style="background:#e9ecef;color:#6c757d;padding:2px 8px;border-radius:10px;font-size:11px;">' + smvaS('No summary') + '</span>';
           var btns = '';
           var sid = s.session_id || s.id || s.sessionId || s.uuid || s.call_id || s.callId || '';
           var recordingUrl = s.recording_url || s.recordingUrl || s.audio_url || s.audioUrl || s.recording || s.recording_link || s.recordingLink || '';
@@ -1483,13 +1578,13 @@ function tr(key, fallback) {
             return v === true || v === 1 || v === '1' || String(v).toLowerCase() === 'true' || String(v).toLowerCase() === 'yes';
           }
           var hasRecording = !!recordingUrl || smvaTruthyFlag(s.has_recording) || smvaTruthyFlag(s.hasRecording) || smvaTruthyFlag(s.recording_available) || smvaTruthyFlag(s.recordingAvailable);
-          if (sid) { btns += '<button class="smva-btn smva-btn-sm smva-vs-view-btn" data-session="' + escAttr(sid) + '" data-summary="' + escAttr(summaryText) + '">View</button> '; }
+          if (sid) { btns += '<button class="smva-btn smva-btn-sm smva-vs-view-btn" data-session="' + escAttr(sid) + '" data-summary="' + escAttr(summaryText) + '">' + smvaS('View') + '</button> '; }
           if (sid && hasRecording) {
             btns += '<button class="smva-btn smva-btn-sm smva-vs-play-btn" data-session="' + escAttr(sid) + '" data-recording-url="' + escAttr(recordingUrl) + '">&#9654; Play</button>';
           } else if (sid) {
-            btns += '<span style="color:#8c8f94;font-size:12px;">No recording</span>';
+            btns += '<span style="color:#8c8f94;font-size:12px;">' + smvaS('No recording') + '</span>';
           }
-          if (!btns) { btns = '<span style="color:#999;font-size:12px;">No session id</span>'; }
+          if (!btns) { btns = '<span style="color:#999;font-size:12px;">' + smvaS('No session id') + '</span>'; }
           rows += '<tr data-session-id="' + escAttr(sid) + '" data-raw-date="' + escAttr(rawDate) + '"><td>' + date + '<div style="font-size:11px;color:#8c8f94;">Raw: ' + escHtml(String(rawDate || '—')) + '</div></td><td>' + dur + '</td><td>' + turns + '</td><td>' + summBadge + '</td><td>' + btns + '</td></tr>';
         });
         $tbody.html(rows);
@@ -1499,7 +1594,7 @@ function tr(key, fallback) {
       },
       error: function (xhr, status, err) {
         window.SMVAAdminDebug.voiceSummary.lastError = { status: status, error: err, httpStatus: xhr && xhr.status, responseText: xhr && xhr.responseText, at: Date.now() };
-        $tbody.html('<tr><td colspan="5">Request failed.</td></tr>');
+        $tbody.html('<tr><td colspan="5">' + smvaS('Request failed.') + '</td></tr>');
       }
     });
   }
@@ -1519,10 +1614,10 @@ function tr(key, fallback) {
 
   function vsOpenModal(sessionId, existingSummary) {
     VS.activeSession = sessionId;
-    $('#smva-vs-modal-title').text('Session: ' + sessionId.substring(0, 8) + '…');
-    $('#smva-vs-transcript-body').html('<p>Loading transcript…</p>');
-    $('#smva-vs-summarize-btn').prop('disabled', false).text(existingSummary ? 'Regenerate Summary' : 'Generate Summary');
-    $('#smva-vs-summary-text').html(existingSummary ? '<p>' + escHtml(existingSummary) + '</p>' : '<em>No summary yet.</em>');
+    $('#smva-vs-modal-title').text(smvaS('Session: ') + sessionId.substring(0, 8) + '…');
+    $('#smva-vs-transcript-body').html('<p>' + smvaS('Loading transcript…') + '</p>');
+    $('#smva-vs-summarize-btn').prop('disabled', false).text(existingSummary ? smvaS('Regenerate Summary') : smvaS('Generate Summary'));
+    $('#smva-vs-summary-text').html(existingSummary ? '<p>' + escHtml(existingSummary) + '</p>' : '<em>' + smvaS('No summary yet.') + '</em>');
     $('#smva-vs-modal').css('display', 'flex');
     $.ajax({
       url: smvaAdmin.ajaxUrl,
@@ -1530,9 +1625,9 @@ function tr(key, fallback) {
       success: function (res) {
         window.SMVAAdminDebug.voiceSummary.lastTranscriptResponse = res;
         window.SMVAAdminDebug.voiceSummary.lastTranscriptAt = Date.now();
-        if (!res.success) { $('#smva-vs-transcript-body').html('<p>Error: ' + escHtml(res.data || 'Failed') + '</p>'); return; }
+        if (!res.success) { $('#smva-vs-transcript-body').html('<p>Error: ' + escHtml(res.data || smvaS('Failed')) + '</p>'); return; }
         var turns = res.data.transcript || [];
-        if (!turns.length) { $('#smva-vs-transcript-body').html('<p><em>No transcript recorded.</em></p>'); return; }
+        if (!turns.length) { $('#smva-vs-transcript-body').html('<p><em>' + smvaS('No transcript recorded.') + '</em></p>'); return; }
         var html = '<div style="display:flex;flex-direction:column;gap:10px;">';
         turns.forEach(function (t) {
           var isUser = t.role === 'user';
@@ -1540,13 +1635,13 @@ function tr(key, fallback) {
           var bg = isUser ? '#dbeafe' : '#f0f0f1';
           var radius = isUser ? '12px 12px 0 12px' : '12px 12px 12px 0';
           html += '<div style="display:flex;flex-direction:column;align-items:' + align + ';max-width:85%;">';
-          html += '<span style="font-size:11px;font-weight:600;color:#888;margin-bottom:3px;">' + (isUser ? 'User' : 'Assistant') + '</span>';
+          html += '<span style="font-size:11px;font-weight:600;color:#888;margin-bottom:3px;">' + (isUser ? smvaS('User') : smvaS('Assistant')) + '</span>';
           html += '<p style="margin:0;padding:8px 12px;background:' + bg + ';border-radius:' + radius + ';font-size:13px;line-height:1.5;">' + escHtml(t.text) + '</p></div>';
         });
         html += '</div>';
         $('#smva-vs-transcript-body').html(html);
       },
-      error: function (xhr, status, err) { window.SMVAAdminDebug.voiceSummary.lastTranscriptError = { status: status, error: err, httpStatus: xhr && xhr.status, at: Date.now() }; $('#smva-vs-transcript-body').html('<p>Request failed.</p>'); }
+      error: function (xhr, status, err) { window.SMVAAdminDebug.voiceSummary.lastTranscriptError = { status: status, error: err, httpStatus: xhr && xhr.status, at: Date.now() }; $('#smva-vs-transcript-body').html('<p>' + smvaS('Request failed.') + '</p>'); }
     });
   }
 
@@ -1558,16 +1653,16 @@ function tr(key, fallback) {
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">' +
       '<strong style="font-size:13px;">Recording: ' + escHtml(sessionId.substring(0,8)) + '…</strong>' +
       '<button class="smva-close-player" style="background:none;border:none;cursor:pointer;font-size:18px;">&times;</button></div>' +
-      '<div class="smva-player-status" style="font-size:12px;color:#666;margin-bottom:8px;">' + escHtml(statusText || 'Ready to play.') + '</div>' +
+      '<div class="smva-player-status" style="font-size:12px;color:#666;margin-bottom:8px;">' + escHtml(statusText || smvaS('Ready to play.')) + '</div>' +
       '<audio controls preload="metadata" style="width:100%;" src="' + escAttr(audioUrl) + '"></audio>' +
       '<div class="smva-player-error" style="display:none;margin-top:8px;color:#b32d2e;font-size:12px;line-height:1.45;"></div>' +
       '</div>');
     $('#smva-audio-player').remove();
     $popup.attr('id', 'smva-audio-player').appendTo('body');
     var audio = $popup.find('audio').get(0);
-    audio.addEventListener('loadedmetadata', function(){ $popup.find('.smva-player-status').text('Ready to play.'); });
+    audio.addEventListener('loadedmetadata', function(){ $popup.find('.smva-player-status').text(smvaS('Ready to play.')); });
     audio.addEventListener('error', function(){
-      $popup.find('.smva-player-status').text('Recording failed.');
+      $popup.find('.smva-player-status').text(smvaS('Recording failed.'));
       window.SMVAAdminDebug.voiceSummary.lastAudioError = { sessionId: sessionId, src: audio.currentSrc || audioUrl, at: Date.now() };
 
       // A blob: source that fails immediately is almost always the site's own
@@ -1577,8 +1672,8 @@ function tr(key, fallback) {
       // the symptom otherwise looks like a corrupt file.
       var isBlob = String(audioUrl).indexOf('blob:') === 0;
       var text = isBlob
-        ? 'Recording could not be played. If this site sets a Content-Security-Policy, it likely needs "media-src \'self\' blob:".'
-        : 'Recording could not be played.';
+        ? smvaS('Recording could not be played. If this site sets a Content-Security-Policy, it likely needs "media-src \'self\' blob:".')
+        : smvaS('Recording could not be played.');
 
       $popup.find('.smva-player-error').text(text).show();
 
@@ -1606,9 +1701,9 @@ function tr(key, fallback) {
   function vsShowRecordingError(sessionId, message, detail) {
     var $popup = $('<div style="position:fixed;bottom:20px;right:20px;background:#fff;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.2);padding:16px;z-index:999999;min-width:340px;max-width:420px;border-left:4px solid #d63638;">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
-      '<strong style="font-size:13px;">Recording unavailable</strong>' +
+      '<strong style="font-size:13px;">' + smvaS('Recording unavailable') + '</strong>' +
       '<button class="smva-close-player" style="background:none;border:none;cursor:pointer;font-size:18px;">&times;</button></div>' +
-      '<p style="margin:0 0 8px;color:#3c434a;font-size:13px;line-height:1.45;">' + escHtml(message || 'No audio recording was returned for this session.') + '</p>' +
+      '<p style="margin:0 0 8px;color:#3c434a;font-size:13px;line-height:1.45;">' + escHtml(message || smvaS('No audio recording was returned for this session.')) + '</p>' +
       '<p style="margin:0;color:#646970;font-size:11px;line-height:1.45;">Session: ' + escHtml(sessionId) + '</p>' +
       (detail ? '<pre style="white-space:pre-wrap;background:#f6f7f7;border:1px solid #dcdcde;padding:8px;margin:8px 0 0;max-height:120px;overflow:auto;font-size:11px;">' + escHtml(detail) + '</pre>' : '') +
       '</div>');
@@ -1636,7 +1731,7 @@ function tr(key, fallback) {
         window.SMVAAdminDebug.voiceSummary.lastRecordingUrlResponse = res;
         window.SMVAAdminDebug.voiceSummary.lastRecordingUrlAt = Date.now();
         if (!res.success || !res.data || !res.data.url) {
-          var msg = (res.data && (res.data.message || res.data)) || 'Recording not available for this session yet.';
+          var msg = (res.data && (res.data.message || res.data)) || smvaS('Recording not available for this session yet.');
           vsShowRecordingError(sessionId, msg, '');
           return;
         }
@@ -1645,7 +1740,7 @@ function tr(key, fallback) {
         // This avoids CORS issues that can happen when fetching signed storage URLs in JS first.
         if (res.data.direct) {
           window.SMVAAdminDebug.voiceSummary.lastRecordingDirectUrl = res.data.url;
-          vsShowRecordingPlayer(sessionId, res.data.url, 'Loading direct recording…');
+          vsShowRecordingPlayer(sessionId, res.data.url, smvaS('Loading direct recording…'));
           return;
         }
 
@@ -1667,7 +1762,7 @@ function tr(key, fallback) {
         // playback has actually failed, which is the one time it is worth
         // paying for.
         window.SMVAAdminDebug.voiceSummary.lastRecordingDirectProxyUrl = res.data.url;
-        vsShowRecordingPlayer(sessionId, res.data.url, 'Loading recording…', function(onDetail) {
+        vsShowRecordingPlayer(sessionId, res.data.url, smvaS('Loading recording…'), function(onDetail) {
           fetch(res.data.url, { credentials: 'same-origin', cache: 'no-store' })
             .then(function(response) {
               window.SMVAAdminDebug.voiceSummary.lastRecordingFetchStatus = response.status;
@@ -1684,7 +1779,7 @@ function tr(key, fallback) {
       },
       error: function(xhr, status, err) {
         window.SMVAAdminDebug.voiceSummary.lastRecordingUrlError = { status: status, error: err, httpStatus: xhr && xhr.status, responseText: xhr && xhr.responseText, at: Date.now() };
-        vsShowRecordingError(sessionId, 'Failed to prepare recording playback URL.', xhr && xhr.responseText ? xhr.responseText : '');
+        vsShowRecordingError(sessionId, smvaS('Failed to prepare recording playback URL.'), xhr && xhr.responseText ? xhr.responseText : '');
       }
     });
   }
@@ -1697,20 +1792,20 @@ function tr(key, fallback) {
   function vsGenerateSummary() {
     if (!VS.activeSession) return;
     var $btn = $('#smva-vs-summarize-btn');
-    $btn.prop('disabled', true).text('Generating…');
-    $('#smva-vs-summary-text').html('<em>Generating summary with AI…</em>');
+    $btn.prop('disabled', true).text(smvaS('Generating…'));
+    $('#smva-vs-summary-text').html('<em>' + smvaS('Generating summary with AI…') + '</em>');
     $.ajax({
       url: smvaAdmin.ajaxUrl, method: 'POST',
       data: { action: 'smva_voice_summarize', nonce: smvaAdmin.nonce, session_id: VS.activeSession },
       success: function (res) {
-        if (!res.success) { $('#smva-vs-summary-text').html('<p style="color:red;">Error: ' + escHtml(res.data || 'Failed') + '</p>'); $btn.prop('disabled', false).text('Retry'); return; }
+        if (!res.success) { $('#smva-vs-summary-text').html('<p style="color:red;">Error: ' + escHtml(res.data || smvaS('Failed')) + '</p>'); $btn.prop('disabled', false).text(smvaS('Retry')); return; }
         var summary = res.data.summary || '';
         $('#smva-vs-summary-text').html('<p>' + escHtml(summary) + '</p>');
-        $btn.prop('disabled', false).text('Regenerate Summary');
+        $btn.prop('disabled', false).text(smvaS('Regenerate Summary'));
         $('[data-session-id="' + VS.activeSession + '"] td:nth-child(4)').html('<span style="background:#d4edda;color:#155724;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;">✓ Summary</span>');
         $('[data-session-id="' + VS.activeSession + '"] .smva-vs-view-btn').data('summary', summary);
       },
-      error: function () { $('#smva-vs-summary-text').html('<p style="color:red;">Request failed.</p>'); $btn.prop('disabled', false).text('Retry'); }
+      error: function () { $('#smva-vs-summary-text').html('<p style="color:red;">' + smvaS('Request failed.') + '</p>'); $btn.prop('disabled', false).text(smvaS('Retry')); }
     });
   }
 
@@ -1756,7 +1851,7 @@ function tr(key, fallback) {
           window.location.reload();
         } else {
           msg.className       = 'smva-int-msg err';
-          msg.textContent     = (data.data && data.data.message) || 'Something went wrong. Please try again.';
+          msg.textContent     = (data.data && data.data.message) || smvaS('Something went wrong. Please try again.');
           label.style.display = '';
           spin.style.display  = 'none';
           toggleBtn.disabled  = false;
@@ -1764,7 +1859,7 @@ function tr(key, fallback) {
       })
       .catch(function() {
         msg.className       = 'smva-int-msg err';
-        msg.textContent     = 'Network error. Please try again.';
+        msg.textContent     = smvaS('Network error. Please try again.');
         label.style.display = '';
         spin.style.display  = 'none';
         toggleBtn.disabled  = false;
@@ -1802,11 +1897,11 @@ function tr(key, fallback) {
       .then(function (r) { return r.json(); })
       .then(function (data) {
         msg.className = 'smva-int-msg ' + (data.success ? 'ok' : 'err');
-        msg.textContent = (data.data && data.data.message) || (data.success ? 'Saved.' : 'Could not save.');
+        msg.textContent = (data.data && data.data.message) || (data.success ? smvaS('Saved.') : smvaS('Could not save.'));
       })
       .catch(function () {
         msg.className = 'smva-int-msg err';
-        msg.textContent = 'Network error. Please try again.';
+        msg.textContent = smvaS('Network error. Please try again.');
       })
       .finally(function () {
         label.classList.remove('smva-hidden');
@@ -1829,7 +1924,7 @@ function tr(key, fallback) {
         var label = saveBtn.querySelector('.smva-hs-label');
         var spin  = saveBtn.querySelector('.smva-hs-spinner');
 
-        if (!token) { msg.className = 'smva-int-msg err'; msg.textContent = 'Please enter your Private App Token.'; return; }
+        if (!token) { msg.className = 'smva-int-msg err'; msg.textContent = smvaS('Please enter your Private App Token.'); return; }
 
         label.style.display = 'none';
         spin.style.display  = '';
@@ -1846,11 +1941,11 @@ function tr(key, fallback) {
         .then(function(data) {
           if (data.success) {
             msg.className   = 'smva-int-msg ok';
-            msg.textContent = 'Connected successfully! Reloading...';
+            msg.textContent = smvaS('Connected successfully! Reloading...');
             setTimeout(function() { window.location.reload(); }, 1200);
           } else {
             msg.className   = 'smva-int-msg err';
-            msg.textContent = (data.data && data.data.message) || 'Connection failed. Check your token.';
+            msg.textContent = (data.data && data.data.message) || smvaS('Connection failed. Check your token.');
             label.style.display = '';
             spin.style.display  = 'none';
             saveBtn.disabled    = false;
@@ -1858,7 +1953,7 @@ function tr(key, fallback) {
         })
         .catch(function() {
           msg.className   = 'smva-int-msg err';
-          msg.textContent = 'Network error. Please try again.';
+          msg.textContent = smvaS('Network error. Please try again.');
           label.style.display = '';
           spin.style.display  = 'none';
           saveBtn.disabled    = false;
@@ -1882,7 +1977,7 @@ function tr(key, fallback) {
         .then(function(data) {
           if (data.success) { window.location.reload(); }
           else {
-            alert('Error disconnecting. Please try again.');
+            alert(smvaS('Error disconnecting. Please try again.'));
             disconnectBtn.textContent = tr('disconnect', 'Disconnect');
             disconnectBtn.disabled    = false;
           }
@@ -1918,13 +2013,13 @@ function tr(key, fallback) {
         sid = sid.trim(); token = token.trim(); number = number.trim();
 
         if (!sid || !token || !number) {
-          setMsg('err', 'Account SID, Auth Token, and phone number are all required.');
+          setMsg('err', smvaS('Account SID, Auth Token, and phone number are all required.'));
           return;
         }
         // Mirrors the backend's E.164 check so an obvious typo is caught
         // before it costs a round trip to Twilio.
         if (!/^\+[1-9]\d{6,14}$/.test(number)) {
-          setMsg('err', 'Phone number must be in E.164 format, e.g. +15551234567.');
+          setMsg('err', smvaS('Phone number must be in E.164 format, e.g. +15551234567.'));
           return;
         }
 
@@ -1947,17 +2042,17 @@ function tr(key, fallback) {
         .then(function (r) { return r.json(); })
         .then(function (data) {
           if (data.success) {
-            setMsg('ok', 'Connected. Reloading...');
+            setMsg('ok', smvaS('Connected. Reloading...'));
             setTimeout(function () { window.location.reload(); }, 1200);
           } else {
-            setMsg('err', (data.data && data.data.message) || 'Connection failed. Check your Twilio credentials.');
+            setMsg('err', (data.data && data.data.message) || smvaS('Connection failed. Check your Twilio credentials.'));
             label.classList.remove('smva-hidden');
             spin.classList.add('smva-hidden');
             saveBtn.disabled = false;
           }
         })
         .catch(function () {
-          setMsg('err', 'Network error. Please try again.');
+          setMsg('err', smvaS('Network error. Please try again.'));
           label.classList.remove('smva-hidden');
           spin.classList.add('smva-hidden');
           saveBtn.disabled = false;
@@ -1980,13 +2075,13 @@ function tr(key, fallback) {
         .then(function (data) {
           if (data.success) { window.location.reload(); }
           else {
-            setMsg('err', (data.data && data.data.message) || 'Error disconnecting. Please try again.');
+            setMsg('err', (data.data && data.data.message) || smvaS('Error disconnecting. Please try again.'));
             disconnectBtn.textContent = tr('disconnect', 'Disconnect');
             disconnectBtn.disabled    = false;
           }
         })
         .catch(function () {
-          setMsg('err', 'Network error. Please try again.');
+          setMsg('err', smvaS('Network error. Please try again.'));
           disconnectBtn.textContent = tr('disconnect', 'Disconnect');
           disconnectBtn.disabled    = false;
         });
@@ -2006,17 +2101,17 @@ function tr(key, fallback) {
 
         var flash = function (label) {
           copyBtn.textContent = label;
-          setTimeout(function () { copyBtn.textContent = 'Copy'; }, 1500);
+          setTimeout(function () { copyBtn.textContent = smvaS('Copy'); }, 1500);
         };
         var fallback = function () {
           var copied = false;
           try { copied = document.execCommand('copy'); } catch (_) {}
           // Don't claim success we didn't get — point at the selection instead.
-          flash(copied ? 'Copied' : 'Press Ctrl+C');
+          flash(copied ? smvaS('Copied') : smvaS('Press Ctrl+C'));
         };
 
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(input.value).then(function () { flash('Copied'); }, fallback);
+          navigator.clipboard.writeText(input.value).then(function () { flash(smvaS('Copied')); }, fallback);
         } else {
           fallback();
         }
@@ -2129,7 +2224,7 @@ function tr(key, fallback) {
       // The backend caps this at 8; stopping here keeps the message specific
       // instead of silently dropping the ninth on save.
       if (departments.length >= 8) {
-        setMsg('err', 'You can configure up to 8 departments.');
+        setMsg('err', smvaS('You can configure up to 8 departments.'));
         return;
       }
       setMsg('', '');
@@ -2148,7 +2243,7 @@ function tr(key, fallback) {
         var name   = (d.name || '').trim();
         var number = (d.number || '').replace(/[\s()\-.]/g, '');
         if (!name && !number) continue; // an untouched blank row is not an error
-        if (!name) { setMsg('err', 'Every department needs a name.'); return; }
+        if (!name) { setMsg('err', smvaS('Every department needs a name.')); return; }
         // Mirrors the backend check so a typo is caught here rather than
         // silently vanishing from the saved list.
         if (!E164.test(number)) {
@@ -2164,7 +2259,7 @@ function tr(key, fallback) {
       }
 
       if (wantEnabled && !clean.length) {
-        setMsg('err', 'Add at least one department, or turn transfers off.');
+        setMsg('err', smvaS('Add at least one department, or turn transfers off.'));
         return;
       }
 
@@ -2200,12 +2295,12 @@ function tr(key, fallback) {
             departments = data.data.departments;
             render();
           }
-          setMsg('ok', 'Transfer settings saved.');
+          setMsg('ok', smvaS('Transfer settings saved.'));
         } else {
-          setMsg('err', (data.data && data.data.message) || 'Could not save. Please try again.');
+          setMsg('err', (data.data && data.data.message) || smvaS('Could not save. Please try again.'));
         }
       })
-      .catch(function () { setMsg('err', 'Network error. Please try again.'); })
+      .catch(function () { setMsg('err', smvaS('Network error. Please try again.')); })
       .finally(function () {
         label.classList.remove('smva-hidden');
         spin.classList.add('smva-hidden');
@@ -2297,10 +2392,10 @@ function tr(key, fallback) {
             showStatus();
             setMsg('ok', tr('urgentSaved', 'Urgent alert settings saved.'));
           } else {
-            setMsg('err', (data.data && data.data.message) || 'Could not save. Please try again.');
+            setMsg('err', (data.data && data.data.message) || smvaS('Could not save. Please try again.'));
           }
         })
-        .catch(function () { setMsg('err', 'Network error. Please try again.'); })
+        .catch(function () { setMsg('err', smvaS('Network error. Please try again.')); })
         .finally(function () { busy = false; refreshButtons(); });
     });
 
@@ -2311,7 +2406,7 @@ function tr(key, fallback) {
       post('smva_urgent_alert_test')
         .then(function (data) {
           if (!data.success) {
-            setMsg('err', (data.data && data.data.message) || 'Could not send the test. Please try again.');
+            setMsg('err', (data.data && data.data.message) || smvaS('Could not send the test. Please try again.'));
             return;
           }
           var words = {
@@ -2327,7 +2422,7 @@ function tr(key, fallback) {
             tr('urgentChannelText', 'Text') + ': ' + (words[r.text] || r.text),
           ].join(' · '));
         })
-        .catch(function () { setMsg('err', 'Network error. Please try again.'); })
+        .catch(function () { setMsg('err', smvaS('Network error. Please try again.')); })
         .finally(function () { busy = false; refreshButtons(); });
     });
 
@@ -2407,18 +2502,18 @@ function tr(key, fallback) {
         edit.type = 'button';
         edit.className = 'smva-btn';
         edit.style.cssText = 'padding:4px 10px;font-size:12px;flex:none;background:#e0f2fe;color:#0369a1';
-        edit.textContent = 'Edit';
+        edit.textContent = smvaS('Edit');
         edit.addEventListener('click', function () { openModal(i); });
 
         var del = document.createElement('button');
         del.type = 'button';
         del.className = 'smva-btn smva-btn-danger';
         del.style.cssText = 'padding:4px 10px;font-size:12px;flex:none';
-        del.textContent = 'Remove';
+        del.textContent = smvaS('Remove');
         del.addEventListener('click', function () {
           docs.splice(i, 1);
           render();
-          setMsg(true, 'Removed — press Save to apply.');
+          setMsg(true, smvaS('Removed — press Save to apply.'));
         });
 
         actions.appendChild(edit);
@@ -2448,7 +2543,7 @@ function tr(key, fallback) {
       editing = typeof index === 'number' ? index : -1;
       var doc = editing >= 0 ? docs[editing] : { title: '', keywords: [], body: '' };
       document.getElementById('smva-infodoc-modal-title').textContent =
-        editing >= 0 ? 'Edit Document' : 'Add Document';
+        editing >= 0 ? smvaS('Edit Document') : smvaS('Add Document');
       titleEl.value = doc.title || '';
       kwEl.value = (doc.keywords || []).join(', ');
       bodyEl.value = doc.body || '';
@@ -2467,7 +2562,7 @@ function tr(key, fallback) {
       // The backend drops a document missing either, which would look like the
       // save silently ignoring it. Say so here instead.
       if (!title || !body) {
-        window.alert('A document needs both a title and something to send.');
+        window.alert(smvaS('A document needs both a title and something to send.'));
         return;
       }
       var doc = {
@@ -2478,7 +2573,7 @@ function tr(key, fallback) {
       if (editing >= 0) docs[editing] = doc; else docs.push(doc);
       closeModal();
       render();
-      setMsg(true, 'Press Save to apply.');
+      setMsg(true, smvaS('Press Save to apply.'));
     });
 
     saveBtn.addEventListener('click', function () {
@@ -2493,13 +2588,13 @@ function tr(key, fallback) {
           // Re-sync to what the backend actually kept, so the list can never
           // show a document the agent does not have.
           if (Array.isArray(res.data.info_documents)) { docs = res.data.info_documents; render(); }
-          setMsg(true, 'Saved.');
+          setMsg(true, smvaS('Saved.'));
         } else {
-          setMsg(false, (res.data && res.data.message) || 'Could not save.');
+          setMsg(false, (res.data && res.data.message) || smvaS('Could not save.'));
         }
       }).catch(function () {
         saveBtn.disabled = false;
-        setMsg(false, 'Network error. Please try again.');
+        setMsg(false, smvaS('Network error. Please try again.'));
       });
     });
 
@@ -2509,7 +2604,7 @@ function tr(key, fallback) {
       if (Array.isArray(res.data.info_documents)) { docs = res.data.info_documents; render(); }
       memoryEl.checked = !!res.data.caller_memory_enabled;
       if (!res.data.email_delivery_available) {
-        setMsg(false, 'Email delivery is not configured for this account yet — contact support.');
+        setMsg(false, smvaS('Email delivery is not configured for this account yet — contact support.'));
       }
     });
 
@@ -2973,7 +3068,7 @@ function tr(key, fallback) {
      */
     function refreshPreview(live) {
       var el = document.getElementById('smva-appt-preview');
-      if (el) el.innerHTML = '<div class="smva-appt-preview-empty">Loading...</div>';
+      if (el) el.innerHTML = '<div class="smva-appt-preview-empty">' + smvaS('Loading...') + '</div>';
       var args = { booking_config: JSON.stringify(readConfigFromUI()) };
       if (live === true) args.refresh = '1';
       // Booked appointments are drawn too; a failed list just leaves them out.
@@ -2983,7 +3078,7 @@ function tr(key, fallback) {
       Promise.all([post('smva_booking_slots', args), appts]).then(function (out) {
         var res = out[0];
         if (res.success) renderPreview(res.data, out[1]);
-        else if (el) el.innerHTML = '<div class="smva-appt-preview-empty">Could not load availability.</div>';
+        else if (el) el.innerHTML = '<div class="smva-appt-preview-empty">' + smvaS('Could not load availability.') + '</div>';
       });
     }
 
@@ -3003,7 +3098,7 @@ function tr(key, fallback) {
 
     function renderCalendarStatus(res) {
       if (!res.success) {
-        gcalSub.textContent = 'Could not check calendar status.';
+        gcalSub.textContent = smvaS('Could not check calendar status.');
         return;
       }
       var d = res.data;
@@ -3012,23 +3107,23 @@ function tr(key, fallback) {
 
       if (d.connected && d.needs_reauth) {
         gcalBadge.className   = 'smva-int-badge-warn';
-        gcalBadge.textContent = 'Reconnect needed';
+        gcalBadge.textContent = smvaS('Reconnect needed');
         gcalBadge.classList.remove('smva-hidden');
-        gcalSub.textContent = d.account_email ? d.account_email : 'Connection needs to be renewed.';
-        gcalHint.textContent = 'Google access expired or was revoked. Booking still works off your working hours; reconnect to resume calendar sync.';
+        gcalSub.textContent = d.account_email ? d.account_email : smvaS('Connection needs to be renewed.');
+        gcalHint.textContent = smvaS('Google access expired or was revoked. Booking still works off your working hours; reconnect to resume calendar sync.');
         gcalConn.classList.remove('smva-hidden'); // Reconnect uses the same button.
-        gcalConn.textContent = 'Reconnect Google Calendar';
+        gcalConn.textContent = smvaS('Reconnect Google Calendar');
       } else if (d.connected) {
         gcalBadge.className   = 'smva-int-badge-connected';
-        gcalBadge.textContent = '✓ Connected';
+        gcalBadge.textContent = smvaS('✓ Connected');
         gcalBadge.classList.remove('smva-hidden');
         gcalSub.textContent = d.account_email || tr('connected', 'Connected');
-        gcalHint.textContent = 'New appointments are added to this calendar, and busy times are kept off the availability shown to visitors.';
+        gcalHint.textContent = smvaS('New appointments are added to this calendar, and busy times are kept off the availability shown to visitors.');
       } else {
         gcalBadge.classList.add('smva-hidden');
-        gcalSub.textContent = d.available === false ? 'Not available yet' : 'Not connected';
-        gcalHint.textContent = 'Booking works from your working hours alone until you connect a calendar.';
-        gcalConn.textContent = 'Connect Google Calendar';
+        gcalSub.textContent = d.available === false ? smvaS('Not available yet') : smvaS('Not connected');
+        gcalHint.textContent = smvaS('Booking works from your working hours alone until you connect a calendar.');
+        gcalConn.textContent = smvaS('Connect Google Calendar');
       }
     }
 
@@ -3047,11 +3142,11 @@ function tr(key, fallback) {
             window.location.href = res.data.url;
           } else {
             gcalConn.disabled = false;
-            setMsg(gcalMsg, false, (res.data && res.data.message) || 'Could not start the connection.');
+            setMsg(gcalMsg, false, (res.data && res.data.message) || smvaS('Could not start the connection.'));
           }
         }).catch(function () {
           gcalConn.disabled = false;
-          setMsg(gcalMsg, false, 'Network error. Please try again.');
+          setMsg(gcalMsg, false, smvaS('Network error. Please try again.'));
         });
       });
     }
@@ -3065,7 +3160,7 @@ function tr(key, fallback) {
           gcalDisc.disabled = false;
           gcalDisc.textContent = tr('disconnect', 'Disconnect');
           if (res.success) { loadCalendarStatus(); refreshPreview(); }
-          else setMsg(gcalMsg, false, (res.data && res.data.message) || 'Could not disconnect.');
+          else setMsg(gcalMsg, false, (res.data && res.data.message) || smvaS('Could not disconnect.'));
         });
       });
     }
@@ -3076,13 +3171,13 @@ function tr(key, fallback) {
     var calParam = new URLSearchParams(window.location.search).get('calendar');
     if (calParam) {
       var messages = {
-        connected: ['ok', 'Google Calendar connected.'],
-        denied: ['err', 'Calendar connection was cancelled.'],
-        expired: ['err', 'That connection link expired. Please try again.'],
-        invalid_state: ['err', 'Could not verify that request. Please try again.'],
-        exchange_failed: ['err', 'Google did not confirm the connection. Please try again.'],
+        connected: ['ok', smvaS('Google Calendar connected.')],
+        denied: ['err', smvaS('Calendar connection was cancelled.')],
+        expired: ['err', smvaS('That connection link expired. Please try again.')],
+        invalid_state: ['err', smvaS('Could not verify that request. Please try again.')],
+        exchange_failed: ['err', smvaS('Google did not confirm the connection. Please try again.')],
       };
-      var m = messages[calParam] || ['err', 'Calendar connection could not be completed.'];
+      var m = messages[calParam] || ['err', smvaS('Calendar connection could not be completed.')];
       setMsg(gcalMsg, m[0] === 'ok', m[1]);
       var url = new URL(window.location.href);
       url.searchParams.delete('calendar');
@@ -3113,7 +3208,7 @@ function tr(key, fallback) {
       if (!fileInput.files || !fileInput.files[0]) {
         msgEl.style.display = 'block';
         msgEl.style.color   = '#b91c1c';
-        msgEl.textContent   = 'Please select a file first.';
+        msgEl.textContent   = smvaS('Please select a file first.');
         return;
       }
 
@@ -3136,11 +3231,11 @@ function tr(key, fallback) {
         msgEl.style.display = 'block';
         if (data.success) {
           msgEl.style.color = '#15803d';
-          msgEl.textContent = (data.data && data.data.message) || 'File processed successfully.';
+          msgEl.textContent = (data.data && data.data.message) || smvaS('File processed successfully.');
           fileInput.value   = '';
         } else {
           msgEl.style.color = '#b91c1c';
-          msgEl.textContent = (data.data && data.data.message) || 'Upload failed. Please try again.';
+          msgEl.textContent = (data.data && data.data.message) || smvaS('Upload failed. Please try again.');
         }
         label.style.display   = '';
         spinner.style.display = 'none';
@@ -3149,7 +3244,7 @@ function tr(key, fallback) {
       .catch(function() {
         msgEl.style.display = 'block';
         msgEl.style.color   = '#b91c1c';
-        msgEl.textContent   = 'Network error. Please try again.';
+        msgEl.textContent   = smvaS('Network error. Please try again.');
         label.style.display   = '';
         spinner.style.display = 'none';
         uploadBtn.disabled    = false;
@@ -3224,7 +3319,7 @@ jQuery(function($){
                 if(!res.success||!res.data||!res.data.sessions){$('#smva-history-empty').show();return;}
                 allSessions = res.data.sessions;
                 renderSessions(allSessions);
-            }).fail(function(){$('#smva-history-loading').hide();$('#smva-history-empty').text('Error.').show();});
+            }).fail(function(){$('#smva-history-loading').hide();$('#smva-history-empty').text(smvaS('Error.')).show();});
         }
         function esc(s){return $('<div>').text(s).html();}
         function parseMarkdown(text) {
@@ -3292,19 +3387,19 @@ jQuery(function($){
 jQuery(function($){
     function esc(s){return $('<div>').text(s || '').html();}
     function renderHealth(data){
-        var html=''; Object.keys(data||{}).forEach(function(k){var it=data[k]||{}; var cls=it.ok?'ok':'bad'; var icon=it.ok?'✓':'!'; html+='<div class="smva-health-item '+cls+'"><div class="smva-health-icon">'+icon+'</div><div><div class="smva-health-title">'+esc(it.label)+'</div><div class="smva-health-detail">'+esc(it.detail)+'</div></div><div class="smva-health-state">'+(it.ok?'OK':'Check')+'</div></div>';});
-        $('#smva-health-results').attr('class','smva-health-grid').html(html || '<div>No result.</div>');
+        var html=''; Object.keys(data||{}).forEach(function(k){var it=data[k]||{}; var cls=it.ok?'ok':'bad'; var icon=it.ok?'✓':'!'; html+='<div class="smva-health-item '+cls+'"><div class="smva-health-icon">'+icon+'</div><div><div class="smva-health-title">'+esc(it.label)+'</div><div class="smva-health-detail">'+esc(it.detail)+'</div></div><div class="smva-health-state">'+(it.ok?'OK':smvaS('Check'))+'</div></div>';});
+        $('#smva-health-results').attr('class','smva-health-grid').html(html || '<div>' + smvaS('No result.') + '</div>');
     }
     function loadLogs(){
-        $('#smva-event-logs').html('<div style="color:#94a3b8">Loading...</div>');
+        $('#smva-event-logs').html('<div style="color:#94a3b8">' + smvaS('Loading...') + '</div>');
         $.post(smvaAdmin.ajaxUrl,{action:'smva_get_event_logs',nonce:smvaAdmin.nonce},function(r){
-            var logs=(r.success&&r.data)||[]; if(!logs.length){$('#smva-event-logs').html('<div style="color:#94a3b8">No events yet.</div>');return;}
+            var logs=(r.success&&r.data)||[]; if(!logs.length){$('#smva-event-logs').html('<div style="color:#94a3b8">' + smvaS('No events yet.') + '</div>');return;}
             $('#smva-event-logs').html(logs.map(function(l){return '<div style="border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px;direction:ltr!important;text-align:left!important;unicode-bidi:isolate"><div style="display:flex;justify-content:space-between;align-items:center;direction:ltr;text-align:left"><strong style="font-size:12px;color:#334155;font-family:monospace">'+esc(l.type)+'</strong><span style="color:#94a3b8;font-size:11px;font-family:monospace">'+esc(l.time)+'</span></div><div style="font-size:13px;color:#475569;margin-top:3px;direction:ltr;text-align:left">'+esc(l.message)+'</div></div>';}).join(''));
         });
     }
-    $('#smva-run-health').on('click',function(){var b=$(this);b.prop('disabled',true).text('Checking...');$.post(smvaAdmin.ajaxUrl,{action:'smva_health_check',nonce:smvaAdmin.nonce},function(r){if(r.success)renderHealth(r.data);else $('#smva-health-results').html('<div style="color:#b91c1c">Health check failed.</div>');loadLogs();}).always(function(){b.prop('disabled',false).text(smvaAdmin.i18n.runCheck);});});
+    $('#smva-run-health').on('click',function(){var b=$(this);b.prop('disabled',true).text(smvaS('Checking...'));$.post(smvaAdmin.ajaxUrl,{action:'smva_health_check',nonce:smvaAdmin.nonce},function(r){if(r.success)renderHealth(r.data);else $('#smva-health-results').html('<div style="color:#b91c1c">' + smvaS('Health check failed.') + '</div>');loadLogs();}).always(function(){b.prop('disabled',false).text(smvaAdmin.i18n.runCheck);});});
     $('#smva-refresh-logs').on('click',loadLogs);
-    $('#smva-clear-logs').on('click',function(){if(!confirm('Clear event logs?'))return;$.post(smvaAdmin.ajaxUrl,{action:'smva_clear_event_logs',nonce:smvaAdmin.nonce},loadLogs);});
+    $('#smva-clear-logs').on('click',function(){if(!confirm(smvaS('Clear event logs?')))return;$.post(smvaAdmin.ajaxUrl,{action:'smva_clear_event_logs',nonce:smvaAdmin.nonce},loadLogs);});
     loadLogs();
 });
 
@@ -3321,7 +3416,7 @@ jQuery(function($){
           jQuery.post(smvaLeadsAjaxUrl,{action:'smva_get_leads',nonce:smvaLeadsNonce,page:page,limit:limit},function(r){
               if(!r || !r.success){
                   var tb=document.getElementById('smva-leads-tbody');
-                  if(tb){ tb.innerHTML='<tr><td colspan="7" style="text-align:center;padding:24px;color:#b91c1c">Could not load leads.</td></tr>'; }
+                  if(tb){ tb.innerHTML='<tr><td colspan="7" style="text-align:center;padding:24px;color:#b91c1c">' + smvaS('Could not load leads.') + '</td></tr>'; }
                   return;
               }
               allLeads=(r.data&&r.data.leads)?r.data.leads:[];total=(r.data&&r.data.total)?r.data.total:0;
@@ -3329,7 +3424,7 @@ jQuery(function($){
               document.getElementById('smva-leads-count').textContent=total+' leads total';
           }).fail(function(){
               var tb=document.getElementById('smva-leads-tbody');
-              if(tb){ tb.innerHTML='<tr><td colspan="7" style="text-align:center;padding:24px;color:#b91c1c">Could not load leads.</td></tr>'; }
+              if(tb){ tb.innerHTML='<tr><td colspan="7" style="text-align:center;padding:24px;color:#b91c1c">' + smvaS('Could not load leads.') + '</td></tr>'; }
           });
       }
       function esc(v){
@@ -3337,7 +3432,7 @@ jQuery(function($){
       }
       function render(leads){
           var tb=document.getElementById('smva-leads-tbody');
-          if(!leads||!leads.length){tb.innerHTML='<tr><td colspan="7" style="text-align:center;padding:24px;color:#9ca3af">No leads yet.</td></tr>';return;}
+          if(!leads||!leads.length){tb.innerHTML='<tr><td colspan="7" style="text-align:center;padding:24px;color:#9ca3af">' + smvaS('No leads yet.') + '</td></tr>';return;}
           tb.innerHTML=leads.map(function(l){
               var created = l.created_at ? new Date(l.created_at).toLocaleString() : '—';
               var email = l.email ? String(l.email) : '';
@@ -3356,11 +3451,11 @@ jQuery(function($){
               '<td>'+(phone?'<a href="tel:'+esc(phone)+'">'+esc(phone)+'</a>':'—')+'</td>'+ 
               '<td><span style="font-size:11px;padding:2px 8px;background:#eff6ff;color:#1d4ed8;border-radius:10px">'+esc(l.source||'—')+'</span>'+alertBadge+'</td>'+
               '<td style="font-size:12px;color:#6b7280;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(l.notes||'—')+'</td>'+ 
-              '<td><button class="button button-small smva-lead-del" data-id="'+esc(l.id||'')+'">Delete</button></td></tr>';
+              '<td><button class="button button-small smva-lead-del" data-id="'+esc(l.id||'')+'">' + smvaS('Delete') + '</button></td></tr>';
           }).join('');
           document.querySelectorAll('.smva-lead-del').forEach(function(b){
               b.addEventListener('click',function(){
-                  if(!confirm('Delete this lead?'))return;
+                  if(!confirm(smvaS('Delete this lead?')))return;
                   var id=this.dataset.id;
                   jQuery.post(smvaLeadsAjaxUrl,{action:'smva_delete_lead',nonce:smvaLeadsNonce,lead_id:id},function(r){if(r.success)load(page);});
               });
@@ -3375,7 +3470,7 @@ jQuery(function($){
       window.smvaLP=function(p){load(p);};
       var exportBtn=document.getElementById('smva-leads-export-btn');
       if(exportBtn)exportBtn.addEventListener('click',function(){
-          if(!allLeads.length){alert('No leads to export');return;}
+          if(!allLeads.length){alert(smvaS('No leads to export'));return;}
           var csv=['Date,Name,Email,Phone,Source,Notes'];
           allLeads.forEach(function(l){csv.push(['"'+(l.created_at||'')+'"','"'+(l.name||'')+'"','"'+(l.email||'')+'"','"'+(l.phone||'')+'"','"'+(l.source||'')+'"','"'+(l.notes||'').replace(/"/g,"'")+'"'].join(','));});
           var a=document.createElement('a');
@@ -3393,7 +3488,7 @@ jQuery(function($){
     if (!btn) return;
     btn.addEventListener('click', function() {
       btn.disabled = true;
-      btn.textContent = 'Reactivating...';
+      btn.textContent = smvaS('Reactivating...');
       var msg = document.getElementById('smva-reactivate-msg');
       var params = new URLSearchParams({
         action: 'smva_reactivate_here',
@@ -3403,18 +3498,18 @@ jQuery(function($){
       .then(function(r){ return r.json(); })
       .then(function(data){
         if (data.success) {
-          if (msg) { msg.style.color='#16a34a'; msg.textContent='✓ Reactivated! Reloading...'; }
+          if (msg) { msg.style.color='#16a34a'; msg.textContent=smvaS('✓ Reactivated! Reloading...'); }
           setTimeout(function(){ location.reload(); }, 1200);
         } else {
           btn.disabled = false;
-          btn.textContent = 'Reactivate on this site';
-          if (msg) { msg.style.color='#dc2626'; msg.textContent = (data.data && data.data.message) ? data.data.message : 'Error. Please try again.'; }
+          btn.textContent = smvaS('Reactivate on this site');
+          if (msg) { msg.style.color='#dc2626'; msg.textContent = (data.data && data.data.message) ? data.data.message : smvaS('Error. Please try again.'); }
         }
       })
       .catch(function(){
         btn.disabled = false;
-        btn.textContent = 'Reactivate on this site';
-        if (msg) { msg.style.color='#dc2626'; msg.textContent='Connection error.'; }
+        btn.textContent = smvaS('Reactivate on this site');
+        if (msg) { msg.style.color='#dc2626'; msg.textContent=smvaS('Connection error.'); }
       });
     });
   })();

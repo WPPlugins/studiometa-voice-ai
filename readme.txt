@@ -4,7 +4,7 @@ Donate link: https://studiometa.io/
 Tags: ai receptionist, woocommerce chatbot, woocommerce, voice assistant, appointment booking
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 1.14.2
+Stable tag: 1.15.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -296,6 +296,15 @@ Source: https://github.com/rastikerdar/vazirmatn
 
 == Changelog ==
 
+= 1.15.0 =
+* Fixed: leads are no longer lost on sites that use page caching. A lead captured from a page the cache had kept for more than a day was silently refused; it is now saved, and you get the email.
+* Fixed: when StudioMeta could not be reached, a settings tab could open as an empty form, and saving it erased your agent's prompt and knowledge base. Settings pages now open at once, and saving stays off until your settings have loaded.
+* A StudioMeta outage no longer slows down your WordPress admin.
+* "Load the widget after the page" under Voice AI → Widget now does what it says: the widget is fetched once your page has finished loading, so it never slows the page. It is on by default; turn it off to load the widget with the page.
+* The widget's script is half the size it was.
+* The chat panel closes with the Escape key and can be used from the keyboard.
+* The Persian translation now covers the whole admin.
+
 = 1.14.2 =
 * Security: deleting the plugin now also switches off this site's connection to StudioMeta. Only your licence key is kept, so the secret token no longer stays in your database or in later backups.
 * After reinstalling, the License tab welcomes you back with a "Reactivate on this site" button instead of saying your subscription ended. Reactivating brings back your agent and its settings.
@@ -329,6 +338,9 @@ Source: https://github.com/rastikerdar/vazirmatn
 * Visitors can move or cancel an appointment in the conversation after entering a code emailed to them, and you get an email for every change.
 
 == Upgrade Notice ==
+
+= 1.15.0 =
+Fixes leads lost on sites with page caching, and a way a settings page could erase your agent's prompt while StudioMeta was unreachable. Recommended for every site.
 
 = 1.14.2 =
 Security update: deleting the plugin now switches off its connection to StudioMeta and keeps only your licence key, with one-click reactivation if you reinstall.

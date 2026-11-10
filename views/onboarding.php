@@ -40,7 +40,7 @@ foreach ( SMVA_Business_Presets::all() as $smva_ob_key => $smva_ob_p ) {
 	);
 }
 
-$smva_ob_catalog = $this->get_voice_catalog();
+$smva_ob_catalog = $this->get_voice_catalog( false, false );
 $smva_ob_voices  = array();
 foreach ( (array) ( $smva_ob_catalog['voices'] ?? array() ) as $smva_ob_v ) {
 	$smva_ob_voices[] = array(

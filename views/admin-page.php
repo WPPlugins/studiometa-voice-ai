@@ -150,8 +150,11 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
     <?php // ── LICENSE TAB ─────────────────────────────────────────────── ?>
     <?php if ( ! $is_active || $active_tab === 'license' ) :
-        $quota = $is_active ? $this->get_quota_status() : null;
+        $quota = $is_active ? $this->get_quota_status( false, false ) : null;
         $has_quota = is_array( $quota ) && empty( $quota['error'] );
+        if ( $is_active ) {
+            $this->render_backend_sync( 'quota', md5( (string) wp_json_encode( $has_quota ? $quota : null ) ), $has_quota );
+        }
     ?>
 
     <?php if ( $is_trial && $has_quota ) : ?>
@@ -291,8 +294,11 @@ if ( ! defined( 'ABSPATH' ) ) exit;
         $sessions= $dash['recent_sessions'] ?? array();
         $daily   = $dash['daily_usage'] ?? array();
         $error   = $dash['error'] ?? '';
+        if ( $is_active ) {
+            $this->render_backend_sync( 'dashboard', $this->dashboard_hash(), ! empty( $sessions ) || ! empty( $daily ) || ! empty( $license ) );
+        }
 
-        $quota = $this->get_quota_status();
+        $quota = $this->get_quota_status( false, false );
         $has_quota = is_array( $quota ) && empty( $quota['error'] );
         if ( $has_quota ) {
             if ( ! isset( $usage['voice_minutes_used'] ) || intval( $usage['voice_minutes_limit'] ?? 0 ) === 0 ) {
@@ -522,15 +528,10 @@ if ( ! defined( 'ABSPATH' ) ) exit;
     <?php elseif ( $active_tab === 'general' ) :
         $license_key    = get_option( 'smva_license_key', '' );
         $internal_token = get_option( 'smva_internal_token', '' );
-        $agent = array();
+        $smva_agent_cfg = $this->get_agent_config();
+        $agent          = $smva_agent_cfg['agent'];
         if ( $license_key && $internal_token ) {
-            $r = wp_remote_post( SMVA_API_V1 . '/plugin/license/agent/get', array(
-                'headers' => array( 'Content-Type' => 'application/json' ),
-                'body'    => wp_json_encode( array( 'license_key' => $license_key, 'internal_token' => $internal_token ) ),
-                'timeout' => 10,
-            ));
-            if ( ! is_wp_error($r) ) {
-                $agent = json_decode( wp_remote_retrieve_body($r), true ) ?: array();
+            if ( $smva_agent_cfg['ok'] ) {
                 // Sync language from backend to local option (survives reinstall)
                 if ( ! empty( $agent['language'] ) ) {
                     update_option( 'smva_lang', $agent['language'] );
@@ -547,6 +548,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
             }
         }
     ?>
+    <?php $this->render_agent_load_notice( $smva_agent_cfg ); ?>
     <form id="smva-settings-form">
 
         <div class="smva-card">
@@ -685,7 +687,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
                     // voices are valid depends on the plan's engine, so the
                     // backend is authoritative and a new voice no longer needs a
                     // plugin release.
-                    $smva_catalog = $this->get_voice_catalog();
+                    $smva_catalog = $this->get_voice_catalog( false, false );
                     if ( ! empty( $smva_catalog['voices'] ) ) {
                         $voices       = array();
                         $voice_gender = array();
@@ -877,16 +879,10 @@ if ( ! defined( 'ABSPATH' ) ) exit;
     <?php elseif ( $active_tab === 'agent' ) :
         $license_key    = get_option( 'smva_license_key', '' );
         $internal_token = get_option( 'smva_internal_token', '' );
-        $agent = array();
-        if ( $license_key && $internal_token ) {
-            $r = wp_remote_post( SMVA_API_V1 . '/plugin/license/agent/get', array(
-                'headers' => array( 'Content-Type' => 'application/json' ),
-                'body'    => wp_json_encode( array( 'license_key' => $license_key, 'internal_token' => $internal_token ) ),
-                'timeout' => 10,
-            ));
-            if ( ! is_wp_error($r) ) $agent = json_decode( wp_remote_retrieve_body($r), true ) ?: array();
-        }
+        $smva_agent_cfg = $this->get_agent_config();
+        $agent          = $smva_agent_cfg['agent'];
     ?>
+    <?php $this->render_agent_load_notice( $smva_agent_cfg ); ?>
     <!-- Auto-train wizard trigger -->
     <div style="margin-bottom:20px;background:linear-gradient(135deg,#eff6ff,#f5f3ff);border:1px solid #c7d2fe;border-radius:12px;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
         <div>
@@ -1200,8 +1196,8 @@ if ( ! defined( 'ABSPATH' ) ) exit;
             <div class="smva-form-grid">
                 <div class="smva-field">
                     <label><?php esc_html_e( 'Frontend Loading', 'studiometa-voice-ai' ); ?></label>
-                    <input type="hidden" name="smva_lazy_load_widget" value="0"><label class="smva-toggle-label"><input type="checkbox" name="smva_lazy_load_widget" value="1" <?php checked( get_option('smva_lazy_load_widget','1'), '1' ); ?>> <?php esc_html_e( 'Lazy-load interaction-heavy logic', 'studiometa-voice-ai' ); ?></label>
-                    <p class="smva-hint"><?php esc_html_e( 'Keeps the widget shell light. Voice/audio still starts only after the visitor clicks voice.', 'studiometa-voice-ai' ); ?></p>
+                    <input type="hidden" name="smva_lazy_load_widget" value="0"><label class="smva-toggle-label"><input type="checkbox" name="smva_lazy_load_widget" value="1" <?php checked( get_option('smva_lazy_load_widget','1'), '1' ); ?>> <?php esc_html_e( 'Load the widget after the page', 'studiometa-voice-ai' ); ?></label>
+                    <p class="smva-hint"><?php esc_html_e( 'The widget is downloaded once your page has finished loading, so it never slows the page down. The chat button appears a moment later. Turn this off to load it with the page.', 'studiometa-voice-ai' ); ?></p>
                 </div>
                 <div class="smva-field">
                     <label><?php esc_html_e( 'Event Debug Log', 'studiometa-voice-ai' ); ?></label>
@@ -1296,20 +1292,14 @@ if ( ! defined( 'ABSPATH' ) ) exit;
     <?php elseif ( $active_tab === 'automation' ) :
         $license_key    = get_option( 'smva_license_key', '' );
         $internal_token = get_option( 'smva_internal_token', '' );
-        $adata = array();
-        if ( $license_key && $internal_token ) {
-            $r = wp_remote_post( SMVA_API_V1 . '/plugin/license/agent/get', array(
-                'headers' => array( 'Content-Type' => 'application/json' ),
-                'body'    => wp_json_encode( array( 'license_key' => $license_key, 'internal_token' => $internal_token ) ),
-                'timeout' => 10,
-            ));
-            if ( ! is_wp_error($r) ) $adata = json_decode( wp_remote_retrieve_body($r), true ) ?: array();
-        }
+        $smva_agent_cfg = $this->get_agent_config();
+        $adata          = $smva_agent_cfg['agent'];
         $tools_raw = $adata['agent_tools'] ?? [];
         $tools     = is_array($tools_raw) ? json_encode($tools_raw) : ($tools_raw ?: '[]');
         $tools_arr = json_decode( $tools, true ) ?: array();
         $webhook   = $adata['webhook_url'] ?? '';
     ?>
+    <?php $this->render_agent_load_notice( $smva_agent_cfg ); ?>
 
     <div class="smva-card">
         <div class="smva-card-header">

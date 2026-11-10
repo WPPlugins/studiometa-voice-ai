@@ -127,6 +127,7 @@
             ho_slow: 'Please wait a moment before sending more messages.',
             ho_not_delivered: 'That message could not be delivered. Please try again.',
             ho_team: 'team',
+            panel_label: 'AI assistant', close: 'Close',
             ho_left: 'Waiting for the team: %s left',
             ho_checking: 'One moment…',
         },
@@ -160,6 +161,7 @@
             ho_slow: 'لطفاً کمی صبر کنید و بعد پیام بعدی را بفرستید.',
             ho_not_delivered: 'این پیام ارسال نشد. لطفاً دوباره امتحان کنید.',
             ho_team: 'تیم',
+            panel_label: 'دستیار هوشمند', close: 'بستن',
             ho_left: 'در انتظار پاسخ تیم: %s مانده',
             ho_checking: 'چند لحظه…',
         },
@@ -193,6 +195,7 @@
             ho_slow: 'يرجى الانتظار قليلاً قبل إرسال المزيد من الرسائل.',
             ho_not_delivered: 'تعذّر إرسال هذه الرسالة. يرجى المحاولة مرة أخرى.',
             ho_team: 'الفريق',
+            panel_label: 'المساعد الذكي', close: 'إغلاق',
             ho_left: 'بانتظار الفريق: تبقى %s',
             ho_checking: 'لحظة…',
         },
@@ -226,6 +229,7 @@
             ho_slow: 'Veuillez patienter un instant avant d\'envoyer d\'autres messages.',
             ho_not_delivered: 'Ce message n\'a pas pu être envoyé. Veuillez réessayer.',
             ho_team: 'équipe',
+            panel_label: 'Assistant IA', close: 'Fermer',
             ho_left: "En attente de l'équipe : encore %s",
             ho_checking: 'Un instant…',
         },
@@ -259,6 +263,7 @@
             ho_slow: 'Espere un momento antes de enviar más mensajes.',
             ho_not_delivered: 'No se pudo enviar ese mensaje. Inténtelo de nuevo.',
             ho_team: 'equipo',
+            panel_label: 'Asistente de IA', close: 'Cerrar',
             ho_left: 'Esperando al equipo: quedan %s',
             ho_checking: 'Un momento…',
         },
@@ -776,18 +781,78 @@
     function h(id) { return document.getElementById(id); }
     function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 
+    // The nonce printed with the page expires after 12 to 24 hours, and a page
+    // cache can serve that HTML for much longer. WordPress then refuses the
+    // save with a 403, which used to be swallowed: no lead stored, no email to
+    // the owner. So a refused save fetches a fresh nonce and is sent once more.
+    function fetchFreshNonce() {
+        return fetch(CONFIG.ajaxUrl + '?action=smva_widget_nonce&_=' + Date.now(), { method: 'GET', credentials: 'same-origin', cache: 'no-store' })
+            .then(function (r) { return r.json(); })
+            .then(function (j) {
+                var n = (j && j.data && j.data.nonce) || '';
+                if (n) CONFIG.widgetNonce = n;
+                return n;
+            })
+            .catch(function () { return ''; });
+    }
+    // POSTs `body` to admin-ajax with the nonce filled in, and resolves to the
+    // parsed JSON reply (null when it is not JSON).
+    function postWithNonce(body) {
+        function send() {
+            body.set('nonce', CONFIG.widgetNonce);
+            return fetch(CONFIG.ajaxUrl, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body.toString() });
+        }
+        return (CONFIG.widgetNonce ? send() : fetchFreshNonce().then(send))
+            .then(function (r) {
+                if (r.status !== 403) return r;
+                return fetchFreshNonce().then(function (n) { return n ? send() : r; });
+            })
+            .then(function (r) { return r.json().catch(function () { return null; }); });
+    }
+
+    /*
+     * Keyboard and screen-reader behaviour of the panel.
+     *
+     * It was marked aria-modal, which tells a screen reader the rest of the
+     * page is unavailable. It is not: the panel floats over a page that stays
+     * fully usable, so that claim is gone. What a dialog does owe a keyboard
+     * user is here instead: focus moves into it when they open it, Escape
+     * closes it, and focus goes back to the button they opened it with.
+     */
+    var smvaLastLauncher = null;
+    function smvaFocusPanel(launcher) {
+        var panel = h('smva-panel');
+        if (!panel || panel.classList.contains('hide')) return;
+        smvaLastLauncher = launcher || null;
+        // Straight to the message box with a mouse and keyboard. On a touch
+        // screen that would throw the on-screen keyboard over the panel the
+        // visitor has not read yet, so the panel itself takes focus there.
+        var input = h('smva-input');
+        var fine = !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+        var target = (fine && input && input.offsetParent !== null) ? input : panel;
+        try { target.focus({ preventScroll: true }); } catch (e) {}
+    }
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape' && e.key !== 'Esc') return;
+        var panel = h('smva-panel');
+        if (!panel || panel.classList.contains('hide')) return;
+        // The same thing the close button does, whichever layout is showing.
+        var x = h('smva-x');
+        if (x) x.click(); else panel.classList.add('hide');
+        var back = (smvaLastLauncher && document.body.contains(smvaLastLauncher)) ? smvaLastLauncher : h('smva-fab');
+        if (back) { try { back.focus(); } catch (e2) {} }
+    });
+
     function saveLeadFragment(field, label, value, source) {
-        if (!CONFIG.ajaxUrl || !CONFIG.widgetNonce || !value) return;
+        if (!CONFIG.ajaxUrl || !value) return;
         const body = new URLSearchParams();
         body.append('action', 'smva_capture_lead_fragment');
-        body.append('nonce', CONFIG.widgetNonce);
         body.append('session_id', widgetSessionId);
         body.append('field', field || 'message');
         body.append('label', label || field || 'Message');
         body.append('value', value);
         body.append('source', source || 'Voice widget');
-        fetch(CONFIG.ajaxUrl, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body.toString() })
-            .then(function(r){ return r.json().catch(function(){ return null; }); })
+        postWithNonce(body)
             .then(function(json){
                 window.SMVAAudioDebug.lastLeadFragmentSavedAt = Date.now();
                 window.SMVAAudioDebug.lastLeadFragmentResponse = json;
@@ -799,7 +864,7 @@
     // Send the WHOLE lead in one request (never split into fragments) so the owner
     // notification email carries the complete record and fires immediately.
     function saveLeadComplete(lead, source) {
-        if (!CONFIG.ajaxUrl || !CONFIG.widgetNonce || !lead) return;
+        if (!CONFIG.ajaxUrl || !lead) return;
         var name  = lead.name || '';
         var email = lead.email || '';
         var phone = lead.phone || '';
@@ -807,18 +872,22 @@
         if (!name && !email && !phone && !notes) return;
         const body = new URLSearchParams();
         body.append('action', 'smva_capture_lead');
-        body.append('nonce', CONFIG.widgetNonce);
         body.append('session_id', widgetSessionId);
         body.append('name', name);
         body.append('email', email);
         body.append('phone', phone);
         body.append('notes', notes);
         body.append('source', source || 'Voice widget');
-        fetch(CONFIG.ajaxUrl, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body.toString() })
-            .then(function(r){ return r.json().catch(function(){ return null; }); })
+        postWithNonce(body)
             .then(function(json){
-                window.SMVAAudioDebug.lastLeadSavedAt = Date.now();
                 window.SMVAAudioDebug.lastLeadResponse = json;
+                // Only a stored lead counts. A refused or failed save used to
+                // be reported to GTM as a conversion all the same.
+                if (!json || !json.success) {
+                    window.SMVAAudioDebug.lastLeadError = 'Lead was not stored';
+                    return;
+                }
+                window.SMVAAudioDebug.lastLeadSavedAt = Date.now();
                 // Push to GTM's dataLayer so ad platforms (Google Ads, etc.) can fire
                 // conversion tags off this event. The widget itself has no tag IDs —
                 // wiring the GTM trigger/tag is done in the GTM container, not here.
@@ -936,6 +1005,7 @@
             '#smva-fab-2:hover{transform:scale(1.09);box-shadow:0 2px 4px rgba(15,23,42,.06),0 12px 24px -6px rgba(15,23,42,.28)}',
             '#smva-fab-2:active{transform:scale(.94)}',
             '#smva-fab-2:focus-visible{outline:2px solid '+c+';outline-offset:2px}',
+            '#smva-panel:focus{outline:none}',
             // Chat does not ring — it arrives, the way a message does.
             '#smva-fab-2.smva-nudge{animation:smva-nudge 1.5s cubic-bezier(.22,1,.36,1) 2}',
             '@keyframes smva-nudge{0%,55%,100%{transform:translateY(0)}18%{transform:translateY(-7px)}34%{transform:translateY(-2px)}}',
@@ -1118,13 +1188,13 @@
     function buildCTA() {
         const w = document.createElement('div'); w.id = 'smva';
         w.innerHTML = ''
-            + '<div id="smva-panel" class="hide" role="dialog" aria-modal="true" aria-label="AI assistant">'
-                + '<div class="smva-hdr"><div class="smva-av">' + GEM_IC + '</div><div class="smva-hi"><span class="smva-hn">' + esc(CONFIG.businessName) + '</span><span class="smva-hs">' + esc(t('limit_reached')) + '</span></div><button class="smva-x" id="smva-x">' + CLOSE_IC + '</button></div>'
+            + '<div id="smva-panel" class="hide" role="dialog" tabindex="-1" aria-label="' + esc(t('panel_label')) + '">'
+                + '<div class="smva-hdr"><div class="smva-av">' + GEM_IC + '</div><div class="smva-hi"><span class="smva-hn">' + esc(CONFIG.businessName) + '</span><span class="smva-hs">' + esc(t('limit_reached')) + '</span></div><button type="button" class="smva-x" id="smva-x" aria-label="' + esc(t('close')) + '">' + CLOSE_IC + '</button></div>'
                 + '<div class="smva-cta-body"><div class="smva-cta-icon">💎</div><h3 class="smva-cta-title">' + esc(t('upgrade_title')) + '</h3><p>' + esc(t('upgrade_body')) + '</p><a class="smva-cta-btn" href="' + esc(CONFIG.pricingUrl) + '" target="_blank" rel="noopener">' + esc(t('upgrade_btn')) + ' →</a></div>'
             + '</div>'
             + '<button id="smva-fab" title="' + esc(t('upgrade_title')) + '">' + AI_IC + '</button>';
         document.body.appendChild(w);
-        h('smva-fab').addEventListener('click', function() { h('smva-panel').classList.toggle('hide'); });
+        h('smva-fab').addEventListener('click', function() { h('smva-panel').classList.toggle('hide'); smvaFocusPanel(this); });
         h('smva-x').addEventListener('click', function() { h('smva-panel').classList.add('hide'); });
     }
 
@@ -1207,8 +1277,8 @@
 
         const w = document.createElement('div'); w.id = 'smva';
         w.innerHTML = ''
-            + '<div id="smva-panel" class="hide" role="dialog" aria-modal="true" aria-label="AI assistant">'
-                + '<div class="smva-hdr"><div class="smva-av">' + GEM_IC + '</div><div class="smva-hi"><span class="smva-hn">' + esc(CONFIG.businessName) + '</span><span class="smva-hs" id="smva-status" aria-live="polite">' + t('online') + '</span></div><button class="smva-x" id="smva-x">' + CLOSE_IC + '</button></div>'
+            + '<div id="smva-panel" class="hide" role="dialog" tabindex="-1" aria-label="' + esc(t('panel_label')) + '">'
+                + '<div class="smva-hdr"><div class="smva-av">' + GEM_IC + '</div><div class="smva-hi"><span class="smva-hn">' + esc(CONFIG.businessName) + '</span><span class="smva-hs" id="smva-status" aria-live="polite">' + t('online') + '</span></div><button type="button" class="smva-x" id="smva-x" aria-label="' + esc(t('close')) + '">' + CLOSE_IC + '</button></div>'
                 + tabsBar + voicePanel + chatPanel + textInputPanel
             + '</div>'
             + (CONFIG.widgetStyle === 'pill'
@@ -1280,11 +1350,13 @@
             // 'active' behind a closed panel), and the close gesture above
             // must never dial.
             if (!closing && voiceState === 'idle') startCall();
+            smvaFocusPanel(this);
         });
         if (h('smva-fab-2')) {
             h('smva-fab-2').addEventListener('click', function() {
                 h('smva-fab-2').classList.remove('smva-waiting');
                 openPanel('chat');
+                smvaFocusPanel(this);
             });
         }
         h('smva-x').addEventListener('click', function() {

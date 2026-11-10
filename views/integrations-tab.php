@@ -23,16 +23,9 @@ if ( $smva_phone_connected ) {
 	$smva_lk = get_option( 'smva_license_key', '' );
 	$smva_it = get_option( 'smva_internal_token', '' );
 	if ( $smva_lk && $smva_it ) {
-		$smva_r = wp_remote_post(
-			SMVA_API_V1 . '/plugin/license/agent/get',
-			array(
-				'headers' => array( 'Content-Type' => 'application/json' ),
-				'body'    => wp_json_encode( array( 'license_key' => $smva_lk, 'internal_token' => $smva_it ) ),
-				'timeout' => 10,
-			)
-		);
-		if ( ! is_wp_error( $smva_r ) ) {
-			$smva_agent = json_decode( wp_remote_retrieve_body( $smva_r ), true );
+		$smva_agent_cfg = $this->get_agent_config();
+		if ( $smva_agent_cfg['ok'] ) {
+			$smva_agent = $smva_agent_cfg['agent'];
 			$smva_tc    = $smva_agent['transfer_config'] ?? array();
 			if ( is_string( $smva_tc ) ) {
 				$smva_tc = json_decode( $smva_tc, true );
@@ -53,6 +46,11 @@ $smva_woo_active  = class_exists( 'WooCommerce' );
 $smva_woo_enabled = get_option( 'smva_woo_enabled', '0' ) === '1';
 ?>
 <div class="smva-tab-content">
+    <?php
+    if ( isset( $smva_agent_cfg ) ) {
+        $this->render_agent_load_notice( $smva_agent_cfg, '#smva-transfer-card' );
+    }
+    ?>
     <div class="smva-section">
         <div class="smva-section-title"><?php esc_html_e( 'CRM Integrations', 'studiometa-voice-ai' ); ?></div>
         <p class="smva-section-desc"><?php esc_html_e( 'Connect your CRM to automatically sync leads captured by the voice and chat widget.', 'studiometa-voice-ai' ); ?></p>
