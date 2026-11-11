@@ -4,6 +4,7 @@
  * includes/admin-js-strings.php); anything missing there stays English.
  * A new message used here must be added to that file to be translatable.
  */
+function smvaNoEmoji(s) { return String(s).replace(/^[\u2600-\u27BF\uFE0F\u{1F300}-\u{1FAFF}\s]+/u, ''); }
 function smvaS(text) {
     var table = (window.smvaAdmin && window.smvaAdmin.strings) || {};
     return Object.prototype.hasOwnProperty.call(table, text) && table[text] ? table[text] : text;
@@ -309,7 +310,22 @@ jQuery(function($) {
         }
     })();
 
-    $('#smva-color-input').on('input', function() { $('#smva-color-val').text($(this).val()); });
+    $('#smva-color-input').on('input', function() {
+        $('#smva-color-val').text($(this).val());
+        // The launcher previews are drawn in the chosen colour.
+        var grid = document.getElementById('smva-ls-grid');
+        if (grid) grid.style.setProperty('--smva-ls-c', $(this).val());
+    });
+    $(document).on('change', '[name=smva_widget_style]', function() {
+        $('.smva-ls-card').removeClass('is-on');
+        $(this).closest('.smva-ls-card').addClass('is-on');
+        // The text and the opening side only apply to one-button launchers.
+        var single = this.value === 'pill' || this.value === 'orb';
+        $('.smva-ls-single-only').prop('hidden', !single);
+    });
+    $(document).on('change', '#smva-position-select', function() {
+        $('#smva-ls-grid').attr('data-pos', $(this).val());
+    });
 
 
     var smvaPreviewUtterance = null;
@@ -546,7 +562,7 @@ jQuery(function($) {
             if (res.success) $msg.text(res.data && res.data.message ? res.data.message : smvaS('Saved')).css('color', '#059669');
             else $msg.text(res.data && res.data.message ? res.data.message : smvaS('Error')).css('color', '#dc2626');
         }).fail(function() { $msg.text(smvaAdmin.i18n.connectionError).css('color', '#dc2626'); })
-        .always(function() { $btn.prop('disabled', false).text('💾 Save & Sync Agent'); setTimeout(function() { $msg.text('').css('color', ''); }, 4000); });
+        .always(function() { $btn.prop('disabled', false).text('Save & Sync Agent'); setTimeout(function() { $msg.text('').css('color', ''); }, 4000); });
     });
 
     // Save General Settings — never sends agent_tools
@@ -582,9 +598,6 @@ jQuery(function($) {
             smva_business_phone: $('[name=smva_business_phone]').val(),
             smva_business_type: $('[name=smva_business_type]').val(),
             smva_greeting: $('[name=smva_greeting]').val(),
-            smva_widget_color: $('[name=smva_widget_color]').val(),
-            smva_widget_position: $('[name=smva_widget_position]').val(),
-            smva_widget_style: $('[name=smva_widget_style]').val(),
             smva_extra_langs: JSON.stringify(extraLangs),
         }).done(function(res) {
             $msg.text(res.success ? smvaS('Saved!') : ((res.data && res.data.message) || smvaS('Error'))).css('color', res.success ? '#059669' : '#dc2626');
@@ -601,9 +614,12 @@ jQuery(function($) {
             action: 'smva_save_settings',
             nonce: window.smvaAdmin.nonce,
             smva_widget_color: $('[name=smva_widget_color]').val(),
-            smva_widget_style: $('[name=smva_widget_style]').val(),
+            smva_widget_style: $('[name=smva_widget_style]:checked').val(),
             smva_widget_position: $('[name=smva_widget_position]').val(),
             smva_default_tab: $('[name=smva_default_tab]').val(),
+            smva_pill_text: $('[name=smva_pill_text]').val(),
+            smva_display_mode: $('[name=smva_display_mode]').val(),
+            smva_tease_sound: $('input[type=checkbox][name=smva_tease_sound]').is(':checked') ? '1' : '0',
             smva_voice_enabled: $('[name=smva_voice_enabled]').is(':checked') ? '1' : '0',
             smva_chat_enabled: $('[name=smva_chat_enabled]').is(':checked') ? '1' : '0',
             smva_max_call_duration: $('[name=smva_max_call_duration]').val(),
@@ -655,7 +671,7 @@ jQuery(function($) {
         var sp = $('[name=system_prompt]').val();
         var kb = $('[name=knowledge_base]').val();
         if (!sp && !kb) { $msg.text(smvaS('Enter system prompt or KB first.')).css('color', '#dc2626'); return; }
-        $btn.prop('disabled', true).text(smvaS('✨ Optimizing...'));
+        $btn.prop('disabled', true).text(smvaNoEmoji(smvaS('✨ Optimizing...')));
         showLoading(smvaS('AI is analyzing and improving your system prompt and knowledge base...'));
         $.post(window.smvaAdmin.ajaxUrl, {action:'smva_optimize_agent', nonce:window.smvaAdmin.nonce, system_prompt_b64:btoa(unescape(encodeURIComponent(sp||''))), knowledge_base_b64:btoa(unescape(encodeURIComponent(kb||'')))})
         .done(function(res) {
@@ -665,7 +681,7 @@ jQuery(function($) {
                 $msg.text(smvaS('Optimized!')).css('color', '#059669');
             } else $msg.text(smvaS('Error: ') + (res.data && res.data.message ? res.data.message : smvaS('Failed'))).css('color', '#dc2626');
         }).fail(function() { hideLoading(); $msg.text(smvaAdmin.i18n.connectionError).css('color', '#dc2626'); })
-        .always(function() { hideLoading(); $btn.prop('disabled', false).text(smvaS('✨ Optimize System Prompt & KB')); setTimeout(function() { $msg.text('').css('color', ''); }, 6000); });
+        .always(function() { hideLoading(); $btn.prop('disabled', false).text(smvaNoEmoji(smvaS('✨ Optimize System Prompt & KB'))); setTimeout(function() { $msg.text('').css('color', ''); }, 6000); });
     });
 
     // ── Auto-train Wizard ──────────────────────────────────────────────
@@ -680,7 +696,7 @@ jQuery(function($) {
         var n = $('#smva-train-pages-list input[type=checkbox]:checked').length;
         $('#smva-train-pages-count').text(n + ' selected');
         $('#smva-train-pages-continue').prop('disabled', n === 0)
-            .html((n ? '🚀 Train from Selected Pages (' + n + ')' : '🚀 Train from Selected Pages'));
+            .html((n ? 'Train from Selected Pages (' + n + ')' : 'Train from Selected Pages'));
     }
 
     var smvaTrainDiscoveredUrls = [];
@@ -761,7 +777,7 @@ jQuery(function($) {
 
         smvaShowTrainStep(2);
         $('#smva-train-progress-bar').css('width', '20%');
-        $('#smva-train-progress-text').text('📚 Reading selected pages...');
+        $('#smva-train-progress-text').text('Reading selected pages...');
 
         $.post(window.smvaAdmin.ajaxUrl, {action: 'smva_build_kb_from_urls', nonce: window.smvaAdmin.nonce, urls: JSON.stringify(urls)})
         .done(function(kbRes) {
@@ -772,7 +788,7 @@ jQuery(function($) {
             }
             var kb = kbRes.data.knowledge_base;
             $('#smva-train-progress-bar').css('width', '55%');
-            $('#smva-train-progress-text').text('🧠 Writing system prompt & suggesting questions...');
+            $('#smva-train-progress-text').text('Writing system prompt & suggesting questions...');
 
             // The owner's current prompt is not sent: training replaces it, and
             // a stale one would drag old wording along. The business type's
@@ -1206,21 +1222,21 @@ jQuery(function($) {
 
     function smvaRenderPlans(plans) {
         var planDesigns = {
-            voice_starter:  { icon: '🎙️', color: '#2563eb', bg: '#eff6ff' },
-            voice_pro:      { icon: '🎙️', color: '#1d4ed8', bg: '#dbeafe', popular: false },
-            chat_starter:   { icon: '💬', color: '#059669', bg: '#ecfdf5' },
-            chat_pro:       { icon: '💬', color: '#047857', bg: '#d1fae5' },
-            bundle_starter: { icon: '⚡', color: '#7c3aed', bg: '#f5f3ff' },
-            bundle_pro:     { icon: '⚡', color: '#6d28d9', bg: '#ede9fe', popular: true },
-            voice_premium:    { icon: '💎', color: '#0e7490', bg: '#ecfeff' },
-            voice_enterprise: { icon: '👑', color: '#b45309', bg: '#fffbeb' },
+            voice_starter:  { icon: 'mic', color: '#2563eb', bg: '#eff6ff' },
+            voice_pro:      { icon: 'mic', color: '#1d4ed8', bg: '#dbeafe', popular: false },
+            chat_starter:   { icon: 'chat', color: '#059669', bg: '#ecfdf5' },
+            chat_pro:       { icon: 'chat', color: '#047857', bg: '#d1fae5' },
+            bundle_starter: { icon: 'zap', color: '#7c3aed', bg: '#f5f3ff' },
+            bundle_pro:     { icon: 'zap', color: '#6d28d9', bg: '#ede9fe', popular: true },
+            voice_premium:    { icon: 'gem', color: '#0e7490', bg: '#ecfeff' },
+            voice_enterprise: { icon: 'crown', color: '#b45309', bg: '#fffbeb' },
         };
 
         var html = '';
         plans.forEach(function(plan) {
-            var d = planDesigns[plan.id] || { icon: '📦', color: '#374151', bg: '#f9fafb' };
+            var d = planDesigns[plan.id] || { icon: 'box', color: '#374151', bg: '#f9fafb' };
             var minutesRow = plan.minutes > 0
-                ? '<div style="font-size:12px;color:#475569;margin-bottom:4px">🎙️ ' + plan.minutes + ' voice minutes/mo</div>'
+                ? '<div style="font-size:12px;color:#475569;margin-bottom:4px"><i class="smva-ico smva-ico-mic" aria-hidden="true"></i> ' + plan.minutes + ' voice minutes/mo</div>'
                 : '';
             var popular = d.popular
                 ? '<div style="font-size:10px;font-weight:700;background:' + d.color + ';color:#fff;padding:2px 8px;border-radius:99px;display:inline-block;margin-bottom:8px;letter-spacing:.05em">MOST POPULAR</div>'
@@ -1228,15 +1244,15 @@ jQuery(function($) {
 
             html += '<div style="border:' + (d.popular ? '2px solid ' + d.color : '1.5px solid #e2e8f0') + ';border-radius:12px;padding:16px;background:#fff;display:flex;flex-direction:column;gap:4px;cursor:pointer;transition:box-shadow .15s" class="smva-plan-card" data-plan="' + plan.id + '">';
             html += popular;
-            html += '<div style="font-size:22px;margin-bottom:4px">' + d.icon + '</div>';
+            html += '<div style="font-size:22px;margin-bottom:4px;line-height:1;color:' + d.color + '"><i class="smva-ico smva-ico-' + d.icon + '" aria-hidden="true"></i></div>';
             html += '<div style="font-size:14px;font-weight:700;color:#0f172a">' + plan.label + '</div>';
             html += '<div style="font-size:22px;font-weight:800;color:' + d.color + ';margin:6px 0">$' + (plan.price_usd || plan.price_cad) + '<span style="font-size:12px;font-weight:500;color:#94a3b8"> USD/mo</span></div>';
             html += minutesRow;
-            html += '<div style="font-size:12px;color:#475569;margin-bottom:8px">💬 ' + plan.chat.toLocaleString() + ' chat messages/mo</div>';
+            html += '<div style="font-size:12px;color:#475569;margin-bottom:8px"><i class="smva-ico smva-ico-chat" aria-hidden="true"></i> ' + plan.chat.toLocaleString() + ' chat messages/mo</div>';
             // Without this the higher tiers just look more expensive for the
             // same allowance — the engine is the whole reason for the price.
             if (plan.engine_badge && plan.engine_badge !== 'Standard') {
-                html += '<div style="font-size:12px;font-weight:600;color:' + d.color + ';margin-bottom:8px">✨ ' + plan.engine_badge + ' AI Engine</div>';
+                html += '<div style="font-size:12px;font-weight:600;color:' + d.color + ';margin-bottom:8px"><i class="smva-ico smva-ico-sparkles" aria-hidden="true"></i> ' + plan.engine_badge + ' AI Engine</div>';
             }
             html += '<button class="smva-btn smva-btn-primary smva-plan-select-btn" data-plan="' + plan.id + '" style="width:100%;justify-content:center;margin-top:auto">' + smvaS('Select →') + '</button>';
             html += '</div>';
@@ -1296,11 +1312,11 @@ jQuery(function($) {
                 window.location.href = res.data.url;
             } else {
                 alert(res.data && res.data.message ? res.data.message : smvaS('Could not open subscription portal. Please try again.'));
-                $btn.prop('disabled', false).text(smvaS('⚙️ Manage Subscription'));
+                $btn.prop('disabled', false).text(smvaNoEmoji(smvaS('⚙️ Manage Subscription')));
             }
         }).fail(function() {
             alert(smvaS('Connection error. Please try again.'));
-            $btn.prop('disabled', false).text(smvaS('⚙️ Manage Subscription'));
+            $btn.prop('disabled', false).text(smvaNoEmoji(smvaS('⚙️ Manage Subscription')));
         });
     });
     jQuery('#smva-upgrade-modal-close').on('click', function() { jQuery('#smva-upgrade-modal').hide(); });

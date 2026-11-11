@@ -4,7 +4,7 @@ Donate link: https://studiometa.io/
 Tags: ai receptionist, woocommerce chatbot, woocommerce, voice assistant, appointment booking
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 1.15.0
+Stable tag: 1.16.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -296,6 +296,15 @@ Source: https://github.com/rastikerdar/vazirmatn
 
 == Changelog ==
 
+= 1.16.0 =
+* New: choose how your widget looks under Voice AI → Widget → Launcher: floating buttons, a pill, a capsule with Talk and Chat, or an orb. On a call the orb glows and moves with your agent's voice.
+* New: two widget themes, Aurora and Minimal.
+* Fixed: the pill button started a call the moment it was clicked, and there was no way to end it. It now only opens the panel, and an End Call bar appears whenever a call is running behind a closed panel.
+* New: set the pill and orb text, choose which side they open on, and choose whether the widget shows on every page or only where you add the shortcode.
+* The soft chime that played with the call offer is now off by default, with a switch under Widget.
+* Widget style, color and position moved from General to the Widget tab.
+* Settings pages use icons instead of emoji, and each section card is colored by the kind of setting it holds.
+
 = 1.15.0 =
 * Fixed: leads are no longer lost on sites that use page caching. A lead captured from a page the cache had kept for more than a day was silently refused; it is now saved, and you get the email.
 * Fixed: when StudioMeta could not be reached, a settings tab could open as an empty form, and saving it erased your agent's prompt and knowledge base. Settings pages now open at once, and saving stays off until your settings have loaded.
@@ -330,14 +339,11 @@ Source: https://github.com/rastikerdar/vazirmatn
 * New: the [smva_schedule] shortcode shows that week view on any page, and it appears on the WordPress dashboard too. Only administrators and the people you choose under Appointments can see it.
 * With staff, the week view can show one person at a time, and the agent can say who does what and who works when. Add a short "about" line per person.
 
-= 1.12.0 =
-* New: services, staff and add-ons under Appointments. The agent asks which service a visitor wants and books the right length, each staff member is booked on their own so two people can both take 10:00, and one add-on is offered while booking.
-* New: optional text reminders and confirmation calls the day before, from your own Twilio number, only for visitors who say yes. On a confirmation call the agent can confirm, move or cancel the appointment.
-* New: a Results card on the dashboard shows the last 30 days: appointments booked by chat, voice and phone, cancellations saved by a move, conversations, leads and team requests.
-* The chat can show a small form for a name and email when the agent asks for them.
-* Visitors can move or cancel an appointment in the conversation after entering a code emailed to them, and you get an email for every change.
 
 == Upgrade Notice ==
+
+= 1.16.0 =
+Adds new widget looks (Pill, Capsule, Orb, Aurora, Minimal) and fixes the pill button starting a call that could not be ended. The soft chime with the call offer is now off by default; switch it on under Widget if you want it.
 
 = 1.15.0 =
 Fixes leads lost on sites with page caching, and a way a settings page could erase your agent's prompt while StudioMeta was unreachable. Recommended for every site.

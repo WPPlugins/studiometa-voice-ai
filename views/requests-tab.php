@@ -60,7 +60,7 @@ $smva_rq_user = function ( $user_id ) {
 <form id="smva-requests-settings-form">
 <div class="smva-card" style="margin-bottom:16px">
 	<div class="smva-card-header">
-		<h2 class="smva-card-title"><?php esc_html_e( 'Passing requests to your team', 'studiometa-voice-ai' ); ?></h2>
+		<h2 class="smva-card-title smva-tone-amber smva-ico-users"><?php esc_html_e( 'Passing requests to your team', 'studiometa-voice-ai' ); ?></h2>
 		<?php if ( $smva_rq_enabled ) : ?>
 			<span class="smva-badge smva-badge-success"><?php esc_html_e( 'On', 'studiometa-voice-ai' ); ?></span>
 		<?php else : ?>
@@ -126,7 +126,7 @@ $smva_ho_waits = array(
 ?>
 <div class="smva-card" id="smva-handoff-card" style="margin-bottom:16px">
 	<div class="smva-card-header">
-		<h2 class="smva-card-title"><?php esc_html_e( 'Live chat with your team (Telegram)', 'studiometa-voice-ai' ); ?></h2>
+		<h2 class="smva-card-title smva-tone-amber smva-ico-chat"><?php esc_html_e( 'Live chat with your team (Telegram)', 'studiometa-voice-ai' ); ?></h2>
 		<span id="smva-ho-badge" class="smva-badge smva-badge-inactive"><?php esc_html_e( 'Checking…', 'studiometa-voice-ai' ); ?></span>
 	</div>
 	<p class="smva-desc"><?php esc_html_e( 'When a chat visitor asks to talk to a person, your team\'s Telegram group gets their request and the conversation so far. Whoever taps "I\'ll take it" chats with the visitor from Telegram, while the visitor stays on your website. If nobody takes it in time, it is saved below as a request and the visitor is told your team will get back to them.', 'studiometa-voice-ai' ); ?></p>
@@ -203,7 +203,7 @@ $smva_ho_waits = array(
 
 <div class="smva-card">
 	<div class="smva-card-header" style="flex-wrap:wrap;gap:10px">
-		<h2 class="smva-card-title"><?php esc_html_e( 'Requests', 'studiometa-voice-ai' ); ?></h2>
+		<h2 class="smva-card-title smva-tone-blue smva-ico-list"><?php esc_html_e( 'Requests', 'studiometa-voice-ai' ); ?></h2>
 		<div style="display:flex;gap:6px;flex-wrap:wrap">
 			<?php foreach ( $smva_rq_states as $smva_key => $smva_label ) : ?>
 				<a href="<?php echo esc_url( add_query_arg( array( 'page' => 'smva', 'tab' => 'requests', 'state' => $smva_key ), admin_url( 'admin.php' ) ) ); ?>" class="smva-btn smva-btn-sm <?php echo $smva_key === $smva_rq_state ? 'smva-btn-primary' : 'smva-btn-ghost'; ?>">

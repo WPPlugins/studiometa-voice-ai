@@ -156,6 +156,9 @@ trait SMVA_Widget {
             'primaryColor'      => sanitize_hex_color( get_option( 'smva_widget_color', '#2563eb' ) ) ?: '#2563eb',
             'position'          => get_option( 'smva_widget_position', 'bottom-right' ),
             'widgetStyle'       => get_option( 'smva_widget_style', 'fab' ),
+            // '' lets the widget fall back to its own language's wording.
+            'pillText'          => (string) get_option( 'smva_pill_text', '' ),
+            'teaseSound'        => get_option( 'smva_tease_sound', '0' ) === '1',
             'widgetTheme'       => get_option( 'smva_widget_theme', 'classic' ),
             'agentLogo'         => esc_url( get_option( 'smva_agent_logo', '' ) ),
             'lang'              => get_option( 'smva_lang', 'en' ),

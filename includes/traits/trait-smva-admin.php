@@ -614,6 +614,13 @@ JS;
             }
         }
 
+        if ( isset( $_POST['smva_pill_text'] ) ) {
+            // One short line on a button: tags stripped, length capped.
+            $pill_text = sanitize_text_field( wp_unslash( $_POST['smva_pill_text'] ) );
+            update_option( 'smva_pill_text', function_exists( 'mb_substr' ) ? mb_substr( $pill_text, 0, 40 ) : substr( $pill_text, 0, 40 ) );
+        }
+        if ( isset( $_POST['smva_tease_sound'] ) ) update_option( 'smva_tease_sound', $_POST['smva_tease_sound'] === '1' ? '1' : '0' );
+        if ( isset( $_POST['smva_display_mode'] ) ) update_option( 'smva_display_mode', $_POST['smva_display_mode'] === 'shortcode' ? 'shortcode' : 'sitewide' );
         if ( isset( $_POST['smva_voice_enabled'] ) ) update_option( 'smva_voice_enabled', $_POST['smva_voice_enabled'] === '1' ? '1' : '0' );
         if ( isset( $_POST['smva_chat_enabled'] ) )  update_option( 'smva_chat_enabled',  $_POST['smva_chat_enabled']  === '1' ? '1' : '0' );
         if ( isset( $_POST['smva_lead_email_notify'] ) ) update_option( 'smva_lead_email_notify', $_POST['smva_lead_email_notify'] === '1' ? '1' : '0' );

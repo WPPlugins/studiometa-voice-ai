@@ -333,6 +333,8 @@ class SMVA_Plugin {
         add_option( 'smva_silence_timeout', 60 );
         add_option( 'smva_call_cooldown', 30 );
         add_option( 'smva_display_mode', 'sitewide' );
+        add_option( 'smva_pill_text', '' );
+        add_option( 'smva_tease_sound', '0' );
         add_option( 'smva_lazy_load_widget', '1' );
         add_option( 'smva_recording_notice', '1' );
         // Off unless the owner turns it on — the backend reads a never-set

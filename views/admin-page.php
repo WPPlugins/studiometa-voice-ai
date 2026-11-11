@@ -160,7 +160,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
     <?php if ( $is_trial && $has_quota ) : ?>
     <div class="smva-card smva-trial-card">
         <div class="smva-card-header">
-            <h2 class="smva-card-title"><?php esc_html_e( 'Free Trial Active', 'studiometa-voice-ai' ); ?></h2>
+            <h2 class="smva-card-title smva-tone-blue smva-ico-gem"><?php esc_html_e( 'Free Trial Active', 'studiometa-voice-ai' ); ?></h2>
             <span class="smva-badge smva-badge-trial"><?php esc_html_e( 'TRIAL', 'studiometa-voice-ai' ); ?></span>
         </div>
         <p class="smva-desc">
@@ -183,7 +183,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 
     <div class="smva-card">
-        <div class="smva-card-header"><h2 class="smva-card-title"><?php esc_html_e( 'License', 'studiometa-voice-ai' ); ?></h2></div>
+        <div class="smva-card-header"><h2 class="smva-card-title smva-tone-blue smva-ico-key"><?php esc_html_e( 'License', 'studiometa-voice-ai' ); ?></h2></div>
 
         <?php if ( ! $is_active && ! empty( get_option( 'smva_license_key' ) ) && get_option( 'smva_uninstalled_at' ) ) : ?>
             <div class="smva-notice" style="margin-bottom:16px">
@@ -196,7 +196,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
             </div>
         <?php elseif ( ! $is_active && ! empty( get_option('smva_license_key') ) ) : ?>
             <div class="smva-notice smva-notice-error" style="margin-bottom:16px">
-                ⚠️ <?php esc_html_e( 'Your subscription has been cancelled or expired.', 'studiometa-voice-ai' ); ?>
+                <i class="smva-ico smva-ico-alert" aria-hidden="true"></i> <?php esc_html_e( 'Your subscription has been cancelled or expired.', 'studiometa-voice-ai' ); ?>
                 <strong><a href="?page=smva&tab=license" id="smva-upgrade-btn" style="color:inherit"><?php esc_html_e( 'Renew your plan', 'studiometa-voice-ai' ); ?></a></strong> <?php esc_html_e( 'to restore access.', 'studiometa-voice-ai' ); ?>
             </div>
         <?php endif; ?>
@@ -211,7 +211,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
                 <code style="font-size:13px;color:#374151;background:#f1f5f9;padding:4px 10px;border-radius:6px;letter-spacing:.03em"><?php echo esc_html( get_option( 'smva_license_key', '' ) ); ?></code>
                 <?php if ( ! $is_trial ) : ?>
                     <div style="margin-left:auto;display:flex;gap:8px">
-                        <button id="smva-manage-subscription-btn" class="smva-btn smva-btn-sm" type="button">⚙️ <?php esc_html_e( 'Manage Subscription', 'studiometa-voice-ai' ); ?></button>
+                        <button id="smva-manage-subscription-btn" class="smva-btn smva-btn-sm smva-btn-ico smva-ico-gear" type="button"><?php esc_html_e( 'Manage Subscription', 'studiometa-voice-ai' ); ?></button>
                         <button id="smva-deactivate-btn" class="smva-btn smva-btn-danger smva-btn-sm" type="button"><?php esc_html_e( 'Deactivate', 'studiometa-voice-ai' ); ?></button>
                     </div>
                 <?php endif; ?>
@@ -280,7 +280,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
             <div style="margin-top:16px;padding-top:16px;border-top:1px solid #f3f4f6">
                 <p style="font-size:13px;color:#6b7280;margin:0 0 8px"><?php esc_html_e( 'Want to compare plans?', 'studiometa-voice-ai' ); ?></p>
-                <a href="<?php echo esc_url( SMVA_PRICING_URL ); ?>" target="_blank" rel="noopener" class="smva-btn smva-btn-primary">💎 <?php esc_html_e( 'View Pricing', 'studiometa-voice-ai' ); ?></a>
+                <a href="<?php echo esc_url( SMVA_PRICING_URL ); ?>" target="_blank" rel="noopener" class="smva-btn smva-btn-primary smva-btn-ico smva-ico-gem"><?php esc_html_e( 'View Pricing', 'studiometa-voice-ai' ); ?></a>
             </div>
 
         <?php endif; ?>
@@ -339,7 +339,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
         $smva_steps_word = $smva_step_words[ $smva_steps_done ] ?? (string) $smva_steps_done;
         ?>
         <div class="smva-card" style="margin-bottom:16px">
-            <div class="smva-card-header"><h2 class="smva-card-title"><?php esc_html_e( 'Finish setting up', 'studiometa-voice-ai' ); ?></h2><span class="smva-hint-inline">
+            <div class="smva-card-header"><h2 class="smva-card-title smva-tone-blue smva-ico-checkc"><?php esc_html_e( 'Finish setting up', 'studiometa-voice-ai' ); ?></h2><span class="smva-hint-inline">
                 <?php
                 if ( 5 === $smva_steps_done ) {
                     esc_html_e( 'All five steps done. Your agent is ready for visitors.', 'studiometa-voice-ai' );
@@ -398,7 +398,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
         <?php // Filled in by admin.js (smva_results) so a slow backend never holds up the dashboard. ?>
         <div class="smva-card" id="smva-results" style="margin-bottom:16px">
-            <div class="smva-card-header"><h2 class="smva-card-title"><?php esc_html_e( 'Results', 'studiometa-voice-ai' ); ?></h2><span class="smva-hint-inline"><?php esc_html_e( 'What your agent did in the last 30 days.', 'studiometa-voice-ai' ); ?></span></div>
+            <div class="smva-card-header"><h2 class="smva-card-title smva-tone-blue smva-ico-chart"><?php esc_html_e( 'Results', 'studiometa-voice-ai' ); ?></h2><span class="smva-hint-inline"><?php esc_html_e( 'What your agent did in the last 30 days.', 'studiometa-voice-ai' ); ?></span></div>
             <div class="smva-results-grid" id="smva-results-grid"><div class="smva-results-loading"><?php esc_html_e( 'Loading...', 'studiometa-voice-ai' ); ?></div></div>
         </div>
 
@@ -416,7 +416,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
         ?>
         <div class="smva-card" style="margin-bottom:16px">
             <div class="smva-card-header">
-                <h2 class="smva-card-title"><?php esc_html_e( 'Usage This Month', 'studiometa-voice-ai' ); ?></h2>
+                <h2 class="smva-card-title smva-tone-blue smva-ico-pulse"><?php esc_html_e( 'Usage This Month', 'studiometa-voice-ai' ); ?></h2>
                 <span class="smva-badge <?php echo $is_trial ? 'smva-badge-trial' : 'smva-badge-success'; ?>">
                     <?php echo $is_trial ? esc_html__( 'TRIAL', 'studiometa-voice-ai' ) : esc_html( $plan_label ? ucfirst(str_replace('_',' ',$plan_label)) : '—' ); ?>
                 </span>
@@ -489,7 +489,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
         <?php if ( ! empty($sessions) ) : ?>
         <div class="smva-card" style="margin-top:16px">
-            <div class="smva-card-header"><h2 class="smva-card-title"><?php esc_html_e( 'Recent Sessions', 'studiometa-voice-ai' ); ?></h2></div>
+            <div class="smva-card-header"><h2 class="smva-card-title smva-tone-blue smva-ico-list"><?php esc_html_e( 'Recent Sessions', 'studiometa-voice-ai' ); ?></h2></div>
             <table class="smva-table">
                 <thead><tr><th><?php esc_html_e( 'Date', 'studiometa-voice-ai' ); ?></th><th><?php esc_html_e( 'Type', 'studiometa-voice-ai' ); ?></th><th><?php esc_html_e( 'Duration', 'studiometa-voice-ai' ); ?></th></tr></thead>
                 <tbody>
@@ -517,7 +517,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
         </div>
         <?php elseif ( ! empty( $usage['chat_messages_used'] ) ) : ?>
         <div class="smva-card" style="margin-top:16px">
-            <div class="smva-card-header"><h2 class="smva-card-title"><?php esc_html_e( 'Recent Sessions', 'studiometa-voice-ai' ); ?></h2></div>
+            <div class="smva-card-header"><h2 class="smva-card-title smva-tone-blue smva-ico-list"><?php esc_html_e( 'Recent Sessions', 'studiometa-voice-ai' ); ?></h2></div>
             <div style="padding:16px;color:#6b7280"><?php esc_html_e( 'Chat usage was detected, but recent chat sessions were not returned by the backend yet.', 'studiometa-voice-ai' ); ?></div>
         </div>
         <?php endif; ?>
@@ -553,7 +553,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
         <div class="smva-card">
             <div class="smva-card-header">
-                <h2 class="smva-card-title"><?php esc_html_e( 'General Settings', 'studiometa-voice-ai' ); ?></h2>
+                <h2 class="smva-card-title smva-tone-teal smva-ico-sliders"><?php esc_html_e( 'General Settings', 'studiometa-voice-ai' ); ?></h2>
             </div>
             <div class="smva-form-grid">
 
@@ -598,38 +598,12 @@ if ( ! defined( 'ABSPATH' ) ) exit;
                     <input type="text" name="smva_greeting" class="smva-input" value="<?php echo esc_attr( get_option('smva_greeting', __( 'Hello! How can I help you?', 'studiometa-voice-ai' ) ) ); ?>">
                 </div>
 
-                <div class="smva-field">
-                    <label><?php esc_html_e( 'Primary Color', 'studiometa-voice-ai' ); ?></label>
-                    <div class="smva-color-row">
-                        <div class="smva-color-swatch">
-                            <input type="color" id="smva-color-input" name="smva_widget_color" value="<?php echo esc_attr( get_option('smva_widget_color','#2563eb') ); ?>">
-                        </div>
-                        <span id="smva-color-val" class="smva-color-val"><?php echo esc_html( get_option('smva_widget_color','#2563eb') ); ?></span>
-                    </div>
-                </div>
-
-                <div class="smva-field">
-                    <label><?php esc_html_e( 'Widget Position', 'studiometa-voice-ai' ); ?></label>
-                    <select name="smva_widget_position" class="smva-select">
-                        <option value="bottom-right" <?php selected( get_option('smva_widget_position','bottom-right'), 'bottom-right' ); ?>><?php esc_html_e( 'Bottom Right', 'studiometa-voice-ai' ); ?></option>
-                        <option value="bottom-left"  <?php selected( get_option('smva_widget_position','bottom-right'), 'bottom-left' ); ?>><?php esc_html_e( 'Bottom Left', 'studiometa-voice-ai' ); ?></option>
-                    </select>
-                </div>
-
-                <div class="smva-field">
-                    <label><?php esc_html_e( 'Widget Style', 'studiometa-voice-ai' ); ?></label>
-                    <select name="smva_widget_style" class="smva-select">
-                        <option value="fab"  <?php selected( get_option('smva_widget_style','fab'), 'fab' ); ?>><?php esc_html_e( 'Floating Button (FAB)', 'studiometa-voice-ai' ); ?></option>
-                        <option value="pill" <?php selected( get_option('smva_widget_style','fab'), 'pill' ); ?>><?php esc_html_e( 'Pill Button', 'studiometa-voice-ai' ); ?></option>
-                    </select>
-                </div>
-
             </div>
         </div>
 
         <div class="smva-card">
             <div class="smva-card-header">
-                <h2 class="smva-card-title"><?php esc_html_e( 'Agent Identity', 'studiometa-voice-ai' ); ?></h2>
+                <h2 class="smva-card-title smva-tone-teal smva-ico-bot"><?php esc_html_e( 'Agent Identity', 'studiometa-voice-ai' ); ?></h2>
             </div>
             <div class="smva-form-grid">
 
@@ -639,7 +613,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
                 </div>
 
                 <div class="smva-field smva-field-full">
-                    <label>🎤 <?php esc_html_e( 'Voice', 'studiometa-voice-ai' ); ?></label>
+                    <label><i class="smva-ico smva-ico-wave" aria-hidden="true"></i><?php esc_html_e( 'Voice', 'studiometa-voice-ai' ); ?></label>
                     <?php
                     $voices = array(
                         'Zephyr'        => array( 'label' => 'Zephyr',        'tone' => 'Bright',        'best_for' => 'Energetic welcomes and upbeat brands',         'preview_rate' => '1.02', 'preview_pitch' => '1.08' ),
@@ -800,7 +774,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
                         </div>
                     </div>
                     <div class="smva-voice-greeting-inline">
-                        <label>🎙️ <?php esc_html_e( 'Voice Greeting', 'studiometa-voice-ai' ); ?> — <span style="color:#9ca3af;font-weight:400"><?php esc_html_e( 'what the agent says when the voice call starts', 'studiometa-voice-ai' ); ?></span></label>
+                        <label><i class="smva-ico smva-ico-mic" aria-hidden="true"></i><?php esc_html_e( 'Voice Greeting', 'studiometa-voice-ai' ); ?> — <span style="color:#9ca3af;font-weight:400"><?php esc_html_e( 'what the agent says when the voice call starts', 'studiometa-voice-ai' ); ?></span></label>
                         <div class="smva-greeting-row">
                             <input type="text" id="smva-first-message" name="first_message" class="smva-input" placeholder="<?php esc_attr_e( 'Hello! How can I help you today?', 'studiometa-voice-ai' ); ?>" value="<?php echo esc_attr( $agent['first_message'] ?? '' ); ?>">
                             <button type="button" class="smva-btn" id="smva-preview-greeting-btn">▶ <?php esc_html_e( 'Preview Greeting', 'studiometa-voice-ai' ); ?></button>
@@ -812,7 +786,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
                 </div>
 
                 <div class="smva-field">
-                    <label>🕐 <?php esc_html_e( 'Timezone', 'studiometa-voice-ai' ); ?></label>
+                    <label><i class="smva-ico smva-ico-clock" aria-hidden="true"></i><?php esc_html_e( 'Timezone', 'studiometa-voice-ai' ); ?></label>
                     <select name="agent_timezone" class="smva-select">
                         <?php
                         $tzones = array(
@@ -842,19 +816,19 @@ if ( ! defined( 'ABSPATH' ) ) exit;
                 </div>
 
                 <div class="smva-field">
-                    <label>🎯 <?php esc_html_e( 'Response Style', 'studiometa-voice-ai' ); ?></label>
+                    <label><i class="smva-ico smva-ico-sliders" aria-hidden="true"></i><?php esc_html_e( 'Response Style', 'studiometa-voice-ai' ); ?></label>
                     <div style="display:flex;gap:10px;margin-top:6px">
                         <?php
                         $styles = array(
-                            'precise'  => array('icon'=>'🎯','title'=>__('Precise','studiometa-voice-ai'),'desc'=>__('Consistent & factual','studiometa-voice-ai')),
-                            'balanced' => array('icon'=>'⚖️','title'=>__('Balanced','studiometa-voice-ai'),'desc'=>__('Default — works for most','studiometa-voice-ai')),
-                            'creative' => array('icon'=>'🎨','title'=>__('Creative','studiometa-voice-ai'),'desc'=>__('Varied & expressive','studiometa-voice-ai')),
+                            'precise'  => array('icon'=>'target','title'=>__('Precise','studiometa-voice-ai'),'desc'=>__('Consistent & factual','studiometa-voice-ai')),
+                            'balanced' => array('icon'=>'scale','title'=>__('Balanced','studiometa-voice-ai'),'desc'=>__('Default — works for most','studiometa-voice-ai')),
+                            'creative' => array('icon'=>'palette','title'=>__('Creative','studiometa-voice-ai'),'desc'=>__('Varied & expressive','studiometa-voice-ai')),
                         );
                         $cur = $agent['response_style'] ?? 'balanced';
                         foreach ( $styles as $val => $s ) : ?>
                         <label style="flex:1;border:2px solid <?php echo $cur===esc_attr($val)?'#2563eb':'#e5e7eb'; ?>;border-radius:10px;padding:10px;cursor:pointer;text-align:center;transition:all .2s" onclick="smvaSelectStyle('<?php echo esc_attr( $val ); ?>')">
                             <input type="radio" name="response_style" value="<?php echo esc_attr( $val ); ?>" <?php checked($cur,$val); ?> style="display:none">
-                            <div style="font-size:20px;margin-bottom:2px"><?php echo esc_html( $s['icon'] ); ?></div>
+                            <div style="font-size:20px;margin-bottom:2px;line-height:1"><i class="smva-ico smva-ico-<?php echo esc_attr( $s['icon'] ); ?>" aria-hidden="true"></i></div>
                             <div style="font-size:12px;font-weight:600"><?php echo esc_html( $s['title'] ); ?></div>
                             <div style="font-size:10px;color:#6b7280"><?php echo esc_html( $s['desc'] ); ?></div>
                         </label>
@@ -867,9 +841,9 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
         <div class="smva-action-bar">
             <span id="smva-save-msg" class="smva-save-msg"></span>
-            <a href="?page=smva&tab=health" class="smva-btn">🩺 <?php esc_html_e( 'Test System', 'studiometa-voice-ai' ); ?></a>
+            <a href="?page=smva&tab=health" class="smva-btn smva-btn-ico smva-ico-pulse"><?php esc_html_e( 'Test System', 'studiometa-voice-ai' ); ?></a>
             <button type="button" class="smva-btn" id="smva-preview-greeting-btn-quick">▶ <?php esc_html_e( 'Test Voice', 'studiometa-voice-ai' ); ?></button>
-            <button type="submit" class="smva-btn smva-btn-primary">💾 <?php esc_html_e( 'Save General Settings', 'studiometa-voice-ai' ); ?></button>
+            <button type="submit" class="smva-btn smva-btn-primary smva-btn-ico smva-ico-save"><?php esc_html_e( 'Save General Settings', 'studiometa-voice-ai' ); ?></button>
         </div>
 
     </form>
@@ -886,11 +860,11 @@ if ( ! defined( 'ABSPATH' ) ) exit;
     <!-- Auto-train wizard trigger -->
     <div style="margin-bottom:20px;background:linear-gradient(135deg,#eff6ff,#f5f3ff);border:1px solid #c7d2fe;border-radius:12px;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
         <div>
-            <div style="font-size:15px;font-weight:600;color:#1e1b4b;margin-bottom:4px">🚀 <?php esc_html_e( 'Train My Agent automatically', 'studiometa-voice-ai' ); ?></div>
+            <div style="font-size:15px;font-weight:600;color:#1e1b4b;margin-bottom:4px"><i class="smva-ico smva-ico-rocket" aria-hidden="true"></i> <?php esc_html_e( 'Train My Agent automatically', 'studiometa-voice-ai' ); ?></div>
             <div style="font-size:13px;color:#6b7280"><?php esc_html_e( "We'll read your website, build a knowledge base, write a system prompt, and suggest questions — all in one click.", 'studiometa-voice-ai' ); ?></div>
         </div>
         <button type="button" id="smva-auto-train-open" class="smva-btn smva-btn-primary" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);border:none;white-space:nowrap;flex-shrink:0">
-            🚀 <?php esc_html_e( 'Train My Agent', 'studiometa-voice-ai' ); ?>
+            <i class="smva-ico smva-ico-rocket" aria-hidden="true"></i> <?php esc_html_e( 'Train My Agent', 'studiometa-voice-ai' ); ?>
         </button>
     </div>
 
@@ -901,7 +875,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
             <!-- Step 0: URL first, then which of its real pages feed the training run -->
             <div id="smva-train-step0">
                 <div style="text-align:center;margin-bottom:20px">
-                    <div style="font-size:40px;margin-bottom:12px">🚀</div>
+                    <div style="margin-bottom:12px;line-height:1"><i class="smva-ico smva-ico-rocket smva-ico-lg" aria-hidden="true"></i></div>
                     <h2 style="font-size:20px;font-weight:700;color:#0f172a;margin:0 0 8px"><?php esc_html_e( 'Train My Agent', 'studiometa-voice-ai' ); ?></h2>
                     <p style="font-size:14px;color:#6b7280;margin:0"><?php esc_html_e( "Enter a website URL, then tick the real pages found there that your agent should learn from.", 'studiometa-voice-ai' ); ?></p>
                 </div>
@@ -922,7 +896,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
                     <span id="smva-train-pages-count" style="font-size:12px;color:#6b7280"></span>
                     <div style="display:flex;gap:10px">
                         <button type="button" id="smva-train-cancel0" class="smva-btn" style="background:#f3f4f6;color:#374151"><?php esc_html_e( 'Cancel', 'studiometa-voice-ai' ); ?></button>
-                        <button type="button" id="smva-train-pages-continue" class="smva-btn smva-btn-primary" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);border:none" disabled>🚀 <?php esc_html_e( 'Train from Selected Pages', 'studiometa-voice-ai' ); ?></button>
+                        <button type="button" id="smva-train-pages-continue" class="smva-btn smva-btn-primary" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);border:none" disabled><?php esc_html_e( 'Train from Selected Pages', 'studiometa-voice-ai' ); ?></button>
                     </div>
                 </div>
             </div>
@@ -933,7 +907,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
             <!-- Step 2: Progress -->
             <div id="smva-train-step2" style="display:none;text-align:center;padding:16px 0">
-                <div style="font-size:40px;margin-bottom:16px">⚙️</div>
+                <div style="margin-bottom:16px;line-height:1"><i class="smva-ico smva-ico-gear smva-ico-lg" aria-hidden="true"></i></div>
                 <h2 style="font-size:18px;font-weight:700;color:#0f172a;margin:0 0 8px"><?php esc_html_e( 'Training in progress...', 'studiometa-voice-ai' ); ?></h2>
                 <p id="smva-train-progress-text" style="font-size:14px;color:#6b7280;margin:0 0 24px"><?php esc_html_e( 'Reading your website...', 'studiometa-voice-ai' ); ?></p>
                 <div style="background:#f1f5f9;border-radius:99px;height:8px;overflow:hidden;margin-bottom:8px">
@@ -953,15 +927,15 @@ if ( ! defined( 'ABSPATH' ) ) exit;
                 </div>
 
                 <div style="margin-bottom:16px">
-                    <label style="display:block;font-size:13px;font-weight:600;color:#374151;margin-bottom:6px">🧠 <?php esc_html_e( 'System Prompt', 'studiometa-voice-ai' ); ?></label>
+                    <label style="display:block;font-size:13px;font-weight:600;color:#374151;margin-bottom:6px"><i class="smva-ico smva-ico-file" aria-hidden="true"></i><?php esc_html_e( 'System Prompt', 'studiometa-voice-ai' ); ?></label>
                     <textarea id="smva-train-result-prompt" class="smva-textarea" rows="5" style="width:100%;font-size:13px"></textarea>
                 </div>
                 <div style="margin-bottom:16px">
-                    <label style="display:block;font-size:13px;font-weight:600;color:#374151;margin-bottom:6px">📚 <?php esc_html_e( 'Knowledge Base', 'studiometa-voice-ai' ); ?></label>
+                    <label style="display:block;font-size:13px;font-weight:600;color:#374151;margin-bottom:6px"><i class="smva-ico smva-ico-book" aria-hidden="true"></i><?php esc_html_e( 'Knowledge Base', 'studiometa-voice-ai' ); ?></label>
                     <textarea id="smva-train-result-kb" class="smva-textarea" rows="6" style="width:100%;font-size:13px"></textarea>
                 </div>
                 <div style="margin-bottom:20px">
-                    <label style="display:block;font-size:13px;font-weight:600;color:#374151;margin-bottom:8px">💡 <?php esc_html_e( 'Suggested Questions', 'studiometa-voice-ai' ); ?></label>
+                    <label style="display:block;font-size:13px;font-weight:600;color:#374151;margin-bottom:8px"><i class="smva-ico smva-ico-bulb" aria-hidden="true"></i><?php esc_html_e( 'Suggested Questions', 'studiometa-voice-ai' ); ?></label>
                     <div id="smva-train-result-questions" style="display:flex;flex-direction:column;gap:6px"></div>
                 </div>
 
@@ -983,7 +957,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
         <div class="smva-card">
             <div class="smva-card-header">
-                <h2 class="smva-card-title"><?php esc_html_e( 'Knowledge Base', 'studiometa-voice-ai' ); ?></h2>
+                <h2 class="smva-card-title smva-tone-teal smva-ico-book"><?php esc_html_e( 'Knowledge Base', 'studiometa-voice-ai' ); ?></h2>
                 <span class="smva-step-badge"><?php esc_html_e( 'Step 1', 'studiometa-voice-ai' ); ?></span>
             </div>
             <p class="smva-desc"><?php esc_html_e( 'Add your business information here. The more detail, the better your agent will perform. You can import it automatically from your website.', 'studiometa-voice-ai' ); ?></p>
@@ -1007,7 +981,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
         <div class="smva-card">
             <div class="smva-card-header">
-                <h2 class="smva-card-title"><?php esc_html_e( 'System Prompt', 'studiometa-voice-ai' ); ?></h2>
+                <h2 class="smva-card-title smva-tone-teal smva-ico-file"><?php esc_html_e( 'System Prompt', 'studiometa-voice-ai' ); ?></h2>
                 <span class="smva-step-badge"><?php esc_html_e( 'Step 2', 'studiometa-voice-ai' ); ?></span>
             </div>
             <p class="smva-desc"><?php esc_html_e( 'Instructions for how your agent should behave and respond. Fill in the Knowledge Base first, then generate or write your system prompt.', 'studiometa-voice-ai' ); ?></p>
@@ -1019,7 +993,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
         <div class="smva-card">
             <div class="smva-card-header">
-                <h2 class="smva-card-title"><?php esc_html_e( 'Suggested Questions', 'studiometa-voice-ai' ); ?></h2>
+                <h2 class="smva-card-title smva-tone-teal smva-ico-bulb"><?php esc_html_e( 'Suggested Questions', 'studiometa-voice-ai' ); ?></h2>
                 <span class="smva-step-badge"><?php esc_html_e( 'Step 3', 'studiometa-voice-ai' ); ?></span>
             </div>
             <p class="smva-desc"><?php esc_html_e( 'Quick question chips shown in the widget. One per line.', 'studiometa-voice-ai' ); ?></p>
@@ -1032,7 +1006,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
         </div>
 
         <div class="smva-card">
-            <div class="smva-card-header"><h2 class="smva-card-title"><?php esc_html_e( 'Quick Action Buttons', 'studiometa-voice-ai' ); ?></h2></div>
+            <div class="smva-card-header"><h2 class="smva-card-title smva-tone-teal smva-ico-zap"><?php esc_html_e( 'Quick Action Buttons', 'studiometa-voice-ai' ); ?></h2></div>
             <p class="smva-desc"><?php esc_html_e( 'Quick-action buttons shown in the widget that send a preset message to the agent — e.g. a visible "Book Appointment" shortcut.', 'studiometa-voice-ai' ); ?></p>
             <div class="smva-field smva-field-full">
                 <label><?php esc_html_e( 'Buttons', 'studiometa-voice-ai' ); ?> <span>— <?php esc_html_e( 'one per line: Label | message sent to agent', 'studiometa-voice-ai' ); ?></span></label>
@@ -1050,7 +1024,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
         </div>
 
         <div class="smva-card">
-            <div class="smva-card-header"><h2 class="smva-card-title"><?php esc_html_e( 'Smart Navigation', 'studiometa-voice-ai' ); ?></h2></div>
+            <div class="smva-card-header"><h2 class="smva-card-title smva-tone-teal smva-ico-compass"><?php esc_html_e( 'Smart Navigation', 'studiometa-voice-ai' ); ?></h2></div>
             <p class="smva-desc"><?php esc_html_e( 'Lets the assistant take a visitor to one of your pages when that page is what answers them. The assistant still replies in words; the page opens alongside the reply.', 'studiometa-voice-ai' ); ?></p>
             <div class="smva-field smva-field-full">
                 <label><?php esc_html_e( 'Status', 'studiometa-voice-ai' ); ?></label>
@@ -1084,8 +1058,8 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
         <div class="smva-action-bar">
             <span id="smva-agent-msg" class="smva-save-msg"></span>
-            <button type="button" id="smva-optimize-btn" class="smva-btn smva-btn-purple">✨ <?php esc_html_e( 'Optimize with AI', 'studiometa-voice-ai' ); ?></button>
-            <button type="submit" class="smva-btn smva-btn-primary">💾 <?php esc_html_e( 'Save & Sync Agent', 'studiometa-voice-ai' ); ?></button>
+            <button type="button" id="smva-optimize-btn" class="smva-btn smva-btn-purple smva-btn-ico smva-ico-sparkles"><?php esc_html_e( 'Optimize with AI', 'studiometa-voice-ai' ); ?></button>
+            <button type="submit" class="smva-btn smva-btn-primary smva-btn-ico smva-ico-save"><?php esc_html_e( 'Save & Sync Agent', 'studiometa-voice-ai' ); ?></button>
         </div>
 
     </form>
@@ -1095,8 +1069,92 @@ if ( ! defined( 'ABSPATH' ) ) exit;
     <?php elseif ( $active_tab === 'widget' ) : ?>
     <form id="smva-widget-form">
 
+        <?php
+        $smva_ls_current = get_option( 'smva_widget_style', 'fab' );
+        $smva_ls_color   = get_option( 'smva_widget_color', '#2563eb' );
+        $smva_ls_styles  = array(
+            'fab'     => array( __( 'Floating buttons', 'studiometa-voice-ai' ), __( 'Separate call and chat buttons. The call button dials when clicked.', 'studiometa-voice-ai' ) ),
+            'pill'    => array( __( 'Pill', 'studiometa-voice-ai' ), __( 'Your logo and a short invitation. Opens the panel; visitors start the call there.', 'studiometa-voice-ai' ) ),
+            'capsule' => array( __( 'Capsule', 'studiometa-voice-ai' ), __( 'Talk and Chat side by side in one bar, each labelled.', 'studiometa-voice-ai' ) ),
+            'orb'     => array( __( 'Orb', 'studiometa-voice-ai' ), __( 'A slowly turning orb in your color. Opens the panel.', 'studiometa-voice-ai' ) ),
+        );
+        if ( ! isset( $smva_ls_styles[ $smva_ls_current ] ) ) { $smva_ls_current = 'fab'; }
+        ?>
         <div class="smva-card" style="margin-bottom:16px">
-            <div class="smva-card-header"><h2 class="smva-card-title"><?php esc_html_e( 'Agent Logo', 'studiometa-voice-ai' ); ?></h2></div>
+            <div class="smva-card-header">
+                <h2 class="smva-card-title smva-tone-violet smva-ico-layout"><?php esc_html_e( 'Launcher', 'studiometa-voice-ai' ); ?></h2>
+                <span class="smva-hint-inline"><?php esc_html_e( 'the button visitors click to reach your agent', 'studiometa-voice-ai' ); ?></span>
+            </div>
+            <div class="smva-ls-grid" id="smva-ls-grid" role="radiogroup" aria-label="<?php esc_attr_e( 'Launcher style', 'studiometa-voice-ai' ); ?>" style="--smva-ls-c:<?php echo esc_attr( $smva_ls_color ); ?>" data-pos="<?php echo esc_attr( get_option( 'smva_widget_position', 'bottom-right' ) ); ?>">
+                <?php foreach ( $smva_ls_styles as $smva_ls_key => $smva_ls_info ) : ?>
+                <label class="smva-ls-card<?php echo $smva_ls_key === $smva_ls_current ? ' is-on' : ''; ?>">
+                    <input type="radio" name="smva_widget_style" value="<?php echo esc_attr( $smva_ls_key ); ?>" <?php checked( $smva_ls_current, $smva_ls_key ); ?>>
+                    <span class="smva-ls-stage smva-ls-<?php echo esc_attr( $smva_ls_key ); ?>" aria-hidden="true">
+                        <span class="smva-ls-page"><i></i><i></i><i></i></span>
+                        <?php if ( 'fab' === $smva_ls_key ) : ?>
+                            <span class="smva-ls-dock"><b class="smva-ls-c2"></b><b class="smva-ls-c1"></b></span>
+                        <?php elseif ( 'pill' === $smva_ls_key ) : ?>
+                            <span class="smva-ls-dock"><b class="smva-ls-av"></b><b class="smva-ls-lines"><i></i><i></i></b><b class="smva-ls-go"></b></span>
+                        <?php elseif ( 'capsule' === $smva_ls_key ) : ?>
+                            <span class="smva-ls-dock"><b class="smva-ls-chat"><?php esc_html_e( 'Chat', 'studiometa-voice-ai' ); ?></b><b class="smva-ls-talk"><?php esc_html_e( 'Talk', 'studiometa-voice-ai' ); ?></b></span>
+                        <?php else : ?>
+                            <span class="smva-ls-dock"><b class="smva-ls-ball"></b></span>
+                        <?php endif; ?>
+                    </span>
+                    <span class="smva-ls-name"><?php echo esc_html( $smva_ls_info[0] ); ?></span>
+                    <span class="smva-ls-desc"><?php echo esc_html( $smva_ls_info[1] ); ?></span>
+                </label>
+                <?php endforeach; ?>
+            </div>
+            <div class="smva-form-grid" style="margin-top:16px">
+                <div class="smva-field">
+                    <label><?php esc_html_e( 'Primary Color', 'studiometa-voice-ai' ); ?></label>
+                    <div class="smva-color-row">
+                        <div class="smva-color-swatch">
+                            <input type="color" id="smva-color-input" name="smva_widget_color" value="<?php echo esc_attr( $smva_ls_color ); ?>">
+                        </div>
+                        <span id="smva-color-val" class="smva-color-val"><?php echo esc_html( $smva_ls_color ); ?></span>
+                    </div>
+                </div>
+                <div class="smva-field">
+                    <label><?php esc_html_e( 'Widget Position', 'studiometa-voice-ai' ); ?></label>
+                    <select name="smva_widget_position" class="smva-select" id="smva-position-select">
+                        <option value="bottom-right" <?php selected( get_option('smva_widget_position','bottom-right'), 'bottom-right' ); ?>><?php esc_html_e( 'Bottom Right', 'studiometa-voice-ai' ); ?></option>
+                        <option value="bottom-left"  <?php selected( get_option('smva_widget_position','bottom-right'), 'bottom-left' ); ?>><?php esc_html_e( 'Bottom Left', 'studiometa-voice-ai' ); ?></option>
+                    </select>
+                </div>
+                <?php $smva_ls_single = in_array( $smva_ls_current, array( 'pill', 'orb' ), true ); ?>
+                <div class="smva-field smva-ls-single-only"<?php echo $smva_ls_single ? '' : ' hidden'; ?>>
+                    <label><?php esc_html_e( 'Invitation Text', 'studiometa-voice-ai' ); ?> <span>— <?php esc_html_e( 'Pill and Orb', 'studiometa-voice-ai' ); ?></span></label>
+                    <input type="text" name="smva_pill_text" class="smva-input" maxlength="40" value="<?php echo esc_attr( get_option( 'smva_pill_text', '' ) ); ?>" placeholder="<?php esc_attr_e( 'Ask me anything', 'studiometa-voice-ai' ); ?>">
+                    <p class="smva-hint"><?php esc_html_e( 'The line on the Pill, and the label that appears when a visitor points at the Orb. Leave it empty to use the standard wording in your widget language.', 'studiometa-voice-ai' ); ?></p>
+                </div>
+                <div class="smva-field smva-ls-single-only"<?php echo $smva_ls_single ? '' : ' hidden'; ?>>
+                    <label><?php esc_html_e( 'Opens On', 'studiometa-voice-ai' ); ?> <span>— <?php esc_html_e( 'Pill and Orb', 'studiometa-voice-ai' ); ?></span></label>
+                    <select name="smva_default_tab" class="smva-select">
+                        <option value="voice" <?php selected( get_option('smva_default_tab','voice'), 'voice' ); ?>><?php esc_html_e( 'Voice', 'studiometa-voice-ai' ); ?></option>
+                        <option value="chat"  <?php selected( get_option('smva_default_tab','voice'), 'chat' ); ?>><?php esc_html_e( 'Chat', 'studiometa-voice-ai' ); ?></option>
+                    </select>
+                    <p class="smva-hint"><?php esc_html_e( 'Which side a visitor sees first. The other styles have a button for each, so they do not need this.', 'studiometa-voice-ai' ); ?></p>
+                </div>
+                <div class="smva-field">
+                    <label><?php esc_html_e( 'Where It Appears', 'studiometa-voice-ai' ); ?></label>
+                    <select name="smva_display_mode" class="smva-select">
+                        <option value="sitewide"  <?php selected( get_option( 'smva_display_mode', 'sitewide' ), 'sitewide' ); ?>><?php esc_html_e( 'On every page', 'studiometa-voice-ai' ); ?></option>
+                        <option value="shortcode" <?php selected( get_option( 'smva_display_mode', 'sitewide' ), 'shortcode' ); ?>><?php esc_html_e( 'Only on pages with the shortcode', 'studiometa-voice-ai' ); ?></option>
+                    </select>
+                    <p class="smva-hint"><?php esc_html_e( 'For the second choice, add [smva_widget] to each page or post that should have the widget.', 'studiometa-voice-ai' ); ?></p>
+                </div>
+                <div class="smva-field">
+                    <label><?php esc_html_e( 'Offer Sound', 'studiometa-voice-ai' ); ?></label>
+                    <input type="hidden" name="smva_tease_sound" value="0"><label class="smva-toggle-label"><input type="checkbox" name="smva_tease_sound" value="1" <?php checked( get_option( 'smva_tease_sound', '0' ), '1' ); ?>> <?php esc_html_e( 'Play a soft chime when the call offer appears', 'studiometa-voice-ai' ); ?></label>
+                    <p class="smva-hint"><?php esc_html_e( 'Off by default. Browsers keep it silent until the visitor has clicked somewhere on the page.', 'studiometa-voice-ai' ); ?></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="smva-card" style="margin-bottom:16px">
+            <div class="smva-card-header"><h2 class="smva-card-title smva-tone-violet smva-ico-image"><?php esc_html_e( 'Agent Logo', 'studiometa-voice-ai' ); ?></h2></div>
             <div class="smva-card-body">
                 <div class="smva-field">
                     <label><?php esc_html_e( 'Agent Logo', 'studiometa-voice-ai' ); ?></label>
@@ -1111,7 +1169,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
                         </div>
                         <div style="flex:1">
                             <input type="hidden" name="smva_agent_logo" id="smva_agent_logo" value="<?php echo esc_attr( get_option('smva_agent_logo','') ); ?>">
-                            <button type="button" id="smva-logo-upload" class="button">📁 <?php esc_html_e( 'Choose from Media', 'studiometa-voice-ai' ); ?></button>
+                            <button type="button" id="smva-logo-upload" class="button smva-btn-ico smva-ico-folder"><?php esc_html_e( 'Choose from Media', 'studiometa-voice-ai' ); ?></button>
                             <?php if ( get_option('smva_agent_logo','') ) : ?>
                             <button type="button" id="smva-logo-remove" class="button" style="margin-left:6px;color:#dc2626;"><?php esc_html_e( 'Remove', 'studiometa-voice-ai' ); ?></button>
                             <?php endif; ?>
@@ -1122,9 +1180,9 @@ if ( ! defined( 'ABSPATH' ) ) exit;
             </div>
         </div>
         <div class="smva-card" style="margin-bottom:16px">
-            <div class="smva-card-header"><h2 class="smva-card-title"><?php esc_html_e( 'Widget Theme', 'studiometa-voice-ai' ); ?></h2></div>
+            <div class="smva-card-header"><h2 class="smva-card-title smva-tone-violet smva-ico-palette"><?php esc_html_e( 'Widget Theme', 'studiometa-voice-ai' ); ?></h2></div>
             <p class="smva-desc"><?php esc_html_e( 'Choose the visual style of your AI widget.', 'studiometa-voice-ai' ); ?></p>
-            <div id="smva-theme-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px">
+            <div id="smva-theme-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:8px">
                 <?php
                 $current_theme = get_option('smva_widget_theme','classic');
                 $themes = [
@@ -1134,9 +1192,12 @@ if ( ! defined( 'ABSPATH' ) ) exit;
                     'dark'     => [__('Dark Modern','studiometa-voice-ai'),'#818cf8', '#0f172a', '#e0e7ff', '#ffffff12'],
                     'glass'    => [__('Glass','studiometa-voice-ai'),      '#2563eb', '#dbeafe', '#1e3a8a', '#ffffff80'],
                     'gradient' => [__('Gradient','studiometa-voice-ai'),   '#764ba2', '#667eea', '#fff',    '#f4f4f5'],
+                    'aurora'   => [__('Aurora','studiometa-voice-ai'),     '#6366f1', '#1e1b4b', '#f8fafc', '#ffffff14'],
+                    'minimal'  => [__('Minimal','studiometa-voice-ai'),    '#1c1917', '#ffffff', '#1c1917', '#f5f5f4'],
                 ];
                 foreach ($themes as $key => $info ) :
                     $is_active = $current_theme === $key;
+                    $is_dark   = in_array( $key, array( 'dark', 'aurora' ), true );
                     $border = $is_active ? '2px solid #2563eb' : '1.5px solid #e2e8f0';
                     $bg = $is_active ? '#eff6ff' : '#fff';
                 ?>
@@ -1151,12 +1212,12 @@ if ( ! defined( 'ABSPATH' ) ) exit;
                                 <div style="height:3px;border-radius:2px;background:<?php echo esc_attr($info[3]); ?>;opacity:.4;width:35%"></div>
                             </div>
                         </div>
-                        <div style="padding:6px 8px;background:<?php echo $key==='dark'?'#1e293b':'#f9fafb'; ?>;display:flex;flex-direction:column;gap:3px">
-                            <div style="background:<?php echo esc_attr($info[4]); ?>;border-radius:5px 5px 5px 1px;padding:3px 6px;font-size:8px;color:<?php echo $key==='dark'?'#e2e8f0':'#374151'; ?>;align-self:flex-start;max-width:80%"><?php esc_html_e( 'Hello!', 'studiometa-voice-ai' ); ?></div>
+                        <div style="padding:6px 8px;background:<?php echo $is_dark?'#1e293b':'#f9fafb'; ?>;display:flex;flex-direction:column;gap:3px">
+                            <div style="background:<?php echo esc_attr($info[4]); ?>;border-radius:5px 5px 5px 1px;padding:3px 6px;font-size:8px;color:<?php echo $is_dark?'#e2e8f0':'#374151'; ?>;align-self:flex-start;max-width:80%"><?php esc_html_e( 'Hello!', 'studiometa-voice-ai' ); ?></div>
                             <div style="background:<?php echo esc_attr($info[1]); ?>;border-radius:5px 5px 1px 5px;padding:3px 6px;font-size:8px;color:#fff;align-self:flex-end;max-width:70%"><?php esc_html_e( 'Hi there', 'studiometa-voice-ai' ); ?></div>
                         </div>
-                        <div style="padding:4px 6px;background:<?php echo $key==='dark'?'#0f172a':'#fff'; ?>;display:flex;gap:3px;border-top:0.5px solid <?php echo $key==='dark'?'rgba(255,255,255,.06)':'#f0f0f0'; ?>">
-                            <div style="flex:1;height:12px;background:<?php echo $key==='dark'?'rgba(255,255,255,.06)':'#f3f4f6'; ?>;border-radius:4px"></div>
+                        <div style="padding:4px 6px;background:<?php echo $is_dark?'#0f172a':'#fff'; ?>;display:flex;gap:3px;border-top:0.5px solid <?php echo $is_dark?'rgba(255,255,255,.06)':'#f0f0f0'; ?>">
+                            <div style="flex:1;height:12px;background:<?php echo $is_dark?'rgba(255,255,255,.06)':'#f3f4f6'; ?>;border-radius:4px"></div>
                             <div style="width:14px;height:12px;background:<?php echo esc_attr($info[1]); ?>;border-radius:3px"></div>
                         </div>
                     </div>
@@ -1169,22 +1230,15 @@ if ( ! defined( 'ABSPATH' ) ) exit;
         </div>
 
         <div class="smva-card">
-            <div class="smva-card-header"><h2 class="smva-card-title"><?php esc_html_e( 'Voice & Chat', 'studiometa-voice-ai' ); ?></h2></div>
+            <div class="smva-card-header"><h2 class="smva-card-title smva-tone-amber smva-ico-mic"><?php esc_html_e( 'Voice & Chat', 'studiometa-voice-ai' ); ?></h2></div>
             <div class="smva-form-grid">
 
-                <div class="smva-field">
-                    <label><?php esc_html_e( 'Default Tab', 'studiometa-voice-ai' ); ?></label>
-                    <select name="smva_default_tab" class="smva-select">
-                        <option value="voice" <?php selected( get_option('smva_default_tab','voice'), 'voice' ); ?>><?php esc_html_e( 'Voice', 'studiometa-voice-ai' ); ?></option>
-                        <option value="chat"  <?php selected( get_option('smva_default_tab','voice'), 'chat' ); ?>><?php esc_html_e( 'Chat', 'studiometa-voice-ai' ); ?></option>
-                    </select>
-                </div>
 
                 <div class="smva-field">
                     <label><?php esc_html_e( 'Enabled Modes', 'studiometa-voice-ai' ); ?></label>
                     <div style="display:flex;gap:16px;margin-top:4px">
-                        <label class="smva-toggle-label"><input type="checkbox" name="smva_voice_enabled" value="1" <?php checked( get_option('smva_voice_enabled','1'), '1' ); ?>> 🎙️ <?php esc_html_e( 'Voice', 'studiometa-voice-ai' ); ?></label>
-                        <label class="smva-toggle-label"><input type="checkbox" name="smva_chat_enabled"  value="1" <?php checked( get_option('smva_chat_enabled','1'),  '1' ); ?>> 💬 <?php esc_html_e( 'Chat', 'studiometa-voice-ai' ); ?></label>
+                        <label class="smva-toggle-label"><input type="checkbox" name="smva_voice_enabled" value="1" <?php checked( get_option('smva_voice_enabled','1'), '1' ); ?>> <i class="smva-ico smva-ico-mic" aria-hidden="true"></i> <?php esc_html_e( 'Voice', 'studiometa-voice-ai' ); ?></label>
+                        <label class="smva-toggle-label"><input type="checkbox" name="smva_chat_enabled"  value="1" <?php checked( get_option('smva_chat_enabled','1'),  '1' ); ?>> <i class="smva-ico smva-ico-chat" aria-hidden="true"></i> <?php esc_html_e( 'Chat', 'studiometa-voice-ai' ); ?></label>
                     </div>
                 </div>
 
@@ -1192,7 +1246,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
         </div>
 
         <div class="smva-card" style="margin-top:16px">
-            <div class="smva-card-header"><h2 class="smva-card-title"><?php esc_html_e( 'Performance', 'studiometa-voice-ai' ); ?></h2></div>
+            <div class="smva-card-header"><h2 class="smva-card-title smva-tone-amber smva-ico-zap"><?php esc_html_e( 'Performance', 'studiometa-voice-ai' ); ?></h2></div>
             <div class="smva-form-grid">
                 <div class="smva-field">
                     <label><?php esc_html_e( 'Frontend Loading', 'studiometa-voice-ai' ); ?></label>
@@ -1209,7 +1263,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
         <div class="smva-card" style="margin-top:16px">
             <div class="smva-card-header">
-                <h2 class="smva-card-title"><?php esc_html_e( 'Privacy', 'studiometa-voice-ai' ); ?></h2>
+                <h2 class="smva-card-title smva-tone-green smva-ico-shield"><?php esc_html_e( 'Privacy', 'studiometa-voice-ai' ); ?></h2>
                 <span class="smva-hint-inline"><?php esc_html_e( 'what is kept, and what visitors are told', 'studiometa-voice-ai' ); ?></span>
             </div>
             <div class="smva-form-grid">
@@ -1228,7 +1282,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
         <div class="smva-card">
             <div class="smva-card-header">
-                <h2 class="smva-card-title"><?php esc_html_e( 'Call Limits', 'studiometa-voice-ai' ); ?></h2>
+                <h2 class="smva-card-title smva-tone-amber smva-ico-timer"><?php esc_html_e( 'Call Limits', 'studiometa-voice-ai' ); ?></h2>
                 <span class="smva-hint-inline"><?php esc_html_e( 'prevent abuse', 'studiometa-voice-ai' ); ?></span>
             </div>
             <div class="smva-limits-grid">
@@ -1280,8 +1334,8 @@ if ( ! defined( 'ABSPATH' ) ) exit;
     </form>
 
     <div class="smva-card" style="margin-top:16px">
-        <div class="smva-card-header"><h2 class="smva-card-title"><?php esc_html_e( 'Embed', 'studiometa-voice-ai' ); ?></h2></div>
-        <p class="smva-desc"><?php esc_html_e( 'Add the widget to any page using the shortcode, or it loads automatically on all pages when the plugin is active.', 'studiometa-voice-ai' ); ?></p>
+        <div class="smva-card-header"><h2 class="smva-card-title smva-tone-violet smva-ico-code"><?php esc_html_e( 'Embed', 'studiometa-voice-ai' ); ?></h2></div>
+        <p class="smva-desc"><?php esc_html_e( 'The widget shows on every page unless "Where It Appears" above is set to shortcode only. Use this shortcode to place it on chosen pages.', 'studiometa-voice-ai' ); ?></p>
         <div style="display:flex;align-items:center;gap:12px">
             <code class="smva-code" onclick="navigator.clipboard.writeText('[smva_widget]');this.textContent='<?php echo esc_js( __( 'Copied!', 'studiometa-voice-ai' ) ); ?>';setTimeout(()=>this.textContent='[smva_widget]',2000)">[smva_widget]</code>
             <span class="smva-hint"><?php esc_html_e( 'Click to copy', 'studiometa-voice-ai' ); ?></span>
@@ -1303,7 +1357,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
     <div class="smva-card">
         <div class="smva-card-header">
-            <h2 class="smva-card-title"><?php esc_html_e( 'Automation Webhook', 'studiometa-voice-ai' ); ?></h2>
+            <h2 class="smva-card-title smva-tone-amber smva-ico-plug"><?php esc_html_e( 'Automation Webhook', 'studiometa-voice-ai' ); ?></h2>
             <span class="smva-badge" style="background:#e0f2fe;color:#0369a1"><?php esc_html_e( 'Agentic', 'studiometa-voice-ai' ); ?></span>
         </div>
         <p class="smva-desc"><?php esc_html_e( 'Connect your AI agent to any automation platform (n8n, Make, Zapier). When the agent needs to take an action, it will call your webhook URL and wait for a result.', 'studiometa-voice-ai' ); ?></p>
@@ -1321,7 +1375,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
     </div>
 
     <div class="smva-card" style="margin-top:16px">
-        <div class="smva-card-header"><h2 class="smva-card-title"><?php esc_html_e( 'Agent Tools', 'studiometa-voice-ai' ); ?></h2></div>
+        <div class="smva-card-header"><h2 class="smva-card-title smva-tone-amber smva-ico-wrench"><?php esc_html_e( 'Agent Tools', 'studiometa-voice-ai' ); ?></h2></div>
         <p class="smva-desc"><?php esc_html_e( 'Define what actions your agent can perform. Each tool triggers your webhook with the tool name and collected parameters.', 'studiometa-voice-ai' ); ?></p>
 
         <div id="smva-tools-list">
@@ -1396,7 +1450,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
     }
     ?>
     <div class="smva-card" style="margin-top:16px">
-        <div class="smva-card-header"><h2 class="smva-card-title"><?php esc_html_e( 'Email a Caller', 'studiometa-voice-ai' ); ?></h2></div>
+        <div class="smva-card-header"><h2 class="smva-card-title smva-tone-amber smva-ico-mail"><?php esc_html_e( 'Email a Caller', 'studiometa-voice-ai' ); ?></h2></div>
         <p class="smva-desc"><?php esc_html_e( 'Write the things your agent is allowed to email someone who asks for them on a call — a price list, a brochure, your opening hours. The agent will only ever offer what you list here, and it will never claim it sent something unless it actually went out.', 'studiometa-voice-ai' ); ?></p>
 
         <div id="smva-infodoc-list"></div>
@@ -1449,7 +1503,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
     <div class="smva-card">
         <div class="smva-card-header">
-            <h2 class="smva-card-title"><?php esc_html_e( 'Chat History', 'studiometa-voice-ai' ); ?></h2>
+            <h2 class="smva-card-title smva-tone-blue smva-ico-chat"><?php esc_html_e( 'Chat History', 'studiometa-voice-ai' ); ?></h2>
             <div style="display:flex;gap:8px;align-items:center">
                 <input type="text" id="smva-history-search" placeholder="<?php esc_attr_e( 'Search...', 'studiometa-voice-ai' ); ?>" style="border:1px solid #e2e8f0;border-radius:8px;padding:6px 12px;font-size:13px;width:200px">
                 <button id="smva-history-refresh" class="smva-btn smva-btn-secondary" style="padding:6px 14px;font-size:13px">↻ <?php esc_html_e( 'Refresh', 'studiometa-voice-ai' ); ?></button>
@@ -1468,7 +1522,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 <?php elseif ( $active_tab === 'health' ) : ?>
 <div class="smva-card">
     <div class="smva-card-header">
-        <h2 class="smva-card-title">🩺 <?php esc_html_e( 'Health Check', 'studiometa-voice-ai' ); ?></h2>
+        <h2 class="smva-card-title smva-tone-green smva-ico-pulse"><?php esc_html_e( 'Health Check', 'studiometa-voice-ai' ); ?></h2>
         <button type="button" class="smva-btn smva-btn-primary" id="smva-run-health"><?php esc_html_e( 'Run Check', 'studiometa-voice-ai' ); ?></button>
     </div>
     <p class="smva-desc"><?php esc_html_e( 'Checks plugin configuration, license/quota API connectivity, and WebSocket configuration. Browser microphone playback still needs a frontend test.', 'studiometa-voice-ai' ); ?></p>
@@ -1478,7 +1532,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 </div>
 <div class="smva-card" style="margin-top:16px">
     <div class="smva-card-header">
-        <h2 class="smva-card-title"><?php esc_html_e( 'Recent Plugin Events', 'studiometa-voice-ai' ); ?></h2>
+        <h2 class="smva-card-title smva-tone-green smva-ico-list"><?php esc_html_e( 'Recent Plugin Events', 'studiometa-voice-ai' ); ?></h2>
         <div style="display:flex;gap:8px"><button type="button" class="smva-btn" id="smva-refresh-logs"><?php esc_html_e( 'Refresh', 'studiometa-voice-ai' ); ?></button><button type="button" class="smva-btn" id="smva-clear-logs"><?php esc_html_e( 'Clear', 'studiometa-voice-ai' ); ?></button></div>
     </div>
     <div id="smva-event-logs" style="display:grid;gap:8px;margin-top:10px"></div>
@@ -1499,7 +1553,7 @@ $smva_fb_diag = array(
 ?>
 <div class="smva-card" style="margin-top:16px">
     <div class="smva-card-header">
-        <h2 class="smva-card-title">💬 <?php esc_html_e( 'Send Feedback', 'studiometa-voice-ai' ); ?></h2>
+        <h2 class="smva-card-title smva-tone-blue smva-ico-chat"><?php esc_html_e( 'Send Feedback', 'studiometa-voice-ai' ); ?></h2>
     </div>
     <p class="smva-desc"><?php esc_html_e( 'Found something broken, or thought of something missing? This goes straight to the people who build the plugin.', 'studiometa-voice-ai' ); ?></p>
 
@@ -1545,7 +1599,7 @@ $smva_fb_diag = array(
 
 <?php elseif ( $active_tab === 'voice_summary' ) : ?>
 <div class="smva-card">
-    <div class="smva-card-header"><h2 class="smva-card-title"><?php esc_html_e( 'Voice Summary', 'studiometa-voice-ai' ); ?></h2></div>
+    <div class="smva-card-header"><h2 class="smva-card-title smva-tone-blue smva-ico-wave"><?php esc_html_e( 'Voice Summary', 'studiometa-voice-ai' ); ?></h2></div>
     <p class="smva-desc"><?php esc_html_e( 'Review voice sessions, play recordings, and generate AI summaries of what was discussed.', 'studiometa-voice-ai' ); ?></p>
     <div class="smva-vs-filter-row">
         <label><?php esc_html_e( 'From', 'studiometa-voice-ai' ); ?> <input type="date" id="smva-vs-date-from" class="smva-input" /></label>
@@ -1584,7 +1638,7 @@ $smva_fb_diag = array(
 <form id="smva-leads-settings-form">
     <div class="smva-card" style="margin-bottom:16px">
         <div class="smva-card-header">
-            <h2 class="smva-card-title"><?php esc_html_e( 'Lead Notifications', 'studiometa-voice-ai' ); ?></h2>
+            <h2 class="smva-card-title smva-tone-amber smva-ico-mail"><?php esc_html_e( 'Lead Notifications', 'studiometa-voice-ai' ); ?></h2>
             <span class="smva-hint-inline"><?php esc_html_e( 'email me new leads', 'studiometa-voice-ai' ); ?></span>
         </div>
         <div class="smva-form-grid">
@@ -1608,10 +1662,10 @@ $smva_fb_diag = array(
 
 <div class="smva-card">
     <div class="smva-card-header">
-        <h2 class="smva-card-title">🎯 <?php esc_html_e( 'Leads', 'studiometa-voice-ai' ); ?></h2>
+        <h2 class="smva-card-title smva-tone-blue smva-ico-target"><?php esc_html_e( 'Leads', 'studiometa-voice-ai' ); ?></h2>
         <div style="display:flex;gap:8px;align-items:center">
             <span id="smva-leads-count" class="smva-hint-inline"></span>
-            <button type="button" class="smva-btn" id="smva-leads-export-btn">⬇ <?php esc_html_e( 'Export CSV', 'studiometa-voice-ai' ); ?></button>
+            <button type="button" class="smva-btn smva-btn-ico smva-ico-download" id="smva-leads-export-btn"><?php esc_html_e( 'Export CSV', 'studiometa-voice-ai' ); ?></button>
         </div>
     </div>
     <table class="widefat striped" style="margin-top:12px">

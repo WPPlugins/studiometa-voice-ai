@@ -3,6 +3,13 @@
 The most recent releases are listed in readme.txt (as many as fit its
 5000-character limit). Everything before them is kept here.
 
+= 1.12.0 =
+* New: services, staff and add-ons under Appointments. The agent asks which service a visitor wants and books the right length, each staff member is booked on their own so two people can both take 10:00, and one add-on is offered while booking.
+* New: optional text reminders and confirmation calls the day before, from your own Twilio number, only for visitors who say yes. On a confirmation call the agent can confirm, move or cancel the appointment.
+* New: a Results card on the dashboard shows the last 30 days: appointments booked by chat, voice and phone, cancellations saved by a move, conversations, leads and team requests.
+* The chat can show a small form for a name and email when the agent asks for them.
+* Visitors can move or cancel an appointment in the conversation after entering a code emailed to them, and you get an email for every change.
+
 = 1.11.0 =
 * New: guided setup. A new site is walked through seven steps: business type, learning from your website, where you are, voice, booking, call audio, and a live test of the chat on your own site. Each step is saved as you go, and you can reopen it from the dashboard.
 * Your time zone is detected from your browser, so appointments and reminders run on your clock instead of UTC.

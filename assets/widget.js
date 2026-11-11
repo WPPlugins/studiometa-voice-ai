@@ -35,8 +35,12 @@
         lang: cfg.lang || 'en',
         businessName: cfg.businessName || 'AI Assistant',
         greeting: cfg.greeting || 'Hello! How can I help you?',
-        widgetStyle: cfg.widgetStyle || 'fab',
-        pillText: cfg.pillText || 'Ask me anything',
+        // Unknown values (an older or newer admin) fall back to the dock
+        // rather than rendering a launcher with no styles behind it.
+        widgetStyle: ['fab', 'pill', 'capsule', 'orb'].indexOf(cfg.widgetStyle) >= 0 ? cfg.widgetStyle : 'fab',
+        // Empty means "use the widget language's own wording" (filled in
+        // once the translations are loaded, below).
+        pillText: typeof cfg.pillText === 'string' ? cfg.pillText.trim() : '',
         voiceEnabled: cfg.voiceEnabled !== false,
         chatEnabled: cfg.chatEnabled !== false,
         defaultTab: cfg.defaultTab || 'voice',
@@ -60,9 +64,10 @@
         silenceTimeout: parseInt(cfg.silenceTimeout) || 60,
         widgetTheme: cfg.widgetTheme || 'classic',
         agentLogo: cfg.agentLogo || '',
-        // On unless a site opts out. Browsers still block audio before a real
-        // gesture, so a visitor who has not touched the page hears nothing.
-        teaseSound: cfg.teaseSound !== false,
+        // Off unless the owner turns it on in the Widget tab: a site that
+        // makes noise unprompted is not a default anyone asked for. Arrives
+        // as '1' or '' (see recordingNotice above), so plain truthiness.
+        teaseSound: !!cfg.teaseSound,
     };
 
     const isRTL = CONFIG.lang === 'fa' || CONFIG.lang === 'ar';
@@ -93,6 +98,23 @@
     const GEM_IC = CONFIG.agentLogo ? '<img src="' + CONFIG.agentLogo + '" style="width:36px;height:36px;object-fit:cover;border-radius:50%;" alt="Agent Logo">' : '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/></svg>';
 
     const R = CONFIG.position === 'bottom-right';
+    /** Blend two #rrggbb colours; t=0 is a, t=1 is b. The orb needs a lighter
+     *  and a darker shade of whatever primary colour the owner picked, and the
+     *  colour arrives as a plain hex string from the colour input. */
+    function mixHex(a, b, t) {
+        var pa = /^#?([0-9a-f]{6})$/i.exec(a), pb = /^#?([0-9a-f]{6})$/i.exec(b);
+        if (!pa || !pb) return a;
+        var x = parseInt(pa[1], 16), y = parseInt(pb[1], 16), out = '#';
+        [16, 8, 0].forEach(function (sh) {
+            var v = Math.round(((x >> sh) & 255) * (1 - t) + ((y >> sh) & 255) * t);
+            out += ('0' + v.toString(16)).slice(-2);
+        });
+        return out;
+    }
+    const LS = CONFIG.widgetStyle;
+    // Styles with one launcher keep the Voice/Chat tabs inside the panel,
+    // because there is no second button outside it to pick the other mode.
+    const SINGLE_LAUNCHER = LS === 'pill' || LS === 'orb';
     const side = R ? 'right' : 'left';
     const c = CONFIG.primaryColor;
 
@@ -100,7 +122,7 @@
         en: {
             online: 'Online', ready: 'Ready', on_call: 'On call',
             connecting: 'Connecting...', typing: 'Typing...',
-            voice: 'Voice', chat: 'Chat',
+            voice: 'Voice', chat: 'Chat', talk: 'Talk', ask_anything: 'Ask me anything',
             start_call: 'Start Call', end_call: 'End Call',
             voice_assistant: 'Voice assistant', not_now: 'Not now', start_chat: 'Start chat',
             placeholder: 'Type a message...',
@@ -134,7 +156,7 @@
         fa: {
             online: 'آنلاین', ready: 'آماده', on_call: 'در حال مکالمه',
             connecting: 'در حال اتصال...', typing: 'در حال تایپ...',
-            voice: 'صوتی', chat: 'چت',
+            voice: 'صوتی', chat: 'چت', talk: 'گفتگو', ask_anything: 'هر سؤالی دارید بپرسید',
             start_call: 'شروع تماس', end_call: 'پایان تماس',
             voice_assistant: 'دستیار صوتی', not_now: 'الان نه', start_chat: 'شروع گفتگو',
             placeholder: 'پیام خود را بنویسید...',
@@ -168,7 +190,7 @@
         ar: {
             online: 'متصل', ready: 'جاهز', on_call: 'في مكالمة',
             connecting: 'جار الاتصال...', typing: 'يكتب...',
-            voice: 'صوت', chat: 'دردشة',
+            voice: 'صوت', chat: 'دردشة', talk: 'تحدث', ask_anything: 'اسألني أي شيء',
             start_call: 'بدء المكالمة', end_call: 'إنهاء المكالمة',
             voice_assistant: 'المساعد الصوتي', not_now: 'ليس الآن', start_chat: 'بدء الدردشة',
             placeholder: 'اكتب رسالة...',
@@ -202,7 +224,7 @@
         fr: {
             online: 'En ligne', ready: 'Prêt', on_call: 'En appel',
             connecting: 'Connexion...', typing: 'En train d\'écrire...',
-            voice: 'Voix', chat: 'Chat',
+            voice: 'Voix', chat: 'Chat', talk: 'Parler', ask_anything: 'Posez-moi une question',
             start_call: 'Démarrer', end_call: 'Terminer',
             voice_assistant: 'Assistant vocal', not_now: 'Plus tard', start_chat: 'Démarrer le chat',
             placeholder: 'Tapez un message...',
@@ -236,7 +258,7 @@
         es: {
             online: 'En línea', ready: 'Listo', on_call: 'En llamada',
             connecting: 'Conectando...', typing: 'Escribiendo...',
-            voice: 'Voz', chat: 'Chat',
+            voice: 'Voz', chat: 'Chat', talk: 'Hablar', ask_anything: 'Pregúntame lo que quieras',
             start_call: 'Iniciar llamada', end_call: 'Terminar',
             voice_assistant: 'Asistente de voz', not_now: 'Ahora no', start_chat: 'Iniciar chat',
             placeholder: 'Escribe un mensaje...',
@@ -273,6 +295,7 @@
         const tr = TRANSLATIONS[CONFIG.lang] || TRANSLATIONS['en'];
         return tr[key] || TRANSLATIONS['en'][key] || key;
     }
+    if (!CONFIG.pillText) CONFIG.pillText = t('ask_anything');
 
     /* ── Live chat with the team ───────────────────────────────────────────
        The backend asks the site's Telegram team group to join; a person who
@@ -431,6 +454,42 @@
     let chatSavedCount = 0;
     let audioQueue = [];
     let isPlayingAudio = false;
+    // ── Orb levels ───────────────────────────────────────────────────
+    // The voice orb is drawn from the real audio: the agent's level is read
+    // off the playback graph. Only the agent moves it — the visitor's own
+    // voice is deliberately ignored, so the orb reads as "it is talking to
+    // you" and stays calm while you speak. Everything here is best-effort
+    // and wrapped, because a visual must never break the call's audio.
+    let orbAnalyser = null, orbAnalyserCtx = null, orbBuf = null;
+    function orbTap(node, ctx) {
+        try {
+            if (orbAnalyserCtx !== ctx) {
+                orbAnalyser = ctx.createAnalyser();
+                orbAnalyser.fftSize = 256;
+                orbAnalyser.smoothingTimeConstant = 0.5;
+                orbBuf = new Uint8Array(orbAnalyser.fftSize);
+                // Routed on to the output through a muted gain: some browsers
+                // only run nodes that lead somewhere.
+                var mute = ctx.createGain();
+                mute.gain.value = 0;
+                orbAnalyser.connect(mute);
+                mute.connect(ctx.destination);
+                orbAnalyserCtx = ctx;
+            }
+            node.connect(orbAnalyser);
+        } catch (e) {}
+    }
+    function orbAgentLevel() {
+        if (!orbAnalyser || !orbBuf) return 0;
+        // An analyser goes on reporting its last block once its sources have
+        // ended, so silence is decided from the playback list: with no
+        // buffer scheduled or sounding, the agent is not speaking.
+        if (!playbackSources.length) return 0;
+        try { orbAnalyser.getByteTimeDomainData(orbBuf); } catch (e) { return 0; }
+        var sum = 0;
+        for (var i = 0; i < orbBuf.length; i++) { var v = (orbBuf[i] - 128) / 128; sum += v * v; }
+        return Math.min(1, Math.sqrt(sum / orbBuf.length) * 3.4);
+    }
     let playbackAudioContext = null;
     let playbackSources = [];
     let currentPlaybackSource = null;
@@ -967,11 +1026,19 @@
             css = ['#smva-panel{background:rgba(255,255,255,.55)!important;border:1px solid rgba(255,255,255,.8)!important;backdrop-filter:blur(20px) saturate(160%)!important;-webkit-backdrop-filter:blur(20px) saturate(160%)!important;box-shadow:0 8px 32px rgba(0,0,0,.12),inset 0 0.5px 0 rgba(255,255,255,.9)!important;border-radius:20px!important}','.smva-hdr{background:rgba(255,255,255,.35)!important;border-bottom:0.5px solid rgba(255,255,255,.6)!important}','.smva-hn{color:#1e293b!important}','.smva-hs{color:#475569!important}','.smva-hs::before{background:#10b981!important}','.smva-x{background:rgba(0,0,0,.06)!important;color:#374151!important;border:0.5px solid rgba(0,0,0,.1)!important}','.smva-tabs{background:rgba(255,255,255,.25)!important;border-bottom:0.5px solid rgba(0,0,0,.06)!important}','.smva-tab-btn{color:#64748b!important}','.smva-tab-btn.active{color:#1e293b!important;border-bottom-color:#1e293b!important;background:rgba(255,255,255,.4)!important}','.smva-msgs{background:transparent!important}','.smva-msg-bot{background:rgba(255,255,255,.6)!important;color:#1e293b!important;border:0.5px solid rgba(255,255,255,.9)!important;backdrop-filter:blur(8px)!important}','.smva-msg-user{background:rgba(30,41,59,.75)!important;color:#fff!important;backdrop-filter:blur(8px)!important}','.smva-voice-body{background:rgba(255,255,255,.2)!important}','.smva-status-text{color:#64748b!important}','.smva-rec-notice{color:#94a3b8!important}','.smva-timer{color:#1e293b!important}','.smva-btn-start{background:rgba(30,41,59,.8)!important;color:#fff!important;border:none!important}','.smva-btn-end{background:rgba(220,38,38,.15)!important;color:#b91c1c!important}','.smva-voice-ft,.smva-chat-ft{background:rgba(255,255,255,.3)!important;border-top:0.5px solid rgba(0,0,0,.06)!important}','.smva-input{background:rgba(255,255,255,.6)!important;border:0.5px solid rgba(0,0,0,.1)!important;color:#1e293b!important}','.smva-input::placeholder{color:#94a3b8!important}','.smva-send{background:rgba(30,41,59,.8)!important;border:none!important}','.smva-suggestions{background:rgba(255,255,255,.2)!important;border-top:0.5px solid rgba(0,0,0,.05)!important}','.smva-chip{background:rgba(255,255,255,.5)!important;border-color:rgba(0,0,0,.1)!important;color:#374151!important}','.smva-chip:hover{background:rgba(30,41,59,.8)!important;color:#fff!important;border-color:transparent!important}','#smva-text-panel{background:rgba(255,255,255,.4)!important;backdrop-filter:blur(8px)!important}'].join('');
         } else if (theme === 'gradient') {
             css = ['#smva-panel{border-radius:20px!important}','.smva-hdr{background:linear-gradient(135deg,#667eea,#764ba2)!important}','.smva-msg-user{background:linear-gradient(135deg,#667eea,#764ba2)!important}','.smva-send{background:linear-gradient(135deg,#667eea,#764ba2)!important}','.smva-btn-start{background:linear-gradient(135deg,#667eea,#764ba2)!important}','.smva-tab-btn.active{color:#764ba2!important;border-bottom-color:#764ba2!important}','.smva-chip{color:#764ba2!important;border-color:rgba(118,75,162,.3)!important}','.smva-chip:hover{background:#764ba2!important;color:#fff!important}','#smva-text-send{background:linear-gradient(135deg,#667eea,#764ba2)!important}'].join('');
+        } else if (theme === 'aurora') {
+            // Night glass lit from above by the owner's own colour.
+            var aL = mixHex(c, '#ffffff', 0.35);
+            css = ['#smva-panel{background:radial-gradient(120% 60% at 50% -10%,'+c+'55 0,transparent 60%),radial-gradient(80% 50% at 100% 0,'+aL+'33 0,transparent 60%),#0b1020!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:22px!important;box-shadow:0 24px 60px -18px rgba(2,6,23,.7)!important}','.smva-hdr{background:transparent!important;border-bottom:1px solid rgba(255,255,255,.06)!important}','.smva-av{background:rgba(255,255,255,.1)!important}','.smva-hn{color:#f8fafc!important}.smva-hs{color:rgba(248,250,252,.6)!important}','.smva-x{background:rgba(255,255,255,.08)!important;color:#e2e8f0!important}','.smva-tabs{background:transparent!important;border-bottom:1px solid rgba(255,255,255,.06)!important}','.smva-tab-btn{color:rgba(248,250,252,.45)!important}','.smva-tab-btn.active{color:#fff!important;border-bottom-color:'+aL+'!important;background:rgba(255,255,255,.04)!important}','.smva-msgs{background:transparent!important}','.smva-msg-bot{background:rgba(255,255,255,.07)!important;color:#e2e8f0!important;border:1px solid rgba(255,255,255,.08)!important}','.smva-msg-user{background:linear-gradient(135deg,'+aL+','+c+')!important;color:#fff!important;box-shadow:0 6px 18px -6px '+c+'aa!important}','.smva-voice-body{background:transparent!important}','.smva-status-text{color:rgba(248,250,252,.55)!important}','.smva-rec-notice{color:rgba(248,250,252,.35)!important}','.smva-timer{color:#f8fafc!important}','.smva-progress{background:rgba(255,255,255,.1)!important}','.smva-voice-ft,.smva-chat-ft{background:rgba(2,6,23,.35)!important;border-top:1px solid rgba(255,255,255,.06)!important}','.smva-input{background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.12)!important;color:#f1f5f9!important}','.smva-input::placeholder{color:rgba(241,245,249,.4)!important}','.smva-btn-start{background:linear-gradient(135deg,'+aL+','+c+')!important;box-shadow:0 8px 22px -8px '+c+'!important}','.smva-btn-end{background:rgba(239,68,68,.16)!important;color:#fca5a5!important}','.smva-suggestions{background:transparent!important;border-top:1px solid rgba(255,255,255,.06)!important}','.smva-chip{background:rgba(255,255,255,.05)!important;border-color:rgba(255,255,255,.14)!important;color:#e2e8f0!important}','.smva-typing{background:rgba(255,255,255,.07)!important}','#smva-text-panel{background:rgba(2,6,23,.5)!important;border-top:1px solid rgba(255,255,255,.08)!important}','#smva-text-label{color:'+aL+'!important}','#smva-text-input{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.14)!important;color:#f1f5f9!important}','.smva-dt{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.12)!important}','.smva-dt-value{color:#e2e8f0!important}','.smva-dt-label,.smva-opts-title{color:rgba(226,232,240,.6)!important}','.smva-dt-btn{background:rgba(255,255,255,.1)!important;color:#e2e8f0!important;border-color:rgba(255,255,255,.15)!important}','.smva-dt-primary{background:'+c+'!important;color:#fff!important;border-color:transparent!important}'].join('');
+        } else if (theme === 'minimal') {
+            // Ink on paper: the colour is kept for the one button that matters.
+            css = ['#smva-panel{border-radius:16px!important;border:1px solid #e7e5e4!important;box-shadow:0 1px 2px rgba(0,0,0,.04),0 20px 44px -20px rgba(0,0,0,.28)!important}','.smva-hdr{background:#fff!important;border-bottom:1px solid #f0efee!important;padding:15px 16px!important}','.smva-av{background:#f5f5f4!important;color:#1c1917!important}','.smva-hn{color:#1c1917!important;font-size:15px!important}','.smva-hs{color:#78716c!important}','.smva-x{background:transparent!important;color:#78716c!important}','.smva-x:hover{background:#f5f5f4!important}','.smva-tabs{background:#fff!important;border-bottom:1px solid #f0efee!important;padding:0 8px!important}','.smva-tab-btn{color:#a8a29e!important}','.smva-tab-btn.active{color:#1c1917!important;border-bottom-color:#1c1917!important;background:#fff!important}','.smva-voice-body{background:#fff!important}','.smva-msg-bot{background:#f5f5f4!important;color:#1c1917!important}','.smva-msg-user{background:#1c1917!important;color:#fafaf9!important;box-shadow:none!important}','.smva-voice-ft,.smva-chat-ft{background:#fff!important;border-top:1px solid #f0efee!important}','.smva-input{border-color:#e7e5e4!important;border-radius:12px!important}','.smva-send{background:#1c1917!important;box-shadow:none!important}','.smva-btn-start{box-shadow:none!important}','.smva-suggestions{border-top:1px solid #f0efee!important}','.smva-chip{border-color:#e7e5e4!important;color:#44403c!important}','.smva-chip:hover{background:#1c1917!important;border-color:#1c1917!important;color:#fff!important}','#smva-text-panel{background:#fafaf9!important;border-top:1px solid #f0efee!important}','#smva-text-label{color:#44403c!important}'].join('');
         }
         if (css) { ts.textContent = css; document.head.appendChild(ts); }
     }
 
     function injectStyles() {
+        const cL = mixHex(c, '#ffffff', 0.5), cD = mixHex(c, '#000000', 0.38);
         const s = document.createElement('style');
         s.textContent = [
             /* Vazirmatn for Persian and Arabic, served from this plugin's own
@@ -989,8 +1056,93 @@
                 ? '@font-face{font-family:"Vazirmatn";src:url("' + CONFIG.assetsUrl + 'fonts/vazirmatn-nl-variable.woff2") format("woff2-variations");font-weight:100 900;font-style:normal;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}'
                 : ''),
             '#smva{position:fixed!important;bottom:22px!important;'+side+':22px!important;z-index:999999!important;font-family:"Vazirmatn",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}',
-            (CONFIG.widgetStyle==="pill" ? '#smva-fab{border:none;cursor:pointer;transition:all .2s;padding:0}' : '#smva-fab{width:54px;height:54px;border-radius:50%;background:'+c+';border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 4px 16px '+c+'66;transition:all .2s;position:relative}'),
+            '#smva-fab{width:54px;height:54px;border-radius:50%;background:'+c+';border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 4px 16px '+c+'66;transition:all .2s;position:relative;padding:0;font-family:inherit}',
             '#smva-fab:hover{transform:scale(1.08);box-shadow:0 6px 20px '+c+'88}#smva-fab:active{transform:scale(.94)}',
+
+            /* ── Launcher styles ──────────────────────────────────────────
+               Every style lives in #smva-dock, so the panel, the offer card
+               and the live-call bar are all placed against one measured
+               height (--smva-dock-h) whatever the launcher looks like. */
+            '#smva.smva-docked #smva-panel{bottom:calc(var(--smva-dock-h, 54px) + 12px)}',
+            '#smva.smva-docked #smva-call{bottom:calc(var(--smva-dock-h, 54px) + 14px)}',
+            '#smva-panel:not(.hide){animation:smva-in .34s cubic-bezier(.16,1,.3,1)}',
+            '@keyframes smva-in{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}',
+            '#smva-panel{transform-origin:'+(R?'100%':'0')+' 100%}',
+
+            // Pill: the owner's logo, a line of invitation, and a status.
+            '#smva[data-ls=pill] #smva-fab{width:auto;height:56px;border-radius:999px;background:#fff;color:#0f172a;gap:11px;padding:0 8px 0 7px;border:1px solid rgba(15,23,42,.08);box-shadow:0 1px 2px rgba(15,23,42,.06),0 10px 28px -8px rgba(15,23,42,.28)}',
+            '#smva[data-ls=pill] #smva-fab:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(15,23,42,.06),0 16px 34px -10px rgba(15,23,42,.34)}',
+            '#smva[data-ls=pill] #smva-fab:active{transform:translateY(0)}',
+            '.smva-pill-av{width:42px;height:42px;border-radius:50%;background:'+c+';color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;position:relative}',
+            '.smva-pill-av img{width:100%!important;height:100%!important}',
+            '.smva-pill-tx{display:flex;flex-direction:column;align-items:flex-start;line-height:1.25;text-align:start;max-width:190px}',
+            '.smva-pill-t{font-size:14px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}',
+            '.smva-pill-s{font-size:11.5px;color:#64748b;display:flex;align-items:center;gap:5px}',
+            '.smva-pill-s::before{content:"";width:6px;height:6px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px #22c55e22}',
+            '.smva-pill-go{width:40px;height:40px;border-radius:50%;background:'+c+'14;color:'+c+';display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .2s,color .2s}',
+            '#smva[data-ls=pill] #smva-fab:hover .smva-pill-go{background:'+c+';color:#fff}',
+
+            // Capsule: two labelled actions in one frosted bar.
+            '#smva[data-ls=capsule] #smva-dock{flex-direction:row;align-items:center;gap:4px;padding:5px;border-radius:999px;background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(14px) saturate(170%);backdrop-filter:blur(14px) saturate(170%);border:1px solid rgba(15,23,42,.08);box-shadow:0 1px 2px rgba(15,23,42,.05),0 14px 34px -12px rgba(15,23,42,.32)}',
+            // Hugs its two buttons; on phones #smva spans the screen width.
+            '#smva[data-ls=capsule] #smva-dock{width:max-content;margin-'+(R?'left':'right')+':auto}',
+            '#smva[data-ls=capsule] #smva-fab,#smva[data-ls=capsule] #smva-fab-2{width:auto;height:46px;border-radius:999px;gap:8px;padding:0 18px 0 15px;font-size:14px;font-weight:600;letter-spacing:-.01em;box-shadow:none;border:none}',
+            '#smva[data-ls=capsule] #smva-fab{background:linear-gradient(180deg,'+mixHex(c,'#ffffff',.12)+','+c+');color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 4px 12px -4px '+c+'aa}',
+            '#smva[data-ls=capsule] #smva-fab-2{background:transparent;color:#0f172a}',
+            '#smva[data-ls=capsule] #smva-fab-2:hover{background:rgba(15,23,42,.06);transform:none;box-shadow:none}',
+            '#smva[data-ls=capsule] #smva-fab:hover{transform:none;filter:brightness(1.07)}',
+            '#smva[data-ls=capsule] #smva-fab .smva-hs-ic,#smva[data-ls=capsule] #smva-fab-2 svg{width:17px;height:17px}',
+            '#smva[data-ls=capsule] #smva-waves{display:none}',
+            '#smva[data-ls=capsule] #smva-fab-2 .smva-dot{top:6px;'+(R?'right':'left')+':8px}',
+
+            // Orb: a slow-turning sphere in the owner's colour. The same orb
+            // sits in the voice tab, so the launcher previews the call screen.
+            '.smva-orb{position:relative;border-radius:50%;isolation:isolate;flex-shrink:0;overflow:hidden}',
+            '.smva-orb::before{content:"";position:absolute;inset:-20%;border-radius:50%;background:conic-gradient(from 0deg,'+c+','+cL+','+cD+','+c+','+cL+','+c+');filter:blur(7px);animation:smva-spin 9s linear infinite;z-index:-2}',
+            '.smva-orb::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.85) 0,rgba(255,255,255,.18) 26%,rgba(255,255,255,0) 52%),radial-gradient(circle at 70% 85%,'+cD+'99 0,transparent 55%);z-index:-1}',
+            '@keyframes smva-spin{to{transform:rotate(360deg)}}',
+            '#smva[data-ls=orb] #smva-fab{width:60px;height:60px;background:transparent;box-shadow:0 10px 30px -8px '+c+'cc,0 0 0 1px '+c+'22}',
+            '#smva[data-ls=orb] #smva-fab:hover{transform:scale(1.06);box-shadow:0 14px 36px -8px '+c+'ee,0 0 0 6px '+c+'1f}',
+            '#smva[data-ls=orb] #smva-fab .smva-orb{position:absolute;inset:0}',
+            '#smva[data-ls=orb] #smva-fab > svg{position:relative;filter:drop-shadow(0 1px 2px rgba(0,0,0,.25))}',
+            '.smva-orb-tip{position:absolute;'+(R?'right':'left')+':72px;top:50%;transform:translateY(-50%) translateX('+(R?'6px':'-6px')+');background:#0f172a;color:#fff;font-size:12.5px;font-weight:500;padding:7px 12px;border-radius:999px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s,transform .3s cubic-bezier(.16,1,.3,1)}',
+            '#smva[data-ls=orb] #smva-fab:hover .smva-orb-tip,#smva[data-ls=orb] #smva-fab:focus-visible .smva-orb-tip,#smva[data-ls=orb].smva-hint .smva-orb-tip{opacity:1;transform:translateY(-50%)}',
+
+            // The voice tab's orb reacts to the call: breathing while idle,
+            // turning fast while it connects, ringing while live, swelling
+            // while the agent is speaking.
+            '.smva-voice-orb{width:116px;height:116px;box-shadow:0 18px 40px -14px '+c+'aa}',
+            '.smva-voice-orb canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;display:none}',
+            // Once the canvas is drawing, it owns the orb: the CSS stand-in
+            // and its keyframes step aside and script drives size and glow.
+            '.smva-voice-orb.smva-cv canvas{display:block}',
+            '.smva-voice-orb.smva-cv{animation:none!important;will-change:transform}',
+            '.smva-voice-orb.smva-cv::before,.smva-voice-orb.smva-cv::after{display:none}',
+            '#smva[data-ls=orb][data-voice=active] #smva-fab{transform:scale(calc(1 + var(--smva-lvl, 0) * .14))}',
+            '.smva-voice-orb::before{animation-duration:12s}',
+            '#smva[data-voice=idle] .smva-voice-orb{animation:smva-breathe 4.5s ease-in-out infinite}',
+            '#smva[data-voice=connecting] .smva-voice-orb::before{animation-duration:1.4s}',
+            '#smva[data-voice=connecting] .smva-voice-orb{animation:smva-breathe 1.4s ease-in-out infinite}',
+            '#smva[data-voice=active] .smva-voice-orb{animation:smva-ringout 2.2s ease-out infinite}',
+            '#smva[data-voice=active][data-speaking="1"] .smva-voice-orb{animation:smva-talk .42s ease-in-out infinite alternate,smva-ringout 2.2s ease-out infinite}',
+            '@keyframes smva-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}',
+            '@keyframes smva-ringout{0%{box-shadow:0 18px 40px -14px '+c+'aa,0 0 0 0 '+c+'40}100%{box-shadow:0 18px 40px -14px '+c+'aa,0 0 0 22px '+c+'00}}',
+            '@keyframes smva-talk{from{transform:scale(1)}to{transform:scale(1.09)}}',
+            '.smva-viz{display:none!important}',
+
+            // A call must always be visible and endable, even with the panel
+            // closed — otherwise the visitor is talking to a hidden window.
+            '#smva-live{position:absolute;'+side+':0;bottom:calc(var(--smva-dock-h, 54px) + 12px);display:none;align-items:center;gap:4px;padding:5px;border-radius:999px;background:#0f172a;color:#fff;box-shadow:0 12px 30px -10px rgba(15,23,42,.55);white-space:nowrap}',
+            '#smva-live.show{display:flex;animation:smva-in .3s cubic-bezier(.16,1,.3,1)}',
+            '#smva-live-open{display:flex;align-items:center;gap:8px;background:none;border:none;color:inherit;font:inherit;font-size:13px;font-weight:600;padding:6px 8px 6px 10px;cursor:pointer;border-radius:999px}',
+            '#smva-live-open:hover{background:rgba(255,255,255,.08)}',
+            '.smva-live-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;animation:smva-cb-pulse 1.2s ease-in-out infinite}',
+            '#smva-live-t{font-variant-numeric:tabular-nums;opacity:.7;font-weight:500}',
+            '#smva-live-end{display:flex;align-items:center;gap:6px;background:#ef4444;color:#fff;border:none;font:inherit;font-size:12.5px;font-weight:600;padding:8px 13px;border-radius:999px;cursor:pointer}',
+            '#smva-live-end:hover{background:#dc2626}',
+            '#smva-live :focus-visible{outline:2px solid #fff;outline-offset:2px}',
+            '@keyframes smva-cb-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}',
+            '@media (prefers-reduced-motion:reduce){.smva-orb::before,.smva-voice-orb,#smva-panel:not(.hide),#smva-live.show,.smva-live-dot{animation:none!important}}',
 
             /* ── Two launchers ────────────────────────────────────────────
                On a bundle plan the two ways in are separate buttons rather
@@ -1225,13 +1377,14 @@
         // buttons). A second picker inside the panel would just repeat that
         // choice, so it only remains for 'pill' — the one style with a single
         // external launcher and therefore no other way to switch.
-        const tabsBar = (caps.voice && caps.chat && CONFIG.widgetStyle === 'pill')
+        const tabsBar = (caps.voice && caps.chat && SINGLE_LAUNCHER)
             ? '<div class="smva-tabs"><button class="smva-tab-btn ' + (activeTab==='voice'?'active':'') + '" id="smva-tab-voice">' + MIC.replace('18','14') + ' ' + t('voice') + '</button><button class="smva-tab-btn ' + (activeTab==='chat'?'active':'') + '" id="smva-tab-chat">' + CHAT_IC.replace('18','14') + ' ' + t('chat') + '</button></div>'
             : '';
 
         const voicePanel = caps.voice
             ? '<div class="smva-tab-content ' + (activeTab==='voice'?'active':'') + '" id="smva-voice-tab">'
                 + '<div class="smva-voice-body">'
+                    + '<div class="smva-orb smva-voice-orb" id="smva-voice-orb" aria-hidden="true"><canvas id="smva-orb-cv"></canvas></div>'
                     + '<div class="smva-viz" id="smva-viz"><span class="smva-bar"></span><span class="smva-bar" style="animation-delay:.1s"></span><span class="smva-bar" style="animation-delay:.2s"></span><span class="smva-bar" style="animation-delay:.3s"></span><span class="smva-bar" style="animation-delay:.4s"></span></div>'
                     + '<div class="smva-timer" id="smva-timer">00:00</div>'
                     + '<div class="smva-progress" id="smva-progress"><div class="smva-progress-fill" id="smva-progress-fill"></div></div>'
@@ -1281,32 +1434,217 @@
                 + '<div class="smva-hdr"><div class="smva-av">' + GEM_IC + '</div><div class="smva-hi"><span class="smva-hn">' + esc(CONFIG.businessName) + '</span><span class="smva-hs" id="smva-status" aria-live="polite">' + t('online') + '</span></div><button type="button" class="smva-x" id="smva-x" aria-label="' + esc(t('close')) + '">' + CLOSE_IC + '</button></div>'
                 + tabsBar + voicePanel + chatPanel + textInputPanel
             + '</div>'
-            + (CONFIG.widgetStyle === 'pill'
-                ? '<button id="smva-fab" style="display:flex!important;align-items:center;gap:10px;background:#fff!important;border-radius:50px;padding:8px 14px 8px 8px;box-shadow:0 2px 16px rgba(0,0,0,0.12);cursor:pointer;min-width:200px;position:fixed!important;bottom:22px!important;'+side+':22px!important;z-index:999999!important"><div style="width:36px;height:36px;border-radius:50%;background:'+c+';display:flex;align-items:center;justify-content:center">' + AI_IC + '</div><span style="flex:1;font-size:13px;font-weight:500;color:#374151">' + esc(CONFIG.pillText) + '</span><div style="width:32px;height:32px;border-radius:50%;background:'+c+';display:flex;align-items:center;justify-content:center">' + CHAT_IC.replace('18','15') + '</div></button>'
-                // The dock carries one button per capability: a voice-only plan
-                // gets a handset, a chat-only plan a bubble, a bundle both.
-                : '<div id="smva-dock">'
-                    + (caps.voice && caps.chat
-                        ? '<button id="smva-fab-2" type="button" aria-label="' + esc(t('start_chat')) + '">' + CHAT_IC.replace('width="18" height="18"', 'width="21" height="21"') + '<span class="smva-dot"></span></button>'
-                        : '')
-                    + '<button id="smva-fab" type="button" aria-label="' + esc(caps.voice ? t('start_call') : t('start_chat')) + '">'
-                        // A chat-only plan gets the same bubble the secondary
-                        // button uses, so the mark for "chat" is one thing
-                        // everywhere rather than two.
-                        + (caps.voice ? PHONE_IC + WAVES_SVG : CHAT_IC.replace('width="18" height="18"', 'width="22" height="22"'))
-                    + '</button>'
-                  + '</div>');
+            + buildLauncher();
 
+        function buildLauncher() {
+            var chatLabel  = esc(t('start_chat'));
+            var voiceLabel = esc(caps.voice ? t('start_call') : t('start_chat'));
+            if (LS === 'pill') {
+                // Opens the panel; it never dials on its own. The avatar is
+                // the owner's logo when one is set.
+                return '<div id="smva-dock"><button id="smva-fab" type="button" aria-label="' + esc(CONFIG.pillText) + '">'
+                    + '<span class="smva-pill-av">' + GEM_IC + '</span>'
+                    + '<span class="smva-pill-tx"><span class="smva-pill-t">' + esc(CONFIG.pillText) + '</span><span class="smva-pill-s">' + esc(t('online')) + '</span></span>'
+                    + '<span class="smva-pill-go">' + (caps.voice ? MIC : CHAT_IC) + '</span>'
+                    + '</button></div>';
+            }
+            if (LS === 'orb') {
+                return '<div id="smva-dock"><button id="smva-fab" type="button" aria-label="' + esc(CONFIG.pillText) + '">'
+                    + '<span class="smva-orb" aria-hidden="true"></span>'
+                    + (caps.voice ? MIC.replace('width="18" height="18"', 'width="22" height="22"') : CHAT_IC.replace('width="18" height="18"', 'width="22" height="22"'))
+                    + '<span class="smva-orb-tip" aria-hidden="true">' + esc(CONFIG.pillText) + '</span>'
+                    + '</button></div>';
+            }
+            if (LS === 'capsule') {
+                // Labelled, so "Talk" dialing straight away is what the
+                // button says it will do.
+                return '<div id="smva-dock">'
+                    + (caps.voice && caps.chat
+                        ? '<button id="smva-fab-2" type="button" aria-label="' + chatLabel + '">' + CHAT_IC + '<span>' + esc(t('chat')) + '</span><span class="smva-dot"></span></button>'
+                        : '')
+                    + '<button id="smva-fab" type="button" aria-label="' + voiceLabel + '">'
+                        + (caps.voice ? PHONE_IC + '<span>' + esc(t('talk')) + '</span>' : CHAT_IC + '<span>' + esc(t('chat')) + '</span>')
+                    + '</button>'
+                  + '</div>';
+            }
+            // The dock carries one button per capability: a voice-only plan
+            // gets a handset, a chat-only plan a bubble, a bundle both.
+            return '<div id="smva-dock">'
+                + (caps.voice && caps.chat
+                    ? '<button id="smva-fab-2" type="button" aria-label="' + chatLabel + '">' + CHAT_IC.replace('width="18" height="18"', 'width="21" height="21"') + '<span class="smva-dot"></span></button>'
+                    : '')
+                + '<button id="smva-fab" type="button" aria-label="' + voiceLabel + '">'
+                    // A chat-only plan gets the same bubble the secondary
+                    // button uses, so the mark for "chat" is one thing
+                    // everywhere rather than two.
+                    + (caps.voice ? PHONE_IC + WAVES_SVG : CHAT_IC.replace('width="18" height="18"', 'width="22" height="22"'))
+                + '</button>'
+              + '</div>';
+        }
+
+        w.setAttribute('data-ls', LS);
+        w.setAttribute('data-voice', 'idle');
         document.body.appendChild(w);
-        if (CONFIG.widgetStyle !== 'pill' && caps.voice && caps.chat) {
-            w.classList.add('smva-two');
-            // Measured, not guessed: border widths, box-sizing and the
-            // desktop-stacked vs. mobile-side-by-side dock are all real by
-            // this point (the dock is already in the DOM), so this always
-            // matches whatever actually rendered instead of drifting out of
-            // sync the next time a button's size changes.
+        if (LS === 'fab' && caps.voice && caps.chat) w.classList.add('smva-two');
+        // Measured, not guessed: border widths, box-sizing and the
+        // desktop-stacked vs. mobile-side-by-side dock are all real by this
+        // point (the dock is already in the DOM), so this always matches
+        // whatever actually rendered. Re-measured on resize because the dock
+        // changes shape at the phone breakpoint.
+        w.classList.add('smva-docked');
+        function measureDock() {
             var dockEl = h('smva-dock');
-            if (dockEl) w.style.setProperty('--smva-dock-h', dockEl.offsetHeight + 'px');
+            if (dockEl && dockEl.offsetHeight) w.style.setProperty('--smva-dock-h', dockEl.offsetHeight + 'px');
+        }
+        measureDock();
+        window.addEventListener('resize', measureDock);
+
+        // ── Live-call bar ────────────────────────────────────────────
+        // Closing the panel never hangs up (the call is meant to survive a
+        // glance at the page), so while a call runs behind a closed panel
+        // this bar is the visible way back to it and the way to end it.
+        if (caps.voice) {
+            var live = document.createElement('div');
+            live.id = 'smva-live';
+            live.setAttribute('role', 'status');
+            live.innerHTML = '<button id="smva-live-open" type="button"><span class="smva-live-dot"></span><span>' + esc(t('on_call')) + '</span><span id="smva-live-t">00:00</span></button>'
+                + '<button id="smva-live-end" type="button">' + END_IC.replace('width="16" height="16"', 'width="13" height="13"') + '<span>' + esc(t('end_call')) + '</span></button>';
+            w.appendChild(live);
+            h('smva-live-open').addEventListener('click', function () {
+                var panel = h('smva-panel');
+                if (caps.chat) switchTab('voice');
+                if (panel) panel.classList.remove('hide');
+            });
+            h('smva-live-end').addEventListener('click', function () { endCall('user_ended'); });
+            // ── Voice orb renderer ──────────────────────────────────
+            // Coloured light moving inside a glass ball. Idle, it drifts.
+            // When the agent speaks, the light flares and a waveform runs
+            // through it at the level of the actual voice.
+            var orbEl = h('smva-voice-orb'), orbCv = h('smva-orb-cv'), orbCtx = null, orbRaf = 0;
+            var orbPhase = 0, orbA = 0, orbLast = 0, orbSkip = false;
+            var noMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            function orbRgb(hex) {
+                var m = /^#?([0-9a-f]{6})$/i.exec(hex) || [0, '2563eb'], n = parseInt(m[1], 16);
+                return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+            }
+            function orbHue(rgb, deg) {
+                // Rotate hue, keeping the colour as light and as strong as it was.
+                var r = rgb[0] / 255, g = rgb[1] / 255, b = rgb[2] / 255;
+                var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn, hh = 0, sat = 0;
+                if (d) {
+                    sat = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+                    hh = mx === r ? ((g - b) / d + (g < b ? 6 : 0)) : mx === g ? ((b - r) / d + 2) : ((r - g) / d + 4);
+                    hh *= 60;
+                }
+                hh = (hh + deg + 360) % 360; sat = Math.max(sat, 0.65); l = Math.min(0.68, Math.max(0.5, l));
+                var q = l < 0.5 ? l * (1 + sat) : l + sat - l * sat, pp = 2 * l - q;
+                function ch(t) { t = (t + 360) % 360; return Math.round(255 * (t < 60 ? pp + (q - pp) * t / 60 : t < 180 ? q : t < 240 ? pp + (q - pp) * (240 - t) / 60 : pp)); }
+                return [ch(hh + 120), ch(hh), ch(hh - 120)];
+            }
+            var oC = orbRgb(c), oL = orbRgb(mixHex(c, '#ffffff', 0.5)), oD = orbRgb(mixHex(c, '#000000', 0.5));
+            var orbBlobs = [
+                { col: oL,             sp: 0.9,  ph: 0.0, w: 1.0  },
+                { col: orbHue(oC, 48), sp: -0.7, ph: 2.1, w: 0.9  },
+                { col: orbHue(oC, -52), sp: 0.55, ph: 4.2, w: 0.85 },
+                { col: [255, 255, 255], sp: -1.2, ph: 5.3, w: 0.5  }
+            ];
+            function rgba(col, a) { return 'rgba(' + col[0] + ',' + col[1] + ',' + col[2] + ',' + a.toFixed(3) + ')'; }
+            function orbDraw(state) {
+                var S = orbCv.width, R = S / 2, x = orbCtx;
+                var floor = state === 'connecting' ? 0.28 + 0.14 * Math.sin(orbPhase * 3) : 0.1;
+                var e = Math.max(floor, orbA);
+                x.clearRect(0, 0, S, S);
+                x.save();
+                x.beginPath(); x.arc(R, R, R, 0, Math.PI * 2); x.clip();
+                var g = x.createRadialGradient(S * 0.4, S * 0.32, S * 0.04, R, R, S * 0.66);
+                g.addColorStop(0, rgba(oC, 1)); g.addColorStop(0.55, rgba(oD, 1)); g.addColorStop(1, 'rgba(4,8,20,1)');
+                x.fillStyle = g; x.fillRect(0, 0, S, S);
+                x.globalCompositeOperation = 'lighter';
+                for (var i = 0; i < orbBlobs.length; i++) {
+                    var b = orbBlobs[i], ang = orbPhase * b.sp + b.ph;
+                    var orbit = S * (0.11 + 0.17 * e) * (0.7 + 0.3 * Math.sin(orbPhase * 0.6 + b.ph));
+                    var bx = R + Math.cos(ang) * orbit, by = R + Math.sin(ang * 1.3) * orbit;
+                    var br = S * (0.24 + 0.3 * e) * b.w;
+                    var bg = x.createRadialGradient(bx, by, 0, bx, by, br);
+                    bg.addColorStop(0, rgba(b.col, 0.3 + 0.55 * e)); bg.addColorStop(1, rgba(b.col, 0));
+                    x.fillStyle = bg; x.beginPath(); x.arc(bx, by, br, 0, Math.PI * 2); x.fill();
+                }
+                if (orbA > 0.02) {
+                    // The agent's voice: three strands, pinched at the rim.
+                    x.lineCap = 'round';
+                    for (var k = 0; k < 3; k++) {
+                        x.beginPath();
+                        for (var px = 0; px <= S; px += S / 48) {
+                            var u = px / S, env = Math.pow(Math.sin(Math.PI * u), 2);
+                            var py = R + Math.sin(u * Math.PI * (2.2 + k * 1.3) + orbPhase * (2.4 + k) + k * 1.7) * orbA * S * (0.24 - k * 0.05) * env;
+                            if (px === 0) x.moveTo(px, py); else x.lineTo(px, py);
+                        }
+                        x.lineWidth = S * (0.026 - k * 0.006);
+                        x.strokeStyle = k === 0 ? 'rgba(255,255,255,' + Math.min(0.9, 0.35 + orbA).toFixed(3) + ')' : rgba(orbBlobs[k].col, Math.min(0.85, 0.3 + orbA));
+                        x.stroke();
+                    }
+                }
+                x.globalCompositeOperation = 'source-over';
+                // Glass: a highlight up left, a shaded rim all round.
+                var hl = x.createRadialGradient(S * 0.33, S * 0.25, 0, S * 0.33, S * 0.25, S * 0.34);
+                hl.addColorStop(0, 'rgba(255,255,255,.55)'); hl.addColorStop(1, 'rgba(255,255,255,0)');
+                x.fillStyle = hl; x.fillRect(0, 0, S, S);
+                var rim = x.createRadialGradient(R, R, R * 0.72, R, R, R);
+                rim.addColorStop(0, 'rgba(0,0,0,0)'); rim.addColorStop(1, 'rgba(2,6,23,.38)');
+                x.fillStyle = rim; x.fillRect(0, 0, S, S);
+                x.restore();
+                orbEl.style.transform = 'scale(' + (1 + orbA * 0.1).toFixed(3) + ')';
+                orbEl.style.boxShadow = '0 18px 40px -14px ' + c + 'aa,0 0 ' + Math.round(8 + e * 46) + 'px ' + Math.round(e * 10) + 'px ' + c + (orbA > 0.05 ? '66' : '33');
+                return e;
+            }
+            function orbFrame(now) {
+                orbRaf = 0;
+                var panel = h('smva-panel'), state = voiceState || 'idle';
+                var visible = panel && !panel.classList.contains('hide') && activeTab === 'voice';
+                if (!visible && state === 'idle') return;          // nothing to show: stop
+                var dt = Math.min(0.05, (now - (orbLast || now)) / 1000); orbLast = now;
+                var a = state === 'active' ? orbAgentLevel() : 0;
+                // Quick to rise, slow to fall, the way a level meter reads.
+                orbA += (a - orbA) * (a > orbA ? 0.45 : 0.1);
+                orbPhase += dt * (0.55 + orbA * 3.2 + (state === 'connecting' ? 1.6 : 0));
+                // Half rate while nothing is being said.
+                orbSkip = state === 'idle' ? !orbSkip : false;
+                if (visible && !orbSkip) orbDraw(state);
+                if (LS === 'orb') w.style.setProperty('--smva-lvl', orbA.toFixed(2));
+                orbRaf = requestAnimationFrame(orbFrame);
+            }
+            function orbStart() {
+                if (!orbCv || !orbEl) return;
+                if (!orbCtx) {
+                    try {
+                        var dpr = Math.min(2, window.devicePixelRatio || 1);
+                        orbCv.width = orbCv.height = Math.round(116 * dpr);
+                        orbCtx = orbCv.getContext('2d');
+                    } catch (e) { orbCtx = null; }
+                    if (!orbCtx) { orbCv = null; return; }
+                    orbEl.classList.add('smva-cv');
+                    orbDraw('idle');
+                }
+                // Reduced motion keeps the one still frame drawn above.
+                if (noMotion || orbRaf) return;
+                orbLast = 0;
+                orbRaf = requestAnimationFrame(orbFrame);
+            }
+
+            setInterval(function () {
+                var panel = h('smva-panel');
+                var state = voiceState || 'idle';
+                if (state !== 'idle' || (panel && !panel.classList.contains('hide'))) orbStart();
+                if (w.getAttribute('data-voice') !== state) w.setAttribute('data-voice', state);
+                var speaking = state === 'active' && isPlayingAudio ? '1' : '0';
+                if (w.getAttribute('data-speaking') !== speaking) w.setAttribute('data-speaking', speaking);
+                var show = state !== 'idle' && panel && panel.classList.contains('hide');
+                live.classList.toggle('show', !!show);
+                if (show) {
+                    var tm = h('smva-timer');
+                    h('smva-live-t').textContent = (tm && tm.classList.contains('show')) ? tm.textContent : t('connecting');
+                }
+            }, 250);
         }
 
         /** Both launchers open the same panel; they differ only in which side
@@ -1335,6 +1673,9 @@
 
         h('smva-fab').addEventListener('click', function() {
             if (!caps.voice) { openPanel('chat'); return; }
+            // Pill and orb are general "open the assistant" buttons, not a
+            // handset: they open the panel and leave dialing to Start Call.
+            if (SINGLE_LAUNCHER) { openPanel(); return; }
             var panel = h('smva-panel');
             // "Already looking at the live voice tab" is the one case this
             // click means close (handled inside openPanel) rather than dial —
@@ -1626,6 +1967,10 @@
                             if (vs) vs.textContent = t('ready');
                         }
                     }, 1000);
+                    // Nothing was dialled: without this the widget stays
+                    // 'connecting' for good, and the live-call bar and the
+                    // launcher's own idle check both believe a call is up.
+                    voiceState = 'idle';
                     return;
                 }
             }
@@ -2325,6 +2670,7 @@
 
                 source.connect(gain);
                 gain.connect(playbackAudioContext.destination);
+                orbTap(gain, playbackAudioContext);
 
                 nextPlaybackTime = startAt + duration;
                 currentPlaybackSource = source;
