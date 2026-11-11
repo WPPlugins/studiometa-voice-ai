@@ -507,6 +507,16 @@
     let bargeInFrames = 0;
     let lastInterruptAt = 0;
     let playbackStartedAt = 0;
+    // False until the call's first reply — the greeting — has played out.
+    // See handleCapturedAudio() for why the greeting cannot be cut off here.
+    let openingReplyDone = false;
+    let openingSettleTimer = null;
+    // How long playback must stay silent, with nothing new arriving, before
+    // the greeting counts as over. Running dry is not the end of a reply: the
+    // engine pauses mid-sentence ("Hello!" … "How can I help you?") for long
+    // enough to empty the queue, and treating that as the end let the echo
+    // of the second half cut it off.
+    const OPENING_SETTLE_MS = 1500;
     let suggestionsShown = true;
     let agentEndedCall = false;
     const widgetSessionId = 'smva_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
@@ -1981,6 +1991,9 @@
             h('smva-voice-status').textContent = t('connecting');
 
             traceCallBegin();
+            openingReplyDone = false;
+            if (openingSettleTimer) { clearTimeout(openingSettleTimer); openingSettleTimer = null; }
+            window.SMVAAudioDebug.openingBargeInHeld = 0;
             const micRequestedAt = traceNow();
             mediaStream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, sampleRate: 16000, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
             traceAdd('mic_ready', { waitMs: Math.round(traceNow() - micRequestedAt) });
@@ -2037,6 +2050,8 @@
                         const mime = data.mimeType || 'audio/pcm;rate=24000';
                         const rateM = /rate=(\d+)/i.exec(String(mime));
                         traceAudioIn(Math.floor(String(data.audio || '').length * 3 / 4), rateM ? parseInt(rateM[1], 10) : 24000);
+                        // More of the greeting arrived: it was a pause, not the end.
+                        if (openingSettleTimer) { clearTimeout(openingSettleTimer); openingSettleTimer = null; }
                         audioQueue.push({ audio: data.audio, mimeType: mime });
                         if (!isPlayingAudio) playNextAudio();
                     } else if (data.type === 'chat_response') {
@@ -2314,7 +2329,18 @@
             window.SMVAAudioDebug.bargeInFrames = bargeInFrames;
             window.SMVAAudioDebug.bargeInLevel = BARGE_IN_LEVEL;
 
-            if (sustained && isPlayingAudio && pastGrace && pastCooldown) {
+            // The greeting is never cut off from here. It plays the moment the
+            // call connects, from a phone speaker held close to the mic, before
+            // echo cancellation has adapted — so its own echo passes every test
+            // above and used to stop it a word or two in, after which the agent
+            // sat waiting for the visitor to speak first. Nothing is lost by
+            // letting it finish: the mic is still streaming, so the engine
+            // hears a visitor who talks over it and answers them.
+            if (sustained && isPlayingAudio && pastGrace && pastCooldown && !openingReplyDone) {
+                if (!window.SMVAAudioDebug.openingBargeInHeld) traceAdd('interrupt_held', { maxVal: maxVal, sincePlaybackMs: Math.round(nowMs - playbackStartedAt) });
+                window.SMVAAudioDebug.openingBargeInHeld = (window.SMVAAudioDebug.openingBargeInHeld || 0) + 1;
+                bargeInFrames = 0;
+            } else if (sustained && isPlayingAudio && pastGrace && pastCooldown) {
                 lastInterruptAt = nowMs;
                 bargeInFrames = 0;
                 window.SMVAAudioDebug.interruptsSent = (window.SMVAAudioDebug.interruptsSent || 0) + 1;
@@ -2460,6 +2486,18 @@
         // The reply is fully played out — close its statistics here, where the
         // arrival window is genuinely over.
         traceReplyEnd();
+        // A reply that actually started playing has run dry. The first one is
+        // the greeting; once it has stayed quiet for OPENING_SETTLE_MS
+        // everything after it may be talked over.
+        if (playbackStartedAt && !openingReplyDone) {
+            if (openingSettleTimer) clearTimeout(openingSettleTimer);
+            openingSettleTimer = setTimeout(function () {
+                openingSettleTimer = null;
+                if (isPlayingAudio || audioQueue.length) return;
+                openingReplyDone = true;
+                traceAdd('opening_done', {});
+            }, OPENING_SETTLE_MS);
+        }
         isPlayingAudio = false;
         playbackPrimed = false;
         playbackPrimeStartedAt = 0;

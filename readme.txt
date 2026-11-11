@@ -1,15 +1,15 @@
-=== StudioMeta – AI Receptionist and WooCommerce Assistant ===
+=== StudioMeta – Voice AI Receptionist & WooCommerce Chatbot ===
 Contributors: studiometa, stdmeta
 Donate link: https://studiometa.io/
-Tags: ai receptionist, woocommerce chatbot, woocommerce, voice assistant, appointment booking
+Tags: voice ai, ai receptionist, woocommerce chatbot, voice assistant, appointment booking
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 1.16.0
+Stable tag: 1.16.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-AI voice & chat receptionist for WordPress. Answers 24/7, books appointments, and answers order and product questions from your WooCommerce store.
+Voice AI agent and chat receptionist for WordPress. Answers 24/7, books appointments, and handles WooCommerce order and product questions.
 
 == Description ==
 
@@ -296,6 +296,9 @@ Source: https://github.com/rastikerdar/vazirmatn
 
 == Changelog ==
 
+= 1.16.1 =
+* Fixed: on a phone, the assistant's greeting could be cut off after its first word, and the call then stayed silent until the visitor spoke. The widget mistook the greeting's own echo for the visitor talking. The greeting now plays in full, and talking over the assistant works as before afterwards.
+
 = 1.16.0 =
 * New: choose how your widget looks under Voice AI → Widget → Launcher: floating buttons, a pill, a capsule with Talk and Chat, or an orb. On a call the orb glows and moves with your agent's voice.
 * New: two widget themes, Aurora and Minimal.
@@ -331,16 +334,11 @@ Source: https://github.com/rastikerdar/vazirmatn
 * The Leads tab shows whether each urgent lead's alert went out.
 * Home services and auto repair agents can now mark a request urgent. Agents on every site now tell someone in an emergency to call emergency services, and name 911 only when the person is clearly in Canada or the United States.
 
-= 1.13.0 =
-* New: an Appointments list under Appointments shows what is coming up and the last 30 days. Mark a past appointment as a no-show, or undo it.
-* The Results card counts no-shows and shows them as a share of past appointments. When someone who missed an appointment books again, the agent recommends a reminder.
-* When a visitor leaves a mobile number and you offer text reminders or confirmation calls, the agent now always asks before booking.
-* The Availability Preview is now a week view: open times, booked appointments and closed hours on one time grid, with today marked.
-* New: the [smva_schedule] shortcode shows that week view on any page, and it appears on the WordPress dashboard too. Only administrators and the people you choose under Appointments can see it.
-* With staff, the week view can show one person at a time, and the agent can say who does what and who works when. Add a short "about" line per person.
-
 
 == Upgrade Notice ==
+
+= 1.16.1 =
+Fixes the greeting being cut off after a word on phones, which left callers in silence. Recommended for every site.
 
 = 1.16.0 =
 Adds new widget looks (Pill, Capsule, Orb, Aurora, Minimal) and fixes the pill button starting a call that could not be ended. The soft chime with the call offer is now off by default; switch it on under Widget if you want it.

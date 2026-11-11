@@ -3,6 +3,14 @@
 The most recent releases are listed in readme.txt (as many as fit its
 5000-character limit). Everything before them is kept here.
 
+= 1.13.0 =
+* New: an Appointments list under Appointments shows what is coming up and the last 30 days. Mark a past appointment as a no-show, or undo it.
+* The Results card counts no-shows and shows them as a share of past appointments. When someone who missed an appointment books again, the agent recommends a reminder.
+* When a visitor leaves a mobile number and you offer text reminders or confirmation calls, the agent now always asks before booking.
+* The Availability Preview is now a week view: open times, booked appointments and closed hours on one time grid, with today marked.
+* New: the [smva_schedule] shortcode shows that week view on any page, and it appears on the WordPress dashboard too. Only administrators and the people you choose under Appointments can see it.
+* With staff, the week view can show one person at a time, and the agent can say who does what and who works when. Add a short "about" line per person.
+
 = 1.12.0 =
 * New: services, staff and add-ons under Appointments. The agent asks which service a visitor wants and books the right length, each staff member is booked on their own so two people can both take 10:00, and one add-on is offered while booking.
 * New: optional text reminders and confirmation calls the day before, from your own Twilio number, only for visitors who say yes. On a confirmation call the agent can confirm, move or cancel the appointment.

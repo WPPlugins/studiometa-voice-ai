@@ -1,9 +1,9 @@
 <?php
 /**
- * Plugin Name: StudioMeta – AI Receptionist and WooCommerce Assistant
+ * Plugin Name: StudioMeta – Voice AI Receptionist & WooCommerce Chatbot
  * Plugin URI:  https://studiometa.io/
  * Description: AI voice and chat receptionist that answers 24/7, books appointments, and answers order and product questions from your WooCommerce store. Includes a free trial (30 voice minutes + 100 chat messages).
- * Version:           1.16.0
+ * Version:           1.16.1
  * Author:      StudioMeta
  * Author URI:  https://studiometa.io
  * License:     GPL-2.0+
@@ -15,7 +15,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'SMVA_VERSION',        '1.16.0' );
+define( 'SMVA_VERSION',        '1.16.1' );
 define( 'SMVA_PATH',           plugin_dir_path( __FILE__ ) );
 define( 'SMVA_URL',            plugin_dir_url( __FILE__ ) );
 define( 'SMVA_WS_URL',         'wss://api2.studiometa.io/voice' );
