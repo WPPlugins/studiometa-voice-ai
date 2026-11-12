@@ -4,7 +4,7 @@ Donate link: https://studiometa.io/
 Tags: voice ai, ai receptionist, woocommerce chatbot, voice assistant, appointment booking
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 1.16.1
+Stable tag: 1.16.2
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -296,6 +296,10 @@ Source: https://github.com/rastikerdar/vazirmatn
 
 == Changelog ==
 
+= 1.16.2 =
+* Fixed: after you chose a new voice under General → Agent Identity or in the guided setup and saved, the page showed the previous voice again, for up to six hours. Your choice was saved and the agent used it, but it looked as if nothing had changed. The page now shows the voice you picked straight away.
+* Fixed: the "Choose a voice" step on the dashboard always said Aoede, whatever voice you had chosen.
+
 = 1.16.1 =
 * Fixed: on a phone, the assistant's greeting could be cut off after its first word, and the call then stayed silent until the visitor spoke. The widget mistook the greeting's own echo for the visitor talking. The greeting now plays in full, and talking over the assistant works as before afterwards.
 
@@ -328,14 +332,11 @@ Source: https://github.com/rastikerdar/vazirmatn
 * Settings restored from StudioMeta are checked before they are saved, the widget colour must be a real colour, and call recordings in the dashboard only ever play as audio.
 * Visitors are counted by their own address behind Cloudflare automatically. Behind another proxy, name the header that carries it with the SMVA_TRUSTED_IP_HEADER constant.
 
-= 1.14.0 =
-* New: urgent alerts under Voice AI → Integrations. When the agent marks a request urgent, it posts in your Telegram group, and calls and texts an on-call number from your own Twilio number. Off until you turn it on, and you can send a real test alert first.
-* The agent says the team was alerted only when an alert was confirmed sent, and it does not promise that anyone will call or come.
-* The Leads tab shows whether each urgent lead's alert went out.
-* Home services and auto repair agents can now mark a request urgent. Agents on every site now tell someone in an emergency to call emergency services, and name 911 only when the person is clearly in Canada or the United States.
-
 
 == Upgrade Notice ==
+
+= 1.16.2 =
+A voice you choose and save now shows straight away, instead of the previous one coming back.
 
 = 1.16.1 =
 Fixes the greeting being cut off after a word on phones, which left callers in silence. Recommended for every site.

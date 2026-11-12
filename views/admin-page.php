@@ -319,7 +319,10 @@ if ( ! defined( 'ABSPATH' ) ) exit;
         $voice_enabled = get_option( 'smva_voice_enabled', '1' ) === '1';
         $chat_enabled  = get_option( 'smva_chat_enabled', '1' ) === '1';
         $widget_mode   = get_option( 'smva_display_mode', 'sitewide' );
-        $agent_voice   = get_option( 'smva_voice_name', get_option( 'smva_voice', 'Aoede' ) );
+        // smva_voice_id is what saves and backend syncs write. The old
+        // smva_voice_name was never written by anything, so this card always
+        // said "Aoede" whatever voice was chosen.
+        $agent_voice   = get_option( 'smva_voice_id', '' ) ?: get_option( 'smva_voice_name', get_option( 'smva_voice', 'Aoede' ) );
         $business_type = get_option( 'smva_business_type', '' );
         ?>
         <?php

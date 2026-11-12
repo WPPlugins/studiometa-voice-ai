@@ -3,6 +3,12 @@
 The most recent releases are listed in readme.txt (as many as fit its
 5000-character limit). Everything before them is kept here.
 
+= 1.14.0 =
+* New: urgent alerts under Voice AI → Integrations. When the agent marks a request urgent, it posts in your Telegram group, and calls and texts an on-call number from your own Twilio number. Off until you turn it on, and you can send a real test alert first.
+* The agent says the team was alerted only when an alert was confirmed sent, and it does not promise that anyone will call or come.
+* The Leads tab shows whether each urgent lead's alert went out.
+* Home services and auto repair agents can now mark a request urgent. Agents on every site now tell someone in an emergency to call emergency services, and name 911 only when the person is clearly in Canada or the United States.
+
 = 1.13.0 =
 * New: an Appointments list under Appointments shows what is coming up and the last 30 days. Mark a past appointment as a no-show, or undo it.
 * The Results card counts no-shows and shows them as a share of past appointments. When someone who missed an appointment books again, the agent recommends a reminder.

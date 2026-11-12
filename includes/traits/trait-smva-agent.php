@@ -258,6 +258,28 @@ trait SMVA_Agent {
         return $catalog;
     }
 
+    /**
+     * Record a voice the backend has just accepted.
+     *
+     * The cached catalog carries `current_voice`, and both the General tab and
+     * the guided setup prefer it over everything else. Without this a saved
+     * voice showed the old one again on reload for up to VOICE_CACHE_TTL, so
+     * owners believed the save had failed and picked it again.
+     */
+    private function remember_current_voice( $voice_id ) {
+        update_option( 'smva_voice_id', $voice_id );
+
+        $cache_key = $this->voice_cache_key();
+        $cached    = get_transient( $cache_key );
+        if ( is_array( $cached ) ) {
+            $cached['current_voice'] = $voice_id;
+            // The owner chose this voice, so the "your plan changed" note no
+            // longer applies.
+            $cached['remapped_from'] = '';
+            set_transient( $cache_key, $cached, self::VOICE_CACHE_TTL );
+        }
+    }
+
     public function ajax_get_voices() {
         check_ajax_referer( 'smva_nonce', 'nonce' );
         if ( ! current_user_can( 'manage_options' ) ) {
@@ -532,6 +554,9 @@ trait SMVA_Agent {
             // copy; before, it only caught up on the next General tab load.
             if ( ! empty( $payload['agent_timezone'] ) ) {
                 update_option( 'smva_agent_timezone', $payload['agent_timezone'] );
+            }
+            if ( ! empty( $payload['voice_id'] ) ) {
+                $this->remember_current_voice( $payload['voice_id'] );
             }
             if ( isset( $_POST['smva_suggested_questions'] ) ) {
                 // Multi-line input — each line sanitized via array_map( 'sanitize_text_field', ... ) below.

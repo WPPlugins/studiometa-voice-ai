@@ -14,8 +14,8 @@ msgstr ""
 "X-Domain: studiometa-voice-ai\n"
 
 #: includes/traits/trait-smva-admin.php:834
-#: includes/traits/trait-smva-agent.php:325
-#: includes/traits/trait-smva-agent.php:348
+#: includes/traits/trait-smva-agent.php:347
+#: includes/traits/trait-smva-agent.php:370
 #: includes/traits/trait-smva-booking.php:204
 #: includes/traits/trait-smva-booking.php:248
 #: includes/traits/trait-smva-booking.php:270
@@ -124,8 +124,8 @@ msgstr "مشاهده همه سرنخ‌ها:"
 #: includes/admin-js-strings.php:132
 #: includes/traits/trait-smva-admin.php:247
 #: includes/traits/trait-smva-admin.php:864
-#: includes/traits/trait-smva-agent.php:524
-#: includes/traits/trait-smva-agent.php:853
+#: includes/traits/trait-smva-agent.php:546
+#: includes/traits/trait-smva-agent.php:878
 #: includes/traits/trait-smva-booking.php:208
 #: includes/traits/trait-smva-booking.php:255
 #: includes/traits/trait-smva-booking.php:275
@@ -158,51 +158,51 @@ msgstr "شروع دوره آزمایشی رایگان"
 
 #: includes/traits/trait-smva-admin.php:251
 #: includes/traits/trait-smva-booking.php:75
-#: views/admin-page.php:485
-#: views/admin-page.php:1509
-#: views/admin-page.php:1536
+#: views/admin-page.php:488
+#: views/admin-page.php:1512
+#: views/admin-page.php:1539
 #: views/appointments-tab.php:246
 #: views/appointments-tab.php:374
 msgid "Refresh"
 msgstr "بازخوانی"
 
 #: includes/traits/trait-smva-admin.php:252
-#: views/admin-page.php:846
+#: views/admin-page.php:849
 msgid "Save General Settings"
 msgstr "ذخیره تنظیمات عمومی"
 
 #: includes/traits/trait-smva-admin.php:253
-#: views/admin-page.php:1329
+#: views/admin-page.php:1332
 msgid "Save Widget Settings"
 msgstr "ذخیره تنظیمات ویجت"
 
 #: includes/traits/trait-smva-admin.php:254
-#: views/admin-page.php:1657
+#: views/admin-page.php:1660
 msgid "Save Notification Settings"
 msgstr "ذخیره تنظیمات اعلان‌ها"
 
 #: includes/traits/trait-smva-admin.php:255
-#: views/admin-page.php:1372
+#: views/admin-page.php:1375
 msgid "Save Webhook URL"
 msgstr "ذخیره آدرس وب‌هوک"
 
 #: includes/traits/trait-smva-admin.php:256
-#: views/admin-page.php:1021
+#: views/admin-page.php:1024
 msgid "Save Quick Action Buttons"
 msgstr "ذخیره دکمه‌های دسترسی سریع"
 
 #: includes/traits/trait-smva-admin.php:258
-#: views/admin-page.php:1428
+#: views/admin-page.php:1431
 msgid "Save Tool"
 msgstr "ذخیره ابزار"
 
 #: includes/traits/trait-smva-admin.php:259
-#: views/admin-page.php:1436
+#: views/admin-page.php:1439
 msgid "Save & Sync Tools"
 msgstr "ذخیره و همگام‌سازی ابزارها"
 
 #: includes/traits/trait-smva-admin.php:260
-#: views/admin-page.php:1526
+#: views/admin-page.php:1529
 msgid "Run Check"
 msgstr "اجرای بررسی"
 
@@ -231,72 +231,72 @@ msgstr "منطقه زمانی: %s"
 msgid "Showing last %d days by default"
 msgstr "به‌طور پیش‌فرض %d روز اخیر نمایش داده می‌شود"
 
-#: views/admin-page.php:1157
 #: views/admin-page.php:1160
+#: views/admin-page.php:1163
 msgid "Agent Logo"
 msgstr "لوگوی دستیار"
 
-#: views/admin-page.php:1172
+#: views/admin-page.php:1175
 msgid "Choose from Media"
 msgstr "انتخاب از رسانه"
 
 #: includes/admin-js-strings.php:97
 #: includes/traits/trait-smva-admin.php:292
 #: includes/traits/trait-smva-admin.php:416
-#: views/admin-page.php:1174
-#: views/admin-page.php:1391
+#: views/admin-page.php:1177
+#: views/admin-page.php:1394
 msgid "Remove"
 msgstr "حذف"
 
-#: views/admin-page.php:1176
+#: views/admin-page.php:1179
 msgid "Square image recommended. Leave empty to use default icon."
 msgstr "تصویر مربعی توصیه می‌شود. برای استفاده از آیکون پیش‌فرض خالی بگذارید."
 
-#: views/admin-page.php:1183
+#: views/admin-page.php:1186
 msgid "Widget Theme"
 msgstr "پوسته ویجت"
 
-#: views/admin-page.php:1184
+#: views/admin-page.php:1187
 msgid "Choose the visual style of your AI widget."
 msgstr "سبک ظاهری ویجت هوش مصنوعی خود را انتخاب کنید."
 
-#: views/admin-page.php:1189
+#: views/admin-page.php:1192
 msgid "Classic"
 msgstr "کلاسیک"
 
-#: views/admin-page.php:1190
+#: views/admin-page.php:1193
 msgid "Floating"
 msgstr "شناور"
 
-#: views/admin-page.php:1191
+#: views/admin-page.php:1194
 msgid "Soft Round"
 msgstr "گرد ملایم"
 
-#: views/admin-page.php:1192
+#: views/admin-page.php:1195
 msgid "Dark Modern"
 msgstr "تیره مدرن"
 
-#: views/admin-page.php:1193
+#: views/admin-page.php:1196
 msgid "Glass"
 msgstr "شیشه‌ای"
 
-#: views/admin-page.php:1194
+#: views/admin-page.php:1197
 msgid "Gradient"
 msgstr "گرادیانی"
 
-#: views/admin-page.php:1216
+#: views/admin-page.php:1219
 msgid "Hello!"
 msgstr "سلام!"
 
-#: views/admin-page.php:1217
+#: views/admin-page.php:1220
 msgid "Hi there"
 msgstr "سلام"
 
-#: views/admin-page.php:1225
+#: views/admin-page.php:1228
 msgid "Selected"
 msgstr "انتخاب‌شده"
 
-#: views/admin-page.php:1238
+#: views/admin-page.php:1241
 msgid "Enabled Modes"
 msgstr "حالت‌های فعال"
 
@@ -308,11 +308,11 @@ msgstr "راه‌اندازی لایسنس"
 msgid "Activate or manage your StudioMeta subscription."
 msgstr "اشتراک StudioMeta خود را فعال یا مدیریت کنید."
 
-#: views/admin-page.php:1249
+#: views/admin-page.php:1252
 msgid "Performance"
 msgstr "کارایی"
 
-#: views/admin-page.php:1252
+#: views/admin-page.php:1255
 msgid "Frontend Loading"
 msgstr "بارگذاری در سمت کاربر"
 
@@ -324,20 +324,20 @@ msgstr "مرکز فرماندهی"
 msgid "Monitor usage, setup progress, system status, and recent activity."
 msgstr "مصرف، پیشرفت راه‌اندازی، وضعیت سیستم و فعالیت‌های اخیر را رصد کنید."
 
-#: views/admin-page.php:1257
+#: views/admin-page.php:1260
 msgid "Event Debug Log"
 msgstr "گزارش رویدادهای اشکال‌زدایی"
 
-#: views/admin-page.php:1258
+#: views/admin-page.php:1261
 msgid "Keep recent plugin events"
 msgstr "نگهداری رویدادهای اخیر افزونه"
 
-#: views/admin-page.php:1259
+#: views/admin-page.php:1262
 msgid "Stores last 50 non-sensitive plugin events for troubleshooting."
 msgstr "۵۰ رویداد اخیر و غیرحساس افزونه را برای عیب‌یابی ذخیره می‌کند."
 
 #: views/admin-page.php:120
-#: views/admin-page.php:556
+#: views/admin-page.php:559
 msgid "General Settings"
 msgstr "تنظیمات عمومی"
 
@@ -345,19 +345,19 @@ msgstr "تنظیمات عمومی"
 msgid "Choose the agent language, voice profile, timezone, and greeting."
 msgstr "زبان دستیار، پروفایل صدا، منطقه زمانی و پیام خوش‌آمد را انتخاب کنید."
 
-#: views/admin-page.php:1285
+#: views/admin-page.php:1288
 msgid "Call Limits"
 msgstr "محدودیت‌های تماس"
 
-#: views/admin-page.php:1286
+#: views/admin-page.php:1289
 msgid "prevent abuse"
 msgstr "جلوگیری از سوءاستفاده"
 
-#: views/admin-page.php:1291
+#: views/admin-page.php:1294
 msgid "Max Call Duration"
 msgstr "حداکثر مدت تماس"
 
-#: views/admin-page.php:1292
+#: views/admin-page.php:1295
 msgid "minutes · 0 = off"
 msgstr "دقیقه · ۰ = غیرفعال"
 
@@ -369,11 +369,11 @@ msgstr "شخصیت دستیار"
 msgid "Tune how your AI agent responds and represents your business."
 msgstr "نحوه پاسخ‌دهی دستیار هوش مصنوعی و معرفی کسب‌وکارتان را تنظیم کنید."
 
-#: views/admin-page.php:1299
+#: views/admin-page.php:1302
 msgid "Auto-disconnect after this many minutes."
 msgstr "قطع خودکار پس از این تعداد دقیقه."
 
-#: views/admin-page.php:1303
+#: views/admin-page.php:1306
 msgid "Silence Timeout"
 msgstr "مهلت سکوت"
 
@@ -385,12 +385,12 @@ msgstr "تجربه ویجت"
 msgid "Customize the floating widget, display behavior, and performance options."
 msgstr "ویجت شناور، رفتار نمایش و گزینه‌های کارایی را سفارشی کنید."
 
-#: views/admin-page.php:1304
-#: views/admin-page.php:1316
+#: views/admin-page.php:1307
+#: views/admin-page.php:1319
 msgid "seconds · 0 = off"
 msgstr "ثانیه · ۰ = غیرفعال"
 
-#: views/admin-page.php:1311
+#: views/admin-page.php:1314
 msgid "Auto-disconnect after this many seconds of silence."
 msgstr "قطع خودکار پس از این تعداد ثانیه سکوت."
 
@@ -398,11 +398,11 @@ msgstr "قطع خودکار پس از این تعداد ثانیه سکوت."
 msgid "Connect your agent to external tools, define what it can do, and add quick-action buttons to the widget."
 msgstr "دستیار خود را به ابزارهای بیرونی وصل کنید، کارهایی که می‌تواند انجام دهد را تعریف کنید و دکمه‌های دسترسی سریع به ویجت اضافه کنید."
 
-#: views/admin-page.php:1315
+#: views/admin-page.php:1318
 msgid "Call Cooldown"
 msgstr "فاصله بین تماس‌ها"
 
-#: views/admin-page.php:1323
+#: views/admin-page.php:1326
 msgid "Minimum wait between calls to prevent abuse."
 msgstr "حداقل زمان انتظار بین تماس‌ها برای جلوگیری از سوءاستفاده."
 
@@ -414,11 +414,11 @@ msgstr "ساعات کاری خود را تعیین کنید تا دستیار ب
 msgid "Review recent conversations and visitor interactions."
 msgstr "گفتگوهای اخیر و تعاملات بازدیدکنندگان را مرور کنید."
 
-#: views/admin-page.php:1337
+#: views/admin-page.php:1340
 msgid "Embed"
 msgstr "جاسازی"
 
-#: views/admin-page.php:1341
+#: views/admin-page.php:1344
 msgid "Click to copy"
 msgstr "برای کپی کلیک کنید"
 
@@ -439,27 +439,27 @@ msgid "Check license, quota API, WebSocket configuration, and plugin logs."
 msgstr "لایسنس، API سهمیه، پیکربندی WebSocket و گزارش‌های افزونه را بررسی کنید."
 
 #: includes/class-smva-business-presets.php:360
-#: views/admin-page.php:1009
+#: views/admin-page.php:1012
 msgid "Quick Action Buttons"
 msgstr "دکمه‌های دسترسی سریع"
 
-#: views/admin-page.php:1010
+#: views/admin-page.php:1013
 msgid "Quick-action buttons shown in the widget that send a preset message to the agent — e.g. a visible \"Book Appointment\" shortcut."
 msgstr "دکمه‌های دسترسی سریع که در ویجت نمایش داده می‌شوند و پیامی از پیش تعیین‌شده به دستیار می‌فرستند — مثلاً میان‌بُری با عنوان «رزرو نوبت»."
 
-#: views/admin-page.php:1012
+#: views/admin-page.php:1015
 msgid "Buttons"
 msgstr "دکمه‌ها"
 
-#: views/admin-page.php:1012
+#: views/admin-page.php:1015
 msgid "one per line: Label | message sent to agent"
 msgstr "هر خط یک مورد: برچسب | پیامی که به دستیار ارسال می‌شود"
 
-#: views/admin-page.php:1013
+#: views/admin-page.php:1016
 msgid "Book Appointment | I would like to book an appointment."
 msgstr "رزرو نوبت | می‌خواهم یک نوبت رزرو کنم."
 
-#: views/admin-page.php:1013
+#: views/admin-page.php:1016
 msgid "Request Callback | Please help me request a callback."
 msgstr "درخواست تماس | لطفاً برای درخواست تماس کمکم کنید."
 
@@ -467,31 +467,31 @@ msgstr "درخواست تماس | لطفاً برای درخواست تماس ک
 msgid "Connect your CRM and external tools."
 msgstr "CRM و ابزارهای بیرونی خود را متصل کنید."
 
-#: views/admin-page.php:1360
+#: views/admin-page.php:1363
 msgid "Automation Webhook"
 msgstr "وب‌هوک اتوماسیون"
 
-#: views/admin-page.php:1361
+#: views/admin-page.php:1364
 msgid "Agentic"
 msgstr "عامل‌محور"
 
-#: views/admin-page.php:1363
+#: views/admin-page.php:1366
 msgid "Connect your AI agent to any automation platform (n8n, Make, Zapier). When the agent needs to take an action, it will call your webhook URL and wait for a result."
 msgstr "دستیار هوش مصنوعی خود را به هر پلتفرم اتوماسیونی (n8n، Make، Zapier) وصل کنید. هر وقت دستیار بخواهد کاری انجام دهد، آدرس وب‌هوک شما را فراخوانی کرده و منتظر نتیجه می‌ماند."
 
-#: views/admin-page.php:1365
+#: views/admin-page.php:1368
 msgid "Webhook URL"
 msgstr "آدرس وب‌هوک"
 
-#: views/admin-page.php:1365
+#: views/admin-page.php:1368
 msgid "your n8n / Make / Zapier webhook"
 msgstr "وب‌هوک n8n / Make / Zapier شما"
 
-#: views/admin-page.php:1369
+#: views/admin-page.php:1372
 msgid "Your webhook receives:"
 msgstr "وب‌هوک شما این‌ها را دریافت می‌کند:"
 
-#: views/admin-page.php:1369
+#: views/admin-page.php:1372
 msgid "Return:"
 msgstr "بازگردانید:"
 
@@ -506,141 +506,141 @@ msgstr "StudioMeta Voice AI"
 msgid "Manage your voice and chat AI widget."
 msgstr "ویجت صوتی و چت هوش مصنوعی خود را مدیریت کنید."
 
-#: views/admin-page.php:1378
+#: views/admin-page.php:1381
 msgid "Agent Tools"
 msgstr "ابزارهای دستیار"
 
-#: views/admin-page.php:1379
+#: views/admin-page.php:1382
 msgid "Define what actions your agent can perform. Each tool triggers your webhook with the tool name and collected parameters."
 msgstr "تعیین کنید دستیار شما چه کارهایی می‌تواند انجام دهد. هر ابزار، وب‌هوک شما را با نام ابزار و پارامترهای جمع‌آوری‌شده فراخوانی می‌کند."
 
-#: views/admin-page.php:1383
+#: views/admin-page.php:1386
 msgid "No tools defined yet. Add a tool below."
 msgstr "هنوز ابزاری تعریف نشده است. از پایین یک ابزار اضافه کنید."
 
 #: includes/admin-js-strings.php:96
-#: views/admin-page.php:1390
+#: views/admin-page.php:1393
 msgid "Edit"
 msgstr "ویرایش"
 
-#: views/admin-page.php:1401
+#: views/admin-page.php:1404
 msgid "Add Tool +"
 msgstr "افزودن ابزار +"
 
-#: views/admin-page.php:1407
+#: views/admin-page.php:1410
 msgid "Add Tool"
 msgstr "افزودن ابزار"
 
-#: views/admin-page.php:1409
+#: views/admin-page.php:1412
 msgid "Tool Name"
 msgstr "نام ابزار"
 
-#: views/admin-page.php:1409
+#: views/admin-page.php:1412
 msgid "lowercase, no spaces"
 msgstr "با حروف کوچک، بدون فاصله"
 
-#: views/admin-page.php:1410
+#: views/admin-page.php:1413
 msgid "e.g. book_appointment"
 msgstr "مثلاً book_appointment"
 
-#: views/admin-page.php:1413
+#: views/admin-page.php:1416
 msgid "Description"
 msgstr "توضیحات"
 
-#: views/admin-page.php:1413
+#: views/admin-page.php:1416
 msgid "tell the agent when to use this tool"
 msgstr "به دستیار بگویید چه زمانی از این ابزار استفاده کند"
 
-#: views/admin-page.php:1414
+#: views/admin-page.php:1417
 msgid "Use this tool to book, update, or cancel an appointment..."
 msgstr "از این ابزار برای رزرو، به‌روزرسانی یا لغو نوبت استفاده کن..."
 
-#: views/admin-page.php:1417
+#: views/admin-page.php:1420
 msgid "Thinking Message"
 msgstr "پیام حین پردازش"
 
-#: views/admin-page.php:1417
+#: views/admin-page.php:1420
 msgid "shown while processing"
 msgstr "هنگام پردازش نمایش داده می‌شود"
 
-#: views/admin-page.php:1418
+#: views/admin-page.php:1421
 msgid "Let me check availability..."
 msgstr "اجازه دهید زمان‌های خالی را بررسی کنم..."
 
-#: views/admin-page.php:1422
+#: views/admin-page.php:1425
 msgid "Parameters"
 msgstr "پارامترها"
 
-#: views/admin-page.php:1423
+#: views/admin-page.php:1426
 msgid "Add Parameter +"
 msgstr "افزودن پارامتر +"
 
-#: views/admin-page.php:1453
+#: views/admin-page.php:1456
 msgid "Email a Caller"
 msgstr "ارسال ایمیل به تماس‌گیرنده"
 
-#: views/admin-page.php:1454
+#: views/admin-page.php:1457
 msgid "Write the things your agent is allowed to email someone who asks for them on a call — a price list, a brochure, your opening hours. The agent will only ever offer what you list here, and it will never claim it sent something unless it actually went out."
 msgstr "مواردی را بنویسید که دستیار مجاز است در تماس، برای درخواست‌کننده ایمیل کند — لیست قیمت، بروشور، ساعات کاری. دستیار فقط همین موارد را پیشنهاد می‌دهد و هرگز ادعا نمی‌کند چیزی ارسال شده مگر آنکه واقعاً ارسال شده باشد."
 
-#: views/admin-page.php:1459
+#: views/admin-page.php:1462
 msgid "Add Document +"
 msgstr "افزودن سند +"
 
 #: includes/admin-js-strings.php:100
-#: views/admin-page.php:1465
+#: views/admin-page.php:1468
 msgid "Add Document"
 msgstr "افزودن سند"
 
-#: views/admin-page.php:1467
+#: views/admin-page.php:1470
 msgid "Title"
 msgstr "عنوان"
 
-#: views/admin-page.php:1467
+#: views/admin-page.php:1470
 msgid "the agent says this out loud"
 msgstr "دستیار این را با صدای بلند می‌گوید"
 
-#: views/admin-page.php:1468
+#: views/admin-page.php:1471
 msgid "e.g. Price list"
 msgstr "مثلاً لیست قیمت"
 
-#: views/admin-page.php:1471
+#: views/admin-page.php:1474
 msgid "Also matches"
 msgstr "همچنین منطبق است با"
 
-#: views/admin-page.php:1471
+#: views/admin-page.php:1474
 msgid "comma separated — other ways callers ask for this"
 msgstr "جداشده با ویرگول — عبارت‌های دیگری که تماس‌گیرندگان برای این مورد به کار می‌برند"
 
-#: views/admin-page.php:1472
+#: views/admin-page.php:1475
 msgid "pricing, cost, how much, rates"
 msgstr "قیمت، هزینه، چقدر می‌شود، نرخ"
 
-#: views/admin-page.php:1475
+#: views/admin-page.php:1478
 msgid "What to send"
 msgstr "چه چیزی ارسال شود"
 
-#: views/admin-page.php:1475
+#: views/admin-page.php:1478
 msgid "plain text — line breaks are kept"
 msgstr "متن ساده — شکست خطوط حفظ می‌شود"
 
-#: views/admin-page.php:1476
+#: views/admin-page.php:1479
 msgid "Starter — $39/month"
 msgstr "پایه — ۳۹ دلار در ماه"
 
-#: views/admin-page.php:1476
+#: views/admin-page.php:1479
 msgid "100 minutes included"
 msgstr "۱۰۰ دقیقه شامل می‌شود"
 
-#: views/admin-page.php:1476
+#: views/admin-page.php:1479
 msgid "Pro — $79/month"
 msgstr "حرفه‌ای — ۷۹ دلار در ماه"
 
-#: views/admin-page.php:1476
+#: views/admin-page.php:1479
 msgid "300 minutes included"
 msgstr "۳۰۰ دقیقه شامل می‌شود"
 
-#: views/admin-page.php:1479
+#: views/admin-page.php:1482
 msgid "Save Document"
 msgstr "ذخیره سند"
 
@@ -652,11 +652,11 @@ msgstr "لایسنس فعال"
 msgid "License inactive"
 msgstr "لایسنس غیرفعال"
 
-#: views/admin-page.php:1489
+#: views/admin-page.php:1492
 msgid "Recognise returning callers"
 msgstr "شناسایی تماس‌گیرندگان بازگشتی"
 
-#: views/admin-page.php:1489
+#: views/admin-page.php:1492
 msgid "phone calls only"
 msgstr "فقط تماس‌های تلفنی"
 
@@ -668,11 +668,11 @@ msgstr "صدا روشن"
 msgid "Voice off"
 msgstr "صدا خاموش"
 
-#: views/admin-page.php:1490
+#: views/admin-page.php:1493
 msgid "Matches the number they are calling from against past enquiries, so the agent has context. It will never greet someone by name before they say who they are — the person holding a phone today may not be who called last time. Leave this off if your callers share a line."
 msgstr "شماره‌ای که با آن تماس گرفته‌اند را با درخواست‌های قبلی مطابقت می‌دهد تا دستیار زمینه گفتگو را بداند. هرگز پیش از آنکه فرد خودش را معرفی کند او را با نام خطاب نمی‌کند — ممکن است امروز شخص دیگری پشت آن تلفن باشد. اگر تماس‌گیرندگان شما از یک خط مشترک استفاده می‌کنند، این گزینه را خاموش بگذارید."
 
-#: views/admin-page.php:1497
+#: views/admin-page.php:1500
 #: views/appointments-tab.php:301
 #: views/integrations-tab.php:188
 #: views/requests-tab.php:106
@@ -687,169 +687,169 @@ msgstr "چت روشن"
 msgid "Chat off"
 msgstr "چت خاموش"
 
-#: views/admin-page.php:1508
+#: views/admin-page.php:1511
 msgid "Search..."
 msgstr "جستجو..."
 
-#: views/admin-page.php:1512
+#: views/admin-page.php:1515
 msgid "All chat conversations from your AI widget."
 msgstr "همه گفتگوهای چت از ویجت هوش مصنوعی شما."
 
 #: includes/admin-js-strings.php:28
 #: includes/traits/trait-smva-booking.php:51
-#: views/admin-page.php:402
-#: views/admin-page.php:1513
-#: views/admin-page.php:1633
-#: views/admin-page.php:1673
+#: views/admin-page.php:405
+#: views/admin-page.php:1516
+#: views/admin-page.php:1636
+#: views/admin-page.php:1676
 #: views/appointments-tab.php:249
 #: views/appointments-tab.php:378
 msgid "Loading..."
 msgstr "در حال بارگذاری..."
 
-#: views/admin-page.php:1514
+#: views/admin-page.php:1517
 msgid "No chat history yet."
 msgstr "هنوز تاریخچه چتی وجود ندارد."
 
-#: views/admin-page.php:1528
+#: views/admin-page.php:1531
 msgid "Checks plugin configuration, license/quota API connectivity, and WebSocket configuration. Browser microphone playback still needs a frontend test."
 msgstr "پیکربندی افزونه، اتصال به API لایسنس/سهمیه و پیکربندی WebSocket را بررسی می‌کند. پخش میکروفون مرورگر همچنان نیازمند آزمون در سمت کاربر است."
 
-#: views/admin-page.php:1530
+#: views/admin-page.php:1533
 msgid "Click Run Check to start."
 msgstr "برای شروع، روی «اجرای بررسی» کلیک کنید."
 
-#: views/admin-page.php:1535
+#: views/admin-page.php:1538
 msgid "Recent Plugin Events"
 msgstr "رویدادهای اخیر افزونه"
 
-#: views/admin-page.php:1536
+#: views/admin-page.php:1539
 msgid "Clear"
 msgstr "پاک کردن"
 
-#: views/admin-page.php:1603
+#: views/admin-page.php:1606
 msgid "Review voice sessions, play recordings, and generate AI summaries of what was discussed."
 msgstr "جلسات صوتی را مرور کنید، ضبط‌ها را پخش کنید و خلاصه‌ای هوشمند از آنچه گفته شده تولید کنید."
 
-#: views/admin-page.php:1605
+#: views/admin-page.php:1608
 msgid "From"
 msgstr "از"
 
-#: views/admin-page.php:1606
+#: views/admin-page.php:1609
 msgid "To"
 msgstr "تا"
 
-#: views/admin-page.php:1607
+#: views/admin-page.php:1610
 msgid "Search"
 msgstr "جستجو"
 
-#: views/admin-page.php:1612
+#: views/admin-page.php:1615
 msgid "Turns"
 msgstr "نوبت‌های گفتگو"
 
-#: views/admin-page.php:1612
+#: views/admin-page.php:1615
 msgid "Summary"
 msgstr "خلاصه"
 
-#: views/admin-page.php:1612
+#: views/admin-page.php:1615
 msgid "Actions"
 msgstr "عملیات"
 
-#: views/admin-page.php:1613
+#: views/admin-page.php:1616
 msgid "Click Search to load sessions."
 msgstr "برای بارگذاری جلسات، روی «جستجو» کلیک کنید."
 
-#: views/admin-page.php:1621
+#: views/admin-page.php:1624
 msgid "Session Transcript"
 msgstr "متن گفتگوی جلسه"
 
-#: views/admin-page.php:1627
+#: views/admin-page.php:1630
 msgid "AI Summary"
 msgstr "خلاصه هوش مصنوعی"
 
 #: includes/admin-js-strings.php:68
-#: views/admin-page.php:1628
+#: views/admin-page.php:1631
 msgid "Generate Summary"
 msgstr "تولید خلاصه"
 
 #: includes/admin-js-strings.php:163
-#: views/admin-page.php:1630
+#: views/admin-page.php:1633
 msgid "No summary yet."
 msgstr "هنوز خلاصه‌ای وجود ندارد."
 
-#: views/admin-page.php:1641
+#: views/admin-page.php:1644
 msgid "Lead Notifications"
 msgstr "اعلان‌های سرنخ"
 
-#: views/admin-page.php:1642
+#: views/admin-page.php:1645
 msgid "email me new leads"
 msgstr "سرنخ‌های جدید را برایم ایمیل کن"
 
-#: views/admin-page.php:1646
+#: views/admin-page.php:1649
 msgid "Email Alerts"
 msgstr "هشدارهای ایمیلی"
 
-#: views/admin-page.php:1647
+#: views/admin-page.php:1650
 msgid "Email me when a new lead comes in"
 msgstr "وقتی سرنخ جدیدی می‌رسد برایم ایمیل بفرست"
 
-#: views/admin-page.php:1648
+#: views/admin-page.php:1651
 msgid "Sent the moment a visitor shares an email or phone number — no automation setup required."
 msgstr "به‌محض اینکه بازدیدکننده‌ای ایمیل یا شماره تلفن خود را به اشتراک بگذارد ارسال می‌شود — نیازی به راه‌اندازی اتوماسیون نیست."
 
-#: views/admin-page.php:1651
+#: views/admin-page.php:1654
 msgid "Send Notifications To"
 msgstr "ارسال اعلان‌ها به"
 
-#: views/admin-page.php:1653
+#: views/admin-page.php:1656
 msgid "Leave blank to use your WordPress admin email."
 msgstr "برای استفاده از ایمیل مدیر وردپرس، خالی بگذارید."
 
-#: views/admin-page.php:1668
+#: views/admin-page.php:1671
 msgid "Export CSV"
 msgstr "خروجی CSV"
 
 #: includes/class-smva-staff-requests.php:752
 #: includes/traits/trait-smva-leads.php:272
-#: views/admin-page.php:1672
+#: views/admin-page.php:1675
 msgid "Name"
 msgstr "نام"
 
 #: includes/class-smva-staff-requests.php:753
 #: includes/traits/trait-smva-leads.php:273
-#: views/admin-page.php:1672
+#: views/admin-page.php:1675
 msgid "Email"
 msgstr "ایمیل"
 
 #: includes/class-smva-staff-requests.php:754
 #: includes/traits/trait-smva-admin.php:304
 #: includes/traits/trait-smva-leads.php:274
-#: views/admin-page.php:1672
+#: views/admin-page.php:1675
 #: views/integrations-tab.php:221
 msgid "Phone"
 msgstr "تلفن"
 
-#: views/admin-page.php:1672
+#: views/admin-page.php:1675
 msgid "Source"
 msgstr "منبع"
 
 #: includes/traits/trait-smva-leads.php:276
-#: views/admin-page.php:1672
+#: views/admin-page.php:1675
 msgid "Notes"
 msgstr "یادداشت‌ها"
 
-#: views/admin-page.php:1736
+#: views/admin-page.php:1739
 msgid "Choose Your Plan"
 msgstr "طرح خود را انتخاب کنید"
 
-#: views/admin-page.php:1737
+#: views/admin-page.php:1740
 msgid "Upgrade to unlock full voice & chat capabilities"
 msgstr "برای دسترسی کامل به قابلیت‌های صدا و چت ارتقا دهید"
 
-#: views/admin-page.php:1744
+#: views/admin-page.php:1747
 msgid "Loading plans..."
 msgstr "در حال بارگذاری طرح‌ها..."
 
-#: views/admin-page.php:1748
+#: views/admin-page.php:1751
 msgid "Secure payment via Stripe · Cancel anytime · License key sent by email after payment"
 msgstr "پرداخت امن از طریق Stripe · لغو در هر زمان · کلید لایسنس پس از پرداخت با ایمیل ارسال می‌شود"
 
@@ -859,7 +859,7 @@ msgstr "دوره آزمایشی رایگان فعال است"
 
 #: views/admin-page.php:164
 #: views/admin-page.php:207
-#: views/admin-page.php:421
+#: views/admin-page.php:424
 msgid "TRIAL"
 msgstr "آزمایشی"
 
@@ -870,12 +870,12 @@ msgid "Upgrade to a paid plan to unlock full voice & chat. Usage details are in 
 msgstr "برای دسترسی کامل به صدا و چت، به یک طرح پولی ارتقا دهید. جزئیات مصرف در %s موجود است."
 
 #: views/admin-page.php:16
-#: views/admin-page.php:1233
+#: views/admin-page.php:1236
 msgid "Voice & Chat"
 msgstr "صدا و چت"
 
 #: views/admin-page.php:176
-#: views/admin-page.php:483
+#: views/admin-page.php:486
 msgid "Upgrade Plan"
 msgstr "ارتقای طرح"
 
@@ -892,8 +892,8 @@ msgid "to restore access."
 msgstr "تا دسترسی بازگردد."
 
 #: views/admin-page.php:209
-#: views/admin-page.php:386
-#: views/admin-page.php:473
+#: views/admin-page.php:389
+#: views/admin-page.php:476
 msgid "Active"
 msgstr "فعال"
 
@@ -906,7 +906,7 @@ msgid "Deactivate"
 msgstr "غیرفعال‌سازی"
 
 #: views/admin-page.php:221
-#: views/admin-page.php:1551
+#: views/admin-page.php:1554
 msgid "Plan"
 msgstr "طرح"
 
@@ -962,7 +962,7 @@ msgstr "از قبل کلید لایسنس دارید؟ آن را در کادر �
 
 #: views/admin-page.php:26
 #: views/admin-page.php:186
-#: views/admin-page.php:386
+#: views/admin-page.php:389
 msgid "License"
 msgstr "لایسنس"
 
@@ -979,74 +979,74 @@ msgstr "مشاهده قیمت‌ها"
 msgid "Dashboard"
 msgstr "پیشخوان"
 
-#: views/admin-page.php:332
+#: views/admin-page.php:335
 msgid "No"
 msgstr "هیچ"
 
-#: views/admin-page.php:333
+#: views/admin-page.php:336
 msgid "One"
 msgstr "یک"
 
-#: views/admin-page.php:334
+#: views/admin-page.php:337
 msgid "Two"
 msgstr "دو"
 
-#: views/admin-page.php:335
+#: views/admin-page.php:338
 msgid "Three"
 msgstr "سه"
 
-#: views/admin-page.php:336
+#: views/admin-page.php:339
 msgid "Four"
 msgstr "چهار"
 
-#: views/admin-page.php:342
+#: views/admin-page.php:345
 msgid "Finish setting up"
 msgstr "تکمیل راه‌اندازی"
 
-#: views/admin-page.php:356
+#: views/admin-page.php:359
 msgid "Activate license"
 msgstr "فعال‌سازی لایسنس"
 
-#: views/admin-page.php:356
+#: views/admin-page.php:359
 msgid "Connected to StudioMeta."
 msgstr "به StudioMeta متصل شد."
 
-#: views/admin-page.php:356
+#: views/admin-page.php:359
 msgid "Connect this site to StudioMeta."
 msgstr "این سایت را به StudioMeta وصل کنید."
 
-#: views/admin-page.php:365
+#: views/admin-page.php:368
 #: views/onboarding.php:235
 msgid "Choose a voice"
 msgstr "انتخاب یک صدا"
 
 #. translators: %s: chosen voice name, e.g. "Aoede"
-#: views/admin-page.php:368
+#: views/admin-page.php:371
 #, php-format
 msgid "%s, balanced tone."
 msgstr "%s، با لحن متعادل."
 
-#: views/admin-page.php:370
+#: views/admin-page.php:373
 msgid "Pick gender, tone, and greeting."
 msgstr "جنسیت، لحن و پیام خوش‌آمد را انتخاب کنید."
 
-#: views/admin-page.php:373
+#: views/admin-page.php:376
 msgid "Customize widget"
 msgstr "سفارشی‌سازی ویجت"
 
-#: views/admin-page.php:373
+#: views/admin-page.php:376
 msgid "Set display mode and styling."
 msgstr "حالت نمایش و ظاهر را تعیین کنید."
 
-#: views/admin-page.php:374
+#: views/admin-page.php:377
 msgid "Test the system"
 msgstr "آزمون سیستم"
 
-#: views/admin-page.php:386
+#: views/admin-page.php:389
 msgid "Ready to serve visitors."
 msgstr "آماده پاسخ‌گویی به بازدیدکنندگان."
 
-#: views/admin-page.php:386
+#: views/admin-page.php:389
 msgid "Activate to unlock chat and voice."
 msgstr "برای فعال شدن چت و صدا، لایسنس را فعال کنید."
 
@@ -1055,60 +1055,60 @@ msgid "Configuration"
 msgstr "پیکربندی"
 
 #: includes/traits/trait-smva-admin.php:303
-#: views/admin-page.php:387
-#: views/admin-page.php:616
-#: views/admin-page.php:1135
-#: views/admin-page.php:1240
+#: views/admin-page.php:390
+#: views/admin-page.php:619
+#: views/admin-page.php:1138
+#: views/admin-page.php:1243
 #: views/onboarding.php:138
 msgid "Voice"
 msgstr "صدا"
 
-#: views/admin-page.php:387
-#: views/admin-page.php:395
+#: views/admin-page.php:390
+#: views/admin-page.php:398
 #: views/integrations-tab.php:153
 msgid "Enabled"
 msgstr "فعال"
 
-#: views/admin-page.php:387
-#: views/admin-page.php:395
+#: views/admin-page.php:390
+#: views/admin-page.php:398
 msgid "Disabled"
 msgstr "غیرفعال"
 
 #. translators: %s: chosen voice name, e.g. "Aoede"
-#: views/admin-page.php:390
+#: views/admin-page.php:393
 #, php-format
 msgid "Voice profile: %s"
 msgstr "پروفایل صدا: %s"
 
-#: views/admin-page.php:392
+#: views/admin-page.php:395
 msgid "Default voice profile"
 msgstr "پروفایل صدای پیش‌فرض"
 
 #: includes/traits/trait-smva-admin.php:302
-#: views/admin-page.php:395
-#: views/admin-page.php:1099
-#: views/admin-page.php:1136
-#: views/admin-page.php:1241
+#: views/admin-page.php:398
+#: views/admin-page.php:1102
+#: views/admin-page.php:1139
+#: views/admin-page.php:1244
 msgid "Chat"
 msgstr "چت"
 
-#: views/admin-page.php:395
+#: views/admin-page.php:398
 msgid "Text assistant available"
 msgstr "دستیار متنی در دسترس است"
 
-#: views/admin-page.php:395
+#: views/admin-page.php:398
 msgid "Text assistant is off"
 msgstr "دستیار متنی خاموش است"
 
-#: views/admin-page.php:396
+#: views/admin-page.php:399
 msgid "Shows on every page"
 msgstr "در همه صفحات نمایش داده می‌شود"
 
-#: views/admin-page.php:396
+#: views/admin-page.php:399
 msgid "Shown via [smva_widget] shortcode"
 msgstr "از طریق کد کوتاه [smva_widget] نمایش داده می‌شود"
 
-#: views/admin-page.php:419
+#: views/admin-page.php:422
 msgid "Usage This Month"
 msgstr "مصرف این ماه"
 
@@ -1116,35 +1116,35 @@ msgstr "مصرف این ماه"
 msgid "General"
 msgstr "عمومی"
 
-#: views/admin-page.php:424
+#: views/admin-page.php:427
 msgid "Expires"
 msgstr "انقضا"
 
-#: views/admin-page.php:424
+#: views/admin-page.php:427
 msgid "Renews"
 msgstr "تمدید"
 
-#: views/admin-page.php:432
+#: views/admin-page.php:435
 msgid "Voice minutes"
 msgstr "دقایق صوتی"
 
 #. translators: %d: minutes limit
-#: views/admin-page.php:435
+#: views/admin-page.php:438
 #, php-format
 msgid "of %d"
 msgstr "از %d"
 
-#: views/admin-page.php:440
-#: views/admin-page.php:455
+#: views/admin-page.php:443
+#: views/admin-page.php:458
 msgid "used"
 msgstr "مصرف‌شده"
 
-#: views/admin-page.php:447
+#: views/admin-page.php:450
 msgid "Chat messages"
 msgstr "پیام‌های چت"
 
 #. translators: %s: message limit, e.g. "1,000"
-#: views/admin-page.php:450
+#: views/admin-page.php:453
 #, php-format
 msgid "of %s"
 msgstr "از %s"
@@ -1153,58 +1153,58 @@ msgstr "از %s"
 msgid "My Agent"
 msgstr "دستیار من"
 
-#: views/admin-page.php:473
+#: views/admin-page.php:476
 msgid "Inactive"
 msgstr "غیرفعال"
 
-#: views/admin-page.php:476
+#: views/admin-page.php:479
 msgid "sessions"
 msgstr "جلسه"
 
-#: views/admin-page.php:477
+#: views/admin-page.php:480
 msgid "days remaining"
 msgstr "روز باقی‌مانده"
 
-#: views/admin-page.php:478
+#: views/admin-page.php:481
 msgid "license status"
 msgstr "وضعیت لایسنس"
 
-#: views/admin-page.php:486
+#: views/admin-page.php:489
 msgid "Refreshes every 5 min."
 msgstr "هر ۵ دقیقه به‌روزرسانی می‌شود."
 
-#: views/admin-page.php:492
-#: views/admin-page.php:520
+#: views/admin-page.php:495
+#: views/admin-page.php:523
 msgid "Recent Sessions"
 msgstr "جلسات اخیر"
 
-#: views/admin-page.php:494
-#: views/admin-page.php:1612
-#: views/admin-page.php:1672
+#: views/admin-page.php:497
+#: views/admin-page.php:1615
+#: views/admin-page.php:1675
 msgid "Date"
 msgstr "تاریخ"
 
-#: views/admin-page.php:494
+#: views/admin-page.php:497
 msgid "Type"
 msgstr "نوع"
 
-#: views/admin-page.php:494
-#: views/admin-page.php:1612
+#: views/admin-page.php:497
+#: views/admin-page.php:1615
 msgid "Duration"
 msgstr "مدت"
 
 #: views/admin-page.php:45
-#: views/admin-page.php:396
+#: views/admin-page.php:399
 msgid "Widget"
 msgstr "ویجت"
 
 #. translators: %s: duration in minutes, e.g. "3.5"
-#: views/admin-page.php:508
+#: views/admin-page.php:511
 #, php-format
 msgid "%s min"
 msgstr "%s دقیقه"
 
-#: views/admin-page.php:521
+#: views/admin-page.php:524
 msgid "Chat usage was detected, but recent chat sessions were not returned by the backend yet."
 msgstr "مصرف چت شناسایی شد، اما جلسات چت اخیر هنوز از سرور دریافت نشده است."
 
@@ -1213,35 +1213,35 @@ msgstr "مصرف چت شناسایی شد، اما جلسات چت اخیر هن
 msgid "Automation"
 msgstr "اتوماسیون"
 
-#: views/admin-page.php:561
+#: views/admin-page.php:564
 msgid "Language"
 msgstr "زبان"
 
-#: views/admin-page.php:561
+#: views/admin-page.php:564
 msgid "widget UI & agent default"
 msgstr "رابط ویجت و پیش‌فرض دستیار"
 
-#: views/admin-page.php:567
+#: views/admin-page.php:570
 msgid "Agent auto-detects and switches to the user's language mid-conversation."
 msgstr "دستیار زبان کاربر را به‌صورت خودکار تشخیص داده و در میانه گفتگو به آن تغییر می‌کند."
 
-#: views/admin-page.php:571
+#: views/admin-page.php:574
 msgid "Business Name"
 msgstr "نام کسب‌وکار"
 
-#: views/admin-page.php:597
+#: views/admin-page.php:600
 msgid "Chat Greeting"
 msgstr "پیام خوش‌آمد چت"
 
-#: views/admin-page.php:597
+#: views/admin-page.php:600
 msgid "shown when chat widget opens"
 msgstr "هنگام باز شدن ویجت چت نمایش داده می‌شود"
 
-#: views/admin-page.php:598
+#: views/admin-page.php:601
 msgid "Hello! How can I help you?"
 msgstr "سلام! چطور می‌توانم کمکتان کنم؟"
 
-#: views/admin-page.php:1111
+#: views/admin-page.php:1114
 msgid "Primary Color"
 msgstr "رنگ اصلی"
 
@@ -1251,27 +1251,27 @@ msgstr "رنگ اصلی"
 msgid "Appointments"
 msgstr "نوبت‌ها"
 
-#: views/admin-page.php:1120
+#: views/admin-page.php:1123
 msgid "Widget Position"
 msgstr "موقعیت ویجت"
 
-#: views/admin-page.php:1122
+#: views/admin-page.php:1125
 msgid "Bottom Right"
 msgstr "پایین راست"
 
-#: views/admin-page.php:1123
+#: views/admin-page.php:1126
 msgid "Bottom Left"
 msgstr "پایین چپ"
 
-#: views/admin-page.php:606
+#: views/admin-page.php:609
 msgid "Agent Identity"
 msgstr "هویت دستیار"
 
-#: views/admin-page.php:611
+#: views/admin-page.php:614
 msgid "Agent Name"
 msgstr "نام دستیار"
 
-#: views/admin-page.php:612
+#: views/admin-page.php:615
 msgid "AI Assistant"
 msgstr "دستیار هوش مصنوعی"
 
@@ -1281,59 +1281,59 @@ msgstr "تاریخچه"
 
 #: views/admin-page.php:60
 #: views/admin-page.php:125
-#: views/admin-page.php:1506
+#: views/admin-page.php:1509
 msgid "Chat History"
 msgstr "تاریخچه چت"
 
 #: views/admin-page.php:64
 #: views/admin-page.php:126
-#: views/admin-page.php:1602
+#: views/admin-page.php:1605
 msgid "Voice Summary"
 msgstr "خلاصه تماس‌های صوتی"
 
-#: views/admin-page.php:693
+#: views/admin-page.php:696
 msgid "Your plan changed."
 msgstr "طرح شما تغییر کرد."
 
 #. translators: 1: previous voice name, 2: new voice name
-#: views/admin-page.php:697
+#: views/admin-page.php:700
 #, php-format
 msgid "The %1$s voice is not available on your current engine, so the closest match (%2$s) was selected. Pick a different one below at any time."
 msgstr "صدای %1$s روی موتور فعلی شما در دسترس نیست، بنابراین نزدیک‌ترین گزینه (%2$s) انتخاب شد. هر زمان بخواهید می‌توانید از پایین صدای دیگری انتخاب کنید."
 
-#: views/admin-page.php:706
+#: views/admin-page.php:709
 #: views/onboarding.php:237
 msgid "Female"
 msgstr "زن"
 
-#: views/admin-page.php:709
+#: views/admin-page.php:712
 #: views/onboarding.php:238
 msgid "Male"
 msgstr "مرد"
 
-#: views/admin-page.php:719
-#: views/admin-page.php:768
+#: views/admin-page.php:722
+#: views/admin-page.php:771
 msgid "No description available for this voice yet."
 msgstr "هنوز توضیحی برای این صدا موجود نیست."
 
 #: views/admin-page.php:68
 #: views/admin-page.php:127
-#: views/admin-page.php:1665
+#: views/admin-page.php:1668
 msgid "Leads"
 msgstr "سرنخ‌ها"
 
 #. translators: %s: AI engine label, e.g. "StudioMeta AI Engine"
-#: views/admin-page.php:752
+#: views/admin-page.php:755
 #, php-format
 msgid "Filter by gender, then pick a voice. Preview uses the %s — same as the live widget."
 msgstr "بر اساس جنسیت فیلتر کنید، سپس یک صدا انتخاب نمایید. پیش‌نمایش از %s استفاده می‌کند — همان چیزی که در ویجت زنده به کار می‌رود."
 
-#: views/admin-page.php:766
+#: views/admin-page.php:769
 msgid "Voice profile"
 msgstr "پروفایل صدا"
 
 #. translators: %s: AI engine label, e.g. "StudioMeta AI Engine"
-#: views/admin-page.php:772
+#: views/admin-page.php:775
 #, php-format
 msgid "Preview uses the %s with the selected voice — same as the live widget."
 msgstr "پیش‌نمایش از %s با صدای انتخاب‌شده استفاده می‌کند — همان چیزی که در ویجت زنده به کار می‌رود."
@@ -1342,116 +1342,116 @@ msgstr "پیش‌نمایش از %s با صدای انتخاب‌شده استف
 msgid "System"
 msgstr "سیستم"
 
-#: views/admin-page.php:777
+#: views/admin-page.php:780
 msgid "Voice Greeting"
 msgstr "پیام خوش‌آمد صوتی"
 
-#: views/admin-page.php:777
+#: views/admin-page.php:780
 msgid "what the agent says when the voice call starts"
 msgstr "چیزی که دستیار هنگام شروع تماس صوتی می‌گوید"
 
-#: views/admin-page.php:779
+#: views/admin-page.php:782
 msgid "Hello! How can I help you today?"
 msgstr "سلام! امروز چطور می‌توانم کمکتان کنم؟"
 
-#: views/admin-page.php:780
+#: views/admin-page.php:783
 msgid "Preview Greeting"
 msgstr "پیش‌نمایش پیام خوش‌آمد"
 
-#: views/admin-page.php:781
+#: views/admin-page.php:784
 msgid "Stop"
 msgstr "توقف"
 
-#: views/admin-page.php:783
+#: views/admin-page.php:786
 msgid "Preview the selected greeting right under the chosen voice to make comparison easier."
 msgstr "پیام خوش‌آمد انتخاب‌شده را دقیقاً زیر صدای انتخابی پیش‌نمایش کنید تا مقایسه آسان‌تر شود."
 
-#: views/admin-page.php:789
+#: views/admin-page.php:792
 msgid "Timezone"
 msgstr "منطقه زمانی"
 
-#: views/admin-page.php:793
+#: views/admin-page.php:796
 msgid "UTC"
 msgstr "UTC"
 
-#: views/admin-page.php:794
+#: views/admin-page.php:797
 msgid "Eastern — Toronto"
 msgstr "شرقی — تورنتو"
 
-#: views/admin-page.php:795
+#: views/admin-page.php:798
 msgid "Central — Chicago"
 msgstr "مرکزی — شیکاگو"
 
-#: views/admin-page.php:796
+#: views/admin-page.php:799
 msgid "Mountain — Denver"
 msgstr "کوهستانی — دنور"
 
-#: views/admin-page.php:797
+#: views/admin-page.php:800
 msgid "Pacific — Vancouver"
 msgstr "آرام — ونکوور"
 
-#: views/admin-page.php:798
+#: views/admin-page.php:801
 msgid "GMT — London"
 msgstr "GMT — لندن"
 
-#: views/admin-page.php:799
+#: views/admin-page.php:802
 msgid "CET — Paris"
 msgstr "CET — پاریس"
 
-#: views/admin-page.php:800
+#: views/admin-page.php:803
 msgid "IRST — Tehran"
 msgstr "IRST — تهران"
 
-#: views/admin-page.php:801
+#: views/admin-page.php:804
 msgid "GST — Dubai"
 msgstr "GST — دبی"
 
-#: views/admin-page.php:802
+#: views/admin-page.php:805
 msgid "JST — Tokyo"
 msgstr "JST — توکیو"
 
 #: views/admin-page.php:83
-#: views/admin-page.php:1525
+#: views/admin-page.php:1528
 msgid "Health Check"
 msgstr "بررسی سلامت"
 
-#: views/admin-page.php:803
+#: views/admin-page.php:806
 msgid "AEDT — Sydney"
 msgstr "AEDT — سیدنی"
 
-#: views/admin-page.php:819
+#: views/admin-page.php:822
 msgid "Response Style"
 msgstr "سبک پاسخ‌دهی"
 
-#: views/admin-page.php:823
+#: views/admin-page.php:826
 msgid "Precise"
 msgstr "دقیق"
 
-#: views/admin-page.php:823
+#: views/admin-page.php:826
 msgid "Consistent & factual"
 msgstr "یکدست و مبتنی بر واقعیت"
 
-#: views/admin-page.php:824
+#: views/admin-page.php:827
 msgid "Balanced"
 msgstr "متعادل"
 
-#: views/admin-page.php:824
+#: views/admin-page.php:827
 msgid "Default — works for most"
 msgstr "پیش‌فرض — برای بیشتر موارد مناسب است"
 
-#: views/admin-page.php:825
+#: views/admin-page.php:828
 msgid "Creative"
 msgstr "خلاقانه"
 
-#: views/admin-page.php:825
+#: views/admin-page.php:828
 msgid "Varied & expressive"
 msgstr "متنوع و بیان‌گرا"
 
-#: views/admin-page.php:844
+#: views/admin-page.php:847
 msgid "Test System"
 msgstr "آزمون سیستم"
 
-#: views/admin-page.php:845
+#: views/admin-page.php:848
 msgid "Test Voice"
 msgstr "آزمون صدا"
 
@@ -1461,64 +1461,64 @@ msgstr "آزمون صدا"
 msgid "Integrations"
 msgstr "یکپارچه‌سازی‌ها"
 
-#: views/admin-page.php:1340
+#: views/admin-page.php:1343
 msgid "Copied!"
 msgstr "کپی شد!"
 
-#: views/admin-page.php:863
+#: views/admin-page.php:866
 msgid "Train My Agent automatically"
 msgstr "آموزش خودکار دستیار من"
 
-#: views/admin-page.php:864
+#: views/admin-page.php:867
 msgid "We'll read your website, build a knowledge base, write a system prompt, and suggest questions — all in one click."
 msgstr "ما سایت شما را می‌خوانیم، پایگاه دانش می‌سازیم، دستور سیستمی می‌نویسیم و سؤالات پیشنهادی ارائه می‌دهیم — همه با یک کلیک."
 
-#: views/admin-page.php:867
-#: views/admin-page.php:879
+#: views/admin-page.php:870
+#: views/admin-page.php:882
 msgid "Train My Agent"
 msgstr "آموزش دستیار من"
 
 #: includes/admin-js-strings.php:147
-#: views/admin-page.php:898
-#: views/admin-page.php:945
-#: views/admin-page.php:1429
-#: views/admin-page.php:1480
-#: views/admin-page.php:1709
+#: views/admin-page.php:901
+#: views/admin-page.php:948
+#: views/admin-page.php:1432
+#: views/admin-page.php:1483
+#: views/admin-page.php:1712
 msgid "Cancel"
 msgstr "لغو"
 
-#: views/admin-page.php:911
+#: views/admin-page.php:914
 msgid "Training in progress..."
 msgstr "آموزش در حال انجام است..."
 
-#: views/admin-page.php:912
+#: views/admin-page.php:915
 msgid "Reading your website..."
 msgstr "در حال خواندن سایت شما..."
 
-#: views/admin-page.php:916
+#: views/admin-page.php:919
 msgid "This may take 30-60 seconds..."
 msgstr "این کار ممکن است ۳۰ تا ۶۰ ثانیه طول بکشد..."
 
-#: views/admin-page.php:924
+#: views/admin-page.php:927
 msgid "Training complete!"
 msgstr "آموزش کامل شد!"
 
-#: views/admin-page.php:930
-#: views/admin-page.php:984
+#: views/admin-page.php:933
+#: views/admin-page.php:987
 msgid "System Prompt"
 msgstr "دستور سیستمی"
 
-#: views/admin-page.php:934
-#: views/admin-page.php:960
+#: views/admin-page.php:937
+#: views/admin-page.php:963
 msgid "Knowledge Base"
 msgstr "پایگاه دانش"
 
-#: views/admin-page.php:938
-#: views/admin-page.php:996
+#: views/admin-page.php:941
+#: views/admin-page.php:999
 msgid "Suggested Questions"
 msgstr "سؤالات پیشنهادی"
 
-#: views/admin-page.php:946
+#: views/admin-page.php:949
 msgid "Apply & Save"
 msgstr "اعمال و ذخیره"
 
@@ -1528,112 +1528,112 @@ msgstr "اعمال و ذخیره"
 msgid "%s Plan"
 msgstr "طرح %s"
 
-#: views/admin-page.php:961
+#: views/admin-page.php:964
 msgid "Step 1"
 msgstr "گام ۱"
 
-#: views/admin-page.php:963
+#: views/admin-page.php:966
 msgid "Add your business information here. The more detail, the better your agent will perform. You can import it automatically from your website."
 msgstr "اطلاعات کسب‌وکار خود را اینجا اضافه کنید. هرچه جزئیات بیشتر باشد، دستیار شما بهتر عمل می‌کند. می‌توانید آن را به‌صورت خودکار از سایتتان وارد کنید."
 
 #: includes/traits/trait-smva-conversations.php:28
 #: views/admin-page.php:101
 #: views/admin-page.php:108
-#: views/admin-page.php:386
+#: views/admin-page.php:389
 msgid "Not activated"
 msgstr "فعال نشده"
 
-#: views/admin-page.php:967
+#: views/admin-page.php:970
 msgid "Upload a file to add to knowledge base:"
 msgstr "بارگذاری یک فایل برای افزودن به پایگاه دانش:"
 
-#: views/admin-page.php:971
+#: views/admin-page.php:974
 msgid "Upload File"
 msgstr "بارگذاری فایل"
 
 #: includes/admin-js-strings.php:133
-#: views/admin-page.php:972
-#: views/admin-page.php:1055
+#: views/admin-page.php:975
+#: views/admin-page.php:1058
 msgid "Processing..."
 msgstr "در حال پردازش..."
 
-#: views/admin-page.php:976
+#: views/admin-page.php:979
 msgid "Supported: PDF, DOCX, CSV, TXT — Max 10MB"
 msgstr "پشتیبانی‌شده: PDF، DOCX، CSV، TXT — حداکثر ۱۰ مگابایت"
 
-#: views/admin-page.php:979
+#: views/admin-page.php:982
 msgid "## Business Name"
 msgstr "## نام کسب‌وکار"
 
-#: views/admin-page.php:979
+#: views/admin-page.php:982
 msgid "Your Company"
 msgstr "شرکت شما"
 
-#: views/admin-page.php:979
+#: views/admin-page.php:982
 msgid "## Services"
 msgstr "## خدمات"
 
-#: views/admin-page.php:979
+#: views/admin-page.php:982
 msgid "Service 1"
 msgstr "خدمت ۱"
 
-#: views/admin-page.php:979
+#: views/admin-page.php:982
 msgid "Service 2"
 msgstr "خدمت ۲"
 
-#: views/admin-page.php:979
+#: views/admin-page.php:982
 msgid "## Hours"
 msgstr "## ساعات کاری"
 
-#: views/admin-page.php:979
+#: views/admin-page.php:982
 msgid "Mon-Fri: 9am-5pm"
 msgstr "دوشنبه تا جمعه: ۹ صبح تا ۵ عصر"
 
-#: views/admin-page.php:979
+#: views/admin-page.php:982
 msgid "## Contact"
 msgstr "## تماس"
 
-#: views/admin-page.php:985
+#: views/admin-page.php:988
 msgid "Step 2"
 msgstr "گام ۲"
 
-#: views/admin-page.php:987
+#: views/admin-page.php:990
 msgid "Instructions for how your agent should behave and respond. Fill in the Knowledge Base first, then generate or write your system prompt."
 msgstr "دستورالعمل‌هایی برای نحوه رفتار و پاسخ‌گویی دستیار شما. ابتدا پایگاه دانش را پر کنید، سپس دستور سیستمی را تولید یا بنویسید."
 
-#: views/admin-page.php:989
+#: views/admin-page.php:992
 msgid "You are a helpful assistant for [Business Name]. You help customers with questions about our services, pricing, and booking appointments. Always be friendly and professional."
 msgstr "شما دستیاری یاری‌رسان برای [نام کسب‌وکار] هستید. به مشتریان در مورد خدمات، قیمت‌ها و رزرو نوبت کمک می‌کنید. همیشه صمیمی و حرفه‌ای باشید."
 
-#: views/admin-page.php:997
+#: views/admin-page.php:1000
 msgid "Step 3"
 msgstr "گام ۳"
 
-#: views/admin-page.php:999
+#: views/admin-page.php:1002
 msgid "Quick question chips shown in the widget. One per line."
 msgstr "تراشه‌های سؤال سریع که در ویجت نمایش داده می‌شوند. هر خط یک مورد."
 
 #: includes/class-smva-business-presets.php:55
 #: includes/class-smva-business-presets.php:133
-#: views/admin-page.php:1000
+#: views/admin-page.php:1003
 msgid "What are your opening hours?"
 msgstr "ساعات کاری شما چیست؟"
 
-#: views/admin-page.php:1000
+#: views/admin-page.php:1003
 msgid "How can I book an appointment?"
 msgstr "چگونه می‌توانم نوبت رزرو کنم؟"
 
 #: includes/class-smva-business-presets.php:56
 #: includes/class-smva-business-presets.php:154
-#: views/admin-page.php:1000
+#: views/admin-page.php:1003
 msgid "What services do you offer?"
 msgstr "چه خدماتی ارائه می‌دهید؟"
 
-#: views/admin-page.php:1061
+#: views/admin-page.php:1064
 msgid "Optimize with AI"
 msgstr "بهینه‌سازی با هوش مصنوعی"
 
-#: views/admin-page.php:1062
+#: views/admin-page.php:1065
 msgid "Save & Sync Agent"
 msgstr "ذخیره و همگام‌سازی دستیار"
 
@@ -2204,79 +2204,74 @@ msgstr "ممنون — پیام شما در حال ارسال است."
 msgid "Could not send your message."
 msgstr "پیام شما ارسال نشد."
 
-#: views/admin-page.php:1546
+#: views/admin-page.php:1549
 msgid "Plugin version"
 msgstr "نسخهٔ افزونه"
 
-#: views/admin-page.php:1547
+#: views/admin-page.php:1550
 msgid "WordPress version"
 msgstr "نسخهٔ وردپرس"
 
-#: views/admin-page.php:1548
+#: views/admin-page.php:1551
 msgid "PHP version"
 msgstr "نسخهٔ PHP"
 
-#: views/admin-page.php:1549
+#: views/admin-page.php:1552
 msgid "Site address"
 msgstr "آدرس سایت"
 
-#: views/admin-page.php:1550
+#: views/admin-page.php:1553
 msgid "Site language"
 msgstr "زبان سایت"
 
-#: views/admin-page.php:1556
-#: views/admin-page.php:1593
+#: views/admin-page.php:1559
+#: views/admin-page.php:1596
 msgid "Send Feedback"
 msgstr "ارسال بازخورد"
 
-#: views/admin-page.php:1558
+#: views/admin-page.php:1561
 msgid "Found something broken, or thought of something missing? This goes straight to the people who build the plugin."
 msgstr "به مشکلی برخوردید یا چیزی کم دارید؟ این پیام مستقیم به سازندگان افزونه می‌رسد."
 
-#: views/admin-page.php:1562
+#: views/admin-page.php:1565
 msgid "What is this about?"
 msgstr "موضوع چیست؟"
 
-#: views/admin-page.php:1564
+#: views/admin-page.php:1567
 msgid "Something is not working"
 msgstr "چیزی کار نمی‌کند"
 
-#: views/admin-page.php:1565
+#: views/admin-page.php:1568
 msgid "An idea or request"
 msgstr "یک ایده یا درخواست"
 
-#: views/admin-page.php:1566
+#: views/admin-page.php:1569
 msgid "A question"
 msgstr "یک پرسش"
 
-#: views/admin-page.php:1570
+#: views/admin-page.php:1573
 msgid "Your email, if you would like a reply"
 msgstr "ایمیل شما، اگر پاسخ می‌خواهید"
 
-#: views/admin-page.php:1576
+#: views/admin-page.php:1579
 msgid "Your message"
 msgstr "پیام شما"
 
-#: views/admin-page.php:1577
+#: views/admin-page.php:1580
 msgid "What happened, and what did you expect instead? For an idea, what would you like to be able to do?"
 msgstr "چه اتفاقی افتاد و انتظار داشتید چه بشود؟ اگر ایده‌ای دارید، دوست داشتید بتوانید چه کاری انجام دهید؟"
 
-#: views/admin-page.php:1582
+#: views/admin-page.php:1585
 msgid "Include technical details (recommended — most bugs cannot be traced without them)"
 msgstr "اطلاعات فنی هم فرستاده شود (توصیه می‌شود — بیشتر اشکال‌ها بدون آن‌ها قابل پیگیری نیستند)"
 
-#: views/admin-page.php:1588
+#: views/admin-page.php:1591
 msgid "Exactly this, and nothing else. No customer data, no conversations, no recordings."
 msgstr "دقیقاً همین‌ها و نه چیز دیگری. نه اطلاعات مشتریان، نه گفتگوها، نه فایل‌های ضبط‌شده."
 
-#: views/admin-page.php:1594
+#: views/admin-page.php:1597
 msgid "Sending..."
 msgstr "در حال ارسال..."
-
-#. Plugin Name of the plugin
-#: studiometa-voice-ai.php
-msgid "StudioMeta – AI Receptionist and WooCommerce Assistant"
-msgstr "StudioMeta – منشی هوش مصنوعی و دستیار ووکامرس"
 
 #. Description of the plugin
 #: studiometa-voice-ai.php
@@ -2406,7 +2401,7 @@ msgid "✨ Optimize System Prompt & KB"
 msgstr "✨ بهینه‌سازی دستور سیستمی و پایگاه دانش"
 
 #: includes/admin-js-strings.php:47
-#: includes/traits/trait-smva-agent.php:618
+#: includes/traits/trait-smva-agent.php:643
 msgid "Enter a website URL first."
 msgstr "ابتدا آدرس یک وب‌سایت را وارد کنید."
 
@@ -2419,7 +2414,7 @@ msgid "Could not find pages at that URL."
 msgstr "در آن آدرس صفحه‌ای پیدا نشد."
 
 #: includes/admin-js-strings.php:50
-#: views/admin-page.php:887
+#: views/admin-page.php:890
 msgid "Find Pages"
 msgstr "یافتن صفحه‌ها"
 
@@ -2448,7 +2443,7 @@ msgid "Could not start checkout. Please try again."
 msgstr "پرداخت شروع نشد. لطفاً دوباره تلاش کنید."
 
 #: includes/admin-js-strings.php:57
-#: includes/traits/trait-smva-agent.php:1026
+#: includes/traits/trait-smva-agent.php:1051
 #: includes/traits/trait-smva-license.php:581
 #: includes/traits/trait-smva-license.php:717
 msgid "Connection error. Please try again."
@@ -2767,7 +2762,7 @@ msgid "Could not disconnect."
 msgstr "قطع اتصال انجام نشد."
 
 #: includes/admin-js-strings.php:145
-#: includes/traits/trait-smva-agent.php:1035
+#: includes/traits/trait-smva-agent.php:1060
 msgid "File processed successfully."
 msgstr "فایل با موفقیت پردازش شد."
 
@@ -3439,7 +3434,7 @@ msgid "Suggested questions"
 msgstr "پرسش‌های پیشنهادی"
 
 #: includes/class-smva-business-presets.php:372
-#: views/admin-page.php:1272
+#: views/admin-page.php:1275
 #: views/onboarding.php:260
 msgid "Save call audio"
 msgstr "ذخیره صدای تماس"
@@ -3592,7 +3587,7 @@ msgid "Received"
 msgstr "زمان دریافت"
 
 #: includes/class-smva-staff-requests.php:749
-#: views/admin-page.php:1030
+#: views/admin-page.php:1033
 msgid "Status"
 msgstr "وضعیت"
 
@@ -3729,7 +3724,7 @@ msgid "Saved the rest, but these are not coupons in this store: %s"
 msgstr "بقیه ذخیره شد، اما این‌ها در این فروشگاه کوپن نیستند: %s"
 
 #: includes/class-smva.php:79
-#: includes/traits/trait-smva-agent.php:264
+#: includes/traits/trait-smva-agent.php:286
 #: includes/traits/trait-smva-booking.php:33
 msgid "Unauthorized"
 msgstr "دسترسی غیرمجاز"
@@ -3828,7 +3823,7 @@ msgid "Could not reach the licensing server. Please try again or enter a license
 msgstr "اتصال به سرور لایسنس ممکن نشد. لطفاً دوباره تلاش کنید یا کلید لایسنس وارد کنید."
 
 #: includes/traits/trait-smva-admin.php:257
-#: views/admin-page.php:1046
+#: views/admin-page.php:1049
 msgid "Save Smart Navigation"
 msgstr "ذخیره ناوبری هوشمند"
 
@@ -4120,7 +4115,7 @@ msgid "Your other settings already match. Only the business type will be saved."
 msgstr "بقیه تنظیمات شما از قبل یکسان است. فقط نوع کسب‌وکار ذخیره می‌شود."
 
 #: includes/traits/trait-smva-admin.php:374
-#: views/admin-page.php:1724
+#: views/admin-page.php:1727
 msgid "Save business type"
 msgstr "ذخیره نوع کسب‌وکار"
 
@@ -4236,7 +4231,7 @@ msgstr "فقط مدیران و افرادی که در بخش «نوبت‌ها»
 msgid "StudioMeta — availability this week"
 msgstr "StudioMeta — زمان‌های آزاد این هفته"
 
-#: includes/traits/trait-smva-agent.php:268
+#: includes/traits/trait-smva-agent.php:290
 msgid "Could not load the voice list. Showing the built-in list instead."
 msgstr "فهرست صداها بارگذاری نشد. به‌جای آن فهرست داخلی نمایش داده می‌شود."
 
@@ -4293,8 +4288,8 @@ msgid "Business phone must include the country code, e.g. +14385551234. Leave it
 msgstr "تلفن کسب‌وکار باید کد کشور داشته باشد، مثلاً ‎+14385551234. اگر شماره تلفن عمومی ندارید خالی بگذارید."
 
 #: includes/traits/trait-smva-admin.php:570
-#: includes/traits/trait-smva-agent.php:321
-#: includes/traits/trait-smva-agent.php:344
+#: includes/traits/trait-smva-agent.php:343
+#: includes/traits/trait-smva-agent.php:366
 msgid "Unknown business type."
 msgstr "نوع کسب‌وکار ناشناخته است."
 
@@ -4306,11 +4301,11 @@ msgstr "بقیه تنظیمات شما ذخیره شد، اما نوع کسب‌
 msgid "Settings saved."
 msgstr "تنظیمات ذخیره شد."
 
-#: includes/traits/trait-smva-agent.php:379
+#: includes/traits/trait-smva-agent.php:401
 msgid "Nothing was changed: the StudioMeta server does not offer this business type yet."
 msgstr "چیزی تغییر نکرد: سرور StudioMeta هنوز این نوع کسب‌وکار را ارائه نمی‌کند."
 
-#: includes/traits/trait-smva-agent.php:380
+#: includes/traits/trait-smva-agent.php:402
 msgid "Nothing was changed: the StudioMeta server could not be reached. Please try again."
 msgstr "چیزی تغییر نکرد: اتصال به سرور StudioMeta ممکن نشد. لطفاً دوباره تلاش کنید."
 
@@ -4318,51 +4313,51 @@ msgstr "چیزی تغییر نکرد: اتصال به سرور StudioMeta ممک
 msgid "Everything else was saved, but the appointment length could not be updated. Change it under Appointments."
 msgstr "بقیه موارد ذخیره شد، اما مدت نوبت به‌روز نشد. آن را در بخش «نوبت‌ها» تغییر دهید."
 
-#: includes/traits/trait-smva-agent.php:451
+#: includes/traits/trait-smva-agent.php:473
 #: includes/traits/trait-smva-integrations.php:82
 #: includes/traits/trait-smva-integrations.php:133
 #: includes/traits/trait-smva-integrations.php:170
 msgid "License not active."
 msgstr "لایسنس فعال نیست."
 
-#: includes/traits/trait-smva-agent.php:543
+#: includes/traits/trait-smva-agent.php:568
 msgid "✓ Agent settings saved!"
 msgstr "✓ تنظیمات دستیار ذخیره شد!"
 
-#: includes/traits/trait-smva-agent.php:626
+#: includes/traits/trait-smva-agent.php:651
 msgid "That does not look like a valid URL."
 msgstr "این نشانی معتبر به نظر نمی‌رسد."
 
-#: includes/traits/trait-smva-agent.php:649
+#: includes/traits/trait-smva-agent.php:674
 msgid "Could not reach that website."
 msgstr "اتصال به آن وب‌سایت ممکن نشد."
 
-#: includes/traits/trait-smva-agent.php:664
+#: includes/traits/trait-smva-agent.php:689
 msgid "No pages found at that URL."
 msgstr "در آن آدرس صفحه‌ای پیدا نشد."
 
-#: includes/traits/trait-smva-agent.php:729
+#: includes/traits/trait-smva-agent.php:754
 msgid "No pages selected."
 msgstr "صفحه‌ای انتخاب نشده است."
 
-#: includes/traits/trait-smva-agent.php:761
+#: includes/traits/trait-smva-agent.php:786
 msgid "Could not read any content from the selected pages."
 msgstr "از صفحه‌های انتخاب‌شده محتوایی خوانده نشد."
 
-#: includes/traits/trait-smva-agent.php:884
+#: includes/traits/trait-smva-agent.php:909
 #: includes/traits/trait-smva-license.php:801
 msgid "Missing parameters."
 msgstr "پارامترها ناقص است."
 
-#: includes/traits/trait-smva-agent.php:906
+#: includes/traits/trait-smva-agent.php:931
 msgid "Too many preview requests. Please wait a moment."
 msgstr "درخواست پیش‌نمایش زیاد است. لطفاً کمی صبر کنید."
 
-#: includes/traits/trait-smva-agent.php:909
+#: includes/traits/trait-smva-agent.php:934
 msgid "TTS API error."
 msgstr "خطای API تبدیل متن به گفتار."
 
-#: includes/traits/trait-smva-agent.php:914
+#: includes/traits/trait-smva-agent.php:939
 msgid "Invalid TTS audio returned by API."
 msgstr "API صدای نامعتبری برای تبدیل متن به گفتار برگرداند."
 
@@ -4416,23 +4411,23 @@ msgstr "سرنخ خالی است"
 msgid "Could not store lead"
 msgstr "سرنخ ذخیره نشد"
 
-#: includes/traits/trait-smva-agent.php:973
+#: includes/traits/trait-smva-agent.php:998
 msgid "No file uploaded."
 msgstr "فایلی بارگذاری نشده است."
 
-#: includes/traits/trait-smva-agent.php:979
+#: includes/traits/trait-smva-agent.php:1004
 msgid "Incomplete file upload data."
 msgstr "اطلاعات فایل بارگذاری‌شده ناقص است."
 
-#: includes/traits/trait-smva-agent.php:993
+#: includes/traits/trait-smva-agent.php:1018
 msgid "File type not allowed. Use PDF, DOCX, CSV, or TXT."
 msgstr "این نوع فایل مجاز نیست. از PDF، DOCX، CSV یا TXT استفاده کنید."
 
-#: includes/traits/trait-smva-agent.php:998
+#: includes/traits/trait-smva-agent.php:1023
 msgid "File too large. Maximum size is 10MB."
 msgstr "فایل خیلی بزرگ است. حداکثر حجم ۱۰ مگابایت است."
 
-#: includes/traits/trait-smva-agent.php:1006
+#: includes/traits/trait-smva-agent.php:1031
 msgid "No active license found."
 msgstr "لایسنس فعالی پیدا نشد."
 
@@ -4510,201 +4505,201 @@ msgstr "خوش برگشتید."
 msgid "Your licence key was kept when the plugin was deleted. Reactivate it on this site to bring back your agent and its settings. If the licence is now used on another site, this moves it back here."
 msgstr "هنگام حذف افزونه، کلید لایسنس شما نگه داشته شد. آن را روی این سایت دوباره فعال کنید تا دستیار و تنظیماتش برگردد. اگر لایسنس اکنون روی سایت دیگری استفاده می‌شود، با این کار به اینجا برمی‌گردد."
 
-#: views/admin-page.php:337
+#: views/admin-page.php:340
 msgid "Five"
 msgstr "پنج"
 
-#: views/admin-page.php:345
+#: views/admin-page.php:348
 msgid "All five steps done. Your agent is ready for visitors."
 msgstr "هر پنج مرحله انجام شد. دستیار شما برای بازدیدکنندگان آماده است."
 
 #. translators: %s: number word, e.g. "Two"
-#: views/admin-page.php:349
+#: views/admin-page.php:352
 #, php-format
 msgid "%s of five steps done — run a system test to go live with confidence."
 msgstr "%s مرحله از پنج مرحله انجام شده — برای شروع با خیال راحت، یک آزمون سیستم اجرا کنید."
 
-#: views/admin-page.php:354
+#: views/admin-page.php:357
 msgid "Run guided setup again"
 msgstr "اجرای دوباره راه‌اندازی گام‌به‌گام"
 
-#: views/admin-page.php:354
+#: views/admin-page.php:357
 msgid "Continue guided setup"
 msgstr "ادامه راه‌اندازی گام‌به‌گام"
 
-#: views/admin-page.php:354
+#: views/admin-page.php:357
 msgid "Start guided setup"
 msgstr "شروع راه‌اندازی گام‌به‌گام"
 
-#: views/admin-page.php:358
+#: views/admin-page.php:361
 msgid "Choose your business type"
 msgstr "نوع کسب‌وکار خود را انتخاب کنید"
 
-#: views/admin-page.php:362
+#: views/admin-page.php:365
 msgid "Sets safety rules and suggests settings for your industry."
 msgstr "قواعد ایمنی را تعیین و تنظیمات مناسب صنف شما را پیشنهاد می‌کند."
 
 #. translators: %s: how long ago, e.g. "2 hours"
-#: views/admin-page.php:377
+#: views/admin-page.php:380
 #, php-format
 msgid "Check passed %s ago."
 msgstr "بررسی %s پیش با موفقیت انجام شد."
 
-#: views/admin-page.php:379
+#: views/admin-page.php:382
 msgid "Run a health check to finish."
 msgstr "برای تمام‌کردن، یک بررسی سلامت اجرا کنید."
 
-#: views/admin-page.php:401
+#: views/admin-page.php:404
 msgid "Results"
 msgstr "نتایج"
 
-#: views/admin-page.php:401
+#: views/admin-page.php:404
 msgid "What your agent did in the last 30 days."
 msgstr "کارهایی که دستیار شما در ۳۰ روز گذشته انجام داده است."
 
-#: views/admin-page.php:576
+#: views/admin-page.php:579
 msgid "Business Phone"
 msgstr "تلفن کسب‌وکار"
 
-#: views/admin-page.php:576
+#: views/admin-page.php:579
 msgid "optional"
 msgstr "اختیاری"
 
-#: views/admin-page.php:578
+#: views/admin-page.php:581
 msgid "The only number your agent will ever give out. Include the country code. Leave it empty if you have no public phone number — the agent will say so plainly instead of offering one."
 msgstr "تنها شماره‌ای که دستیار شما به دیگران می‌دهد. کد کشور را هم وارد کنید. اگر شماره تلفن عمومی ندارید خالی بگذارید — دستیار به‌جای دادن شماره، همین را روشن می‌گوید."
 
-#: views/admin-page.php:582
+#: views/admin-page.php:585
 msgid "Business Type"
 msgstr "نوع کسب‌وکار"
 
-#: views/admin-page.php:586
+#: views/admin-page.php:589
 msgid "— Choose —"
 msgstr "— انتخاب کنید —"
 
-#: views/admin-page.php:592
+#: views/admin-page.php:595
 msgid "Every agent follows safety rules that your own instructions cannot remove: it never gives medical advice, and it tells anyone describing an emergency to call 911."
 msgstr "هر دستیار از قواعد ایمنی‌ای پیروی می‌کند که دستورهای خود شما نمی‌تواند حذفشان کند: هرگز توصیه پزشکی نمی‌کند و به هر کسی که وضعیت اورژانسی را توصیف کند می‌گوید با ۹۱۱ تماس بگیرد."
 
-#: views/admin-page.php:593
+#: views/admin-page.php:596
 msgid "Suggested settings for this type…"
 msgstr "تنظیمات پیشنهادی برای این نوع…"
 
-#: views/admin-page.php:880
+#: views/admin-page.php:883
 msgid "Enter a website URL, then tick the real pages found there that your agent should learn from."
 msgstr "آدرس یک وب‌سایت را وارد کنید، سپس صفحه‌های واقعی پیداشده‌ای را که دستیار باید از آن‌ها یاد بگیرد تیک بزنید."
 
-#: views/admin-page.php:884
+#: views/admin-page.php:887
 msgid "Website URL:"
 msgstr "آدرس وب‌سایت:"
 
-#: views/admin-page.php:891
+#: views/admin-page.php:894
 #: views/onboarding.php:100
 msgid "Finding pages…"
 msgstr "در حال یافتن صفحه‌ها…"
 
-#: views/admin-page.php:899
+#: views/admin-page.php:902
 msgid "Train from Selected Pages"
 msgstr "آموزش از صفحه‌های انتخاب‌شده"
 
-#: views/admin-page.php:965
+#: views/admin-page.php:968
 msgid "To import from a website, use the Train My Agent wizard above — it lets you pick exactly which pages to use."
 msgstr "برای وارد کردن محتوا از یک وب‌سایت، از راهنمای «آموزش دستیار من» در بالا استفاده کنید — می‌توانید دقیقاً انتخاب کنید از کدام صفحه‌ها استفاده شود."
 
-#: views/admin-page.php:1027
+#: views/admin-page.php:1030
 msgid "Smart Navigation"
 msgstr "ناوبری هوشمند"
 
-#: views/admin-page.php:1028
+#: views/admin-page.php:1031
 msgid "Lets the assistant take a visitor to one of your pages when that page is what answers them. The assistant still replies in words; the page opens alongside the reply."
 msgstr "به دستیار اجازه می‌دهد وقتی پاسخ بازدیدکننده در یکی از صفحه‌های شماست او را به همان صفحه ببرد. دستیار همچنان با متن پاسخ می‌دهد و صفحه در کنار پاسخ باز می‌شود."
 
-#: views/admin-page.php:1031
+#: views/admin-page.php:1034
 msgid "Let the assistant open pages"
 msgstr "اجازه بده دستیار صفحه‌ها را باز کند"
 
-#: views/admin-page.php:1032
+#: views/admin-page.php:1035
 msgid "Matches the keywords you list below against what the visitor types, in the browser. Off means no page is ever opened. Your list is kept either way."
 msgstr "کلیدواژه‌هایی که در پایین می‌نویسید در مرورگر با آنچه بازدیدکننده تایپ می‌کند تطبیق داده می‌شود. خاموش یعنی هیچ صفحه‌ای باز نمی‌شود. فهرست شما در هر دو حالت حفظ می‌شود."
 
-#: views/admin-page.php:1035
+#: views/admin-page.php:1038
 msgid "Pages"
 msgstr "صفحه‌ها"
 
-#: views/admin-page.php:1035
+#: views/admin-page.php:1038
 msgid "one per line: Label | keyword1, keyword2 | URL"
 msgstr "هر خط یک مورد: برچسب | کلیدواژه۱، کلیدواژه۲ | نشانی"
 
-#: views/admin-page.php:1036
+#: views/admin-page.php:1039
 msgid "Contact Us | contact, reach you, get in touch | /contact"
 msgstr "تماس با ما | تماس، ارتباط، راه ارتباطی | /contact"
 
-#: views/admin-page.php:1036
+#: views/admin-page.php:1039
 msgid "Pricing | price, pricing, cost, how much | /pricing"
 msgstr "قیمت‌ها | قیمت، تعرفه، هزینه، چقدر | /pricing"
 
-#: views/admin-page.php:1253
+#: views/admin-page.php:1256
 msgid "Load the widget after the page"
 msgstr "بارگذاری ویجت پس از صفحه"
 
-#: views/admin-page.php:1254
+#: views/admin-page.php:1257
 msgid "The widget is downloaded once your page has finished loading, so it never slows the page down. The chat button appears a moment later. Turn this off to load it with the page."
 msgstr "ویجت بعد از کامل‌شدن بارگذاری صفحه شما دانلود می‌شود، پس هیچ‌وقت صفحه را کند نمی‌کند. دکمه چت لحظه‌ای بعد ظاهر می‌شود. برای بارگذاری هم‌زمان با صفحه این گزینه را خاموش کنید."
 
-#: views/admin-page.php:1266
+#: views/admin-page.php:1269
 #: views/onboarding.php:140
 msgid "Privacy"
 msgstr "حریم خصوصی"
 
-#: views/admin-page.php:1267
+#: views/admin-page.php:1270
 msgid "what is kept, and what visitors are told"
 msgstr "چه چیزی نگه داشته می‌شود و به بازدیدکنندگان چه گفته می‌شود"
 
-#: views/admin-page.php:1271
+#: views/admin-page.php:1274
 msgid "Call Audio"
 msgstr "صدای تماس"
 
-#: views/admin-page.php:1273
+#: views/admin-page.php:1276
 msgid "Off by default. When on, each voice call is kept as audio for 30 days so you can play it back under Voice Summary. When off, no audio is kept — you still get the written transcript (kept 90 days) and the AI summary. Leave it off if callers may share health or other sensitive details."
 msgstr "به‌طور پیش‌فرض خاموش است. وقتی روشن باشد، صدای هر تماس صوتی ۳۰ روز نگه داشته می‌شود تا بتوانید آن را در «خلاصه صوتی» پخش کنید. وقتی خاموش باشد صدایی نگه داشته نمی‌شود — اما متن گفت‌وگو (۹۰ روز) و خلاصه هوش مصنوعی را همچنان دارید. اگر ممکن است تماس‌گیرندگان اطلاعات سلامت یا جزئیات حساس دیگری بگویند، خاموش بگذارید."
 
-#: views/admin-page.php:1276
+#: views/admin-page.php:1279
 msgid "Recording Notice"
 msgstr "اعلان ضبط"
 
-#: views/admin-page.php:1277
+#: views/admin-page.php:1280
 msgid "Show a recording notice on the voice tab"
 msgstr "نمایش اعلان ضبط در زبانه صوتی"
 
-#: views/admin-page.php:1278
+#: views/admin-page.php:1281
 msgid "Tells the visitor, in their own language and before they start a call, that the call is transcribed — and recorded, when Save call audio is on. Some places require everyone in a conversation to be told before recording begins — if you turn this off, disclose it somewhere else on your site."
 msgstr "پیش از شروع تماس و به زبان خود بازدیدکننده به او می‌گوید که تماس به متن تبدیل می‌شود — و اگر «ذخیره صدای تماس» روشن باشد، ضبط هم می‌شود. در برخی مناطق باید پیش از شروع ضبط به همه طرف‌های گفت‌وگو اطلاع داده شود — اگر این را خاموش می‌کنید، جای دیگری در سایتتان این موضوع را اعلام کنید."
 
-#: views/admin-page.php:1696
+#: views/admin-page.php:1699
 #: views/onboarding.php:172
 msgid "What kind of business is this?"
 msgstr "این چه نوع کسب‌وکاری است؟"
 
-#: views/admin-page.php:1697
+#: views/admin-page.php:1700
 msgid "Your agent follows safety rules for your industry, and you can start from settings that suit it. You see every change before it is made."
 msgstr "دستیار شما از قواعد ایمنی صنف شما پیروی می‌کند و می‌توانید از تنظیماتی شروع کنید که با آن جور است. هر تغییر را پیش از اعمال می‌بینید."
 
-#: views/admin-page.php:1699
+#: views/admin-page.php:1702
 msgid "Close"
 msgstr "بستن"
 
-#: views/admin-page.php:1710
+#: views/admin-page.php:1713
 #: views/onboarding.php:87
 #: views/onboarding.php:287
 msgid "Continue"
 msgstr "ادامه"
 
-#: views/admin-page.php:1718
+#: views/admin-page.php:1721
 #: views/onboarding.php:176
 msgid "Ticked items will change. Nothing else will."
 msgstr "موارد تیک‌خورده تغییر می‌کنند. هیچ چیز دیگری تغییر نمی‌کند."
 
-#: views/admin-page.php:1723
+#: views/admin-page.php:1726
 #: views/onboarding.php:284
 msgid "Back"
 msgstr "بازگشت"
@@ -5594,115 +5589,120 @@ msgstr "هنگامی که در حال تایپ بودید این تنظیمات 
 msgid "Reload"
 msgstr "بارگذاری دوباره"
 
-#: views/admin-page.php:1076
+#: views/admin-page.php:1079
 msgid "Floating buttons"
 msgstr "دکمه‌های شناور"
 
-#: views/admin-page.php:1076
+#: views/admin-page.php:1079
 msgid "Separate call and chat buttons. The call button dials when clicked."
 msgstr "دکمهٔ تماس و دکمهٔ چت جدا از هم. دکمهٔ تماس با یک کلیک تماس را شروع می‌کند."
 
-#: views/admin-page.php:1077
+#: views/admin-page.php:1080
 msgid "Pill"
 msgstr "قرصی"
 
-#: views/admin-page.php:1077
+#: views/admin-page.php:1080
 msgid "Your logo and a short invitation. Opens the panel; visitors start the call there."
 msgstr "لوگوی شما و یک جملهٔ دعوت کوتاه. پنل را باز می‌کند و بازدیدکننده تماس را از همان‌جا شروع می‌کند."
 
-#: views/admin-page.php:1078
+#: views/admin-page.php:1081
 msgid "Capsule"
 msgstr "کپسولی"
 
-#: views/admin-page.php:1078
+#: views/admin-page.php:1081
 msgid "Talk and Chat side by side in one bar, each labelled."
 msgstr "«گفتگو» و «چت» کنار هم در یک نوار، هر کدام با برچسب."
 
-#: views/admin-page.php:1079
+#: views/admin-page.php:1082
 msgid "Orb"
 msgstr "گوی"
 
-#: views/admin-page.php:1079
+#: views/admin-page.php:1082
 msgid "A slowly turning orb in your color. Opens the panel."
 msgstr "یک گوی آرام و چرخان به رنگ شما. پنل را باز می‌کند."
 
-#: views/admin-page.php:1085
+#: views/admin-page.php:1088
 msgid "Launcher"
 msgstr "دکمهٔ ویجت"
 
-#: views/admin-page.php:1086
+#: views/admin-page.php:1089
 msgid "the button visitors click to reach your agent"
 msgstr "دکمه‌ای که بازدیدکننده برای رسیدن به ایجنت شما می‌زند"
 
-#: views/admin-page.php:1088
+#: views/admin-page.php:1091
 msgid "Launcher style"
 msgstr "سبک دکمهٔ ویجت"
 
-#: views/admin-page.php:1099
+#: views/admin-page.php:1102
 msgid "Talk"
 msgstr "گفتگو"
 
-#: views/admin-page.php:1128
+#: views/admin-page.php:1131
 msgid "Invitation Text"
 msgstr "متن دعوت"
 
-#: views/admin-page.php:1128
-#: views/admin-page.php:1133
+#: views/admin-page.php:1131
+#: views/admin-page.php:1136
 msgid "Pill and Orb"
 msgstr "قرصی و گوی"
 
-#: views/admin-page.php:1129
+#: views/admin-page.php:1132
 msgid "Ask me anything"
 msgstr "هر سؤالی دارید بپرسید"
 
-#: views/admin-page.php:1130
+#: views/admin-page.php:1133
 msgid "The line on the Pill, and the label that appears when a visitor points at the Orb. Leave it empty to use the standard wording in your widget language."
 msgstr "جمله‌ای که روی سبک قرصی دیده می‌شود و برچسبی که با اشاره به گوی ظاهر می‌شود. برای استفاده از متن استاندارد به زبان ویجت، خالی بگذارید."
 
-#: views/admin-page.php:1133
+#: views/admin-page.php:1136
 msgid "Opens On"
 msgstr "باز می‌شود روی"
 
-#: views/admin-page.php:1138
+#: views/admin-page.php:1141
 msgid "Which side a visitor sees first. The other styles have a button for each, so they do not need this."
 msgstr "بازدیدکننده اول کدام بخش را می‌بیند. سبک‌های دیگر برای هر کدام یک دکمه دارند و به این تنظیم نیازی ندارند."
 
-#: views/admin-page.php:1141
+#: views/admin-page.php:1144
 msgid "Where It Appears"
 msgstr "محل نمایش"
 
-#: views/admin-page.php:1143
+#: views/admin-page.php:1146
 msgid "On every page"
 msgstr "در همهٔ صفحه‌ها"
 
-#: views/admin-page.php:1144
+#: views/admin-page.php:1147
 msgid "Only on pages with the shortcode"
 msgstr "فقط در صفحه‌هایی که شورت‌کد دارند"
 
-#: views/admin-page.php:1146
+#: views/admin-page.php:1149
 msgid "For the second choice, add [smva_widget] to each page or post that should have the widget."
 msgstr "برای گزینهٔ دوم، [smva_widget] را به هر صفحه یا نوشته‌ای که باید ویجت داشته باشد اضافه کنید."
 
-#: views/admin-page.php:1149
+#: views/admin-page.php:1152
 msgid "Offer Sound"
 msgstr "صدای پیشنهاد"
 
-#: views/admin-page.php:1150
+#: views/admin-page.php:1153
 msgid "Play a soft chime when the call offer appears"
 msgstr "هنگام نمایش پیشنهاد تماس، یک صدای ملایم پخش شود"
 
-#: views/admin-page.php:1151
+#: views/admin-page.php:1154
 msgid "Off by default. Browsers keep it silent until the visitor has clicked somewhere on the page."
 msgstr "به‌صورت پیش‌فرض خاموش است. مرورگرها تا وقتی بازدیدکننده جایی از صفحه را کلیک نکرده باشد آن را بی‌صدا نگه می‌دارند."
 
-#: views/admin-page.php:1195
+#: views/admin-page.php:1198
 msgid "Aurora"
 msgstr "شفق"
 
-#: views/admin-page.php:1196
+#: views/admin-page.php:1199
 msgid "Minimal"
 msgstr "مینیمال"
 
-#: views/admin-page.php:1338
+#: views/admin-page.php:1341
 msgid "The widget shows on every page unless \"Where It Appears\" above is set to shortcode only. Use this shortcode to place it on chosen pages."
 msgstr "ویجت در همهٔ صفحه‌ها نمایش داده می‌شود، مگر اینکه «محل نمایش» در بالا روی «فقط شورت‌کد» باشد. با این شورت‌کد آن را در صفحه‌های دلخواه بگذارید."
+
+#. Plugin Name of the plugin
+#: studiometa-voice-ai.php
+msgid "StudioMeta – Voice AI Receptionist & WooCommerce Chatbot"
+msgstr "StudioMeta – منشی صوتی هوش مصنوعی و چت‌بات ووکامرس"
