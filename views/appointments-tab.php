@@ -144,7 +144,7 @@ $smva_appt_has_phone = '' !== (string) get_option( 'smva_phone_number', '' );
 				</label>
 				<div>
 					<div class="smva-appt-toggle-label"><?php esc_html_e( 'Offer a confirmation call', 'studiometa-voice-ai' ); ?></div>
-					<div class="smva-appt-toggle-hint"><?php esc_html_e( 'The agent calls the day before, says it is your virtual assistant, and confirms, moves or cancels the appointment. Voicemail gets a short message. Uses your voice minutes and Twilio call time.', 'studiometa-voice-ai' ); ?></div>
+					<div class="smva-appt-toggle-hint"><?php esc_html_e( 'The agent calls the day before, says it is your virtual assistant, and confirms, moves or cancels the appointment. Voicemail gets a short message. Uses your voice minutes and Twilio call time. Shows your business number once you verify it under Integrations &rarr; Use your business number.', 'studiometa-voice-ai' ); ?></div>
 				</div>
 			</div>
 		</div>

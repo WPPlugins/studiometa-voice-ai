@@ -2004,6 +2004,420 @@ function tr(key, fallback) {
   })();
 
 
+  // ── Use your business number ─────────────────────────────────────────────
+  // The owner keeps their real number and forwards it to the connected Twilio
+  // number. The codes data comes from includes/data/forwarding-codes.php; this
+  // only fills in the Twilio number in each carrier's format, runs the live
+  // test and the caller-ID check. Every state change is saved by the backend.
+  (function () {
+    var card = document.getElementById('smva-biznum-card');
+    var dataEl = document.getElementById('smva-biznum-json');
+    if (!card || !dataEl) return;
+
+    var state = {};
+    try { state = JSON.parse(dataEl.value || '{}'); } catch (e) { state = {}; }
+    var codes = state.codes || { carriers: [], families: {} };
+
+    var $id = function (id) { return document.getElementById(id); };
+    var numberIn = $id('smva-biznum-number');
+    var saveBtn = $id('smva-biznum-save');
+    var removeBtn = $id('smva-biznum-remove');
+    var carrierSel = $id('smva-biznum-carrier');
+    var later = ['smva-biznum-forward', 'smva-biznum-test', 'smva-biznum-callerid'];
+
+    function setMsg(el, kind, text) {
+      if (!el) return;
+      el.className = kind ? 'smva-int-msg ' + kind : 'smva-int-msg';
+      el.textContent = text || '';
+    }
+
+    function post(fields) {
+      fields.nonce = smvaAdmin.nonce;
+      return fetch(smvaAdmin.ajaxUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams(fields),
+      }).then(function (r) { return r.json(); });
+    }
+
+    function mode() {
+      var checked = card.querySelector('input[name="smva-biznum-mode"]:checked');
+      return checked ? checked.value : 'no_answer';
+    }
+
+    /** The Twilio number as each carrier wants it typed. */
+    function formatNumber(format) {
+      var e164 = String(state.twilio_number || '');
+      var nanp = /^\+1\d{10}$/.test(e164);
+      if (format === 'national' && nanp) return e164.slice(2);
+      if (format === '1national' && nanp) return e164.slice(1);
+      return e164;
+    }
+
+    /** +14385001720 as +1 (438) 500-1720; anything else as it is. */
+    function prettyNumber(e164) {
+      var m = /^\+1(\d{3})(\d{3})(\d{4})$/.exec(String(e164 || ''));
+      return m ? '+1 (' + m[1] + ') ' + m[2] + '-' + m[3] : String(e164 || '');
+    }
+
+    function flowPart(className, text) {
+      var el = document.createElement('span');
+      el.className = className;
+      el.textContent = text;
+      return el;
+    }
+
+    /**
+     * One row: the code to dial and what makes it happen, so an owner sees why
+     * several codes are needed. The destination, always the agent, is shown
+     * once beside the list.
+     */
+    var SVG_NS = 'http://www.w3.org/2000/svg';
+    var ICONS = {
+      copy: 'M8 8h11v13H8zM5 16H4V3h11v2',
+      dial: 'M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11 11 0 0 0 3.6.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.6 3.6a1 1 0 0 1-.25 1z',
+      qr: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM19 14h2v2h-2zM14 19h2v2h-2zM18 18h3v3h-3z'
+    };
+
+    function icon(name) {
+      var svg = document.createElementNS(SVG_NS, 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('width', '14');
+      svg.setAttribute('height', '14');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.setAttribute('focusable', 'false');
+      var path = document.createElementNS(SVG_NS, 'path');
+      path.setAttribute('d', ICONS[name]);
+      path.setAttribute('fill', name === 'dial' ? 'currentColor' : 'none');
+      path.setAttribute('stroke', 'currentColor');
+      path.setAttribute('stroke-width', name === 'dial' ? '0' : '2');
+      path.setAttribute('stroke-linejoin', 'round');
+      svg.appendChild(path);
+      return svg;
+    }
+
+    /** A small button or link with an icon and a label. */
+    function actionEl(tag, name, label) {
+      var el = document.createElement(tag);
+      el.className = 'smva-btn smva-btn-ghost smva-btn-sm smva-biznum-act';
+      if (tag === 'button') el.type = 'button';
+      el.appendChild(icon(name));
+      var text = document.createElement('span');
+      text.className = 'smva-biznum-act-label';
+      text.textContent = label;
+      el.appendChild(text);
+      return el;
+    }
+
+    /** The code as a tel: link. A # must be %23 or it ends the address. */
+    function telHref(code) {
+      return 'tel:' + String(code).replace(/\s+/g, '').replace(/#/g, '%23');
+    }
+
+    function closeQr(except) {
+      card.querySelectorAll('.smva-biznum-qr').forEach(function (panel) {
+        if (panel === except) return;
+        panel.classList.add('smva-hidden');
+        var toggle = panel.parentNode.querySelector('.smva-biznum-act-qr');
+        if (toggle) toggle.setAttribute('aria-expanded', 'false');
+      });
+    }
+
+    /** The panel under a row that shows the code as a QR code for the business phone's camera. */
+    function qrPanel(code, id) {
+      var panel = document.createElement('div');
+      panel.className = 'smva-biznum-qr smva-hidden';
+      panel.id = id;
+
+      var img = document.createElement('img');
+      img.className = 'smva-biznum-qr-img';
+      img.width = 168;
+      img.height = 168;
+      img.alt = smvaS('QR code that opens the dialer with this code');
+      try {
+        var qr = qrcode(0, 'M');
+        qr.addData(telHref(code));
+        qr.make();
+        img.src = qr.createDataURL(6, 4);
+      } catch (e) {
+        return null;
+      }
+
+      var text = document.createElement('div');
+      text.className = 'smva-biznum-qr-text';
+      var title = document.createElement('strong');
+      title.textContent = smvaS('Scan with your business phone');
+      var steps = document.createElement('span');
+      steps.textContent = smvaS('Open the camera on the phone that has your business number and point it here. Tap the link it shows, then press Call.');
+      var typed = document.createElement('code');
+      typed.className = 'smva-biznum-code-text';
+      typed.textContent = code;
+      var fallback = document.createElement('span');
+      fallback.className = 'smva-biznum-qr-fallback';
+      fallback.textContent = smvaS('If your phone does not accept the code, type it in by hand.');
+      text.appendChild(title);
+      text.appendChild(steps);
+      text.appendChild(typed);
+      text.appendChild(fallback);
+
+      panel.appendChild(img);
+      panel.appendChild(text);
+      return panel;
+    }
+
+    var codeSeq = 0;
+
+    /**
+     * One row: the code to dial and what makes it happen, so an owner sees why
+     * several codes are needed. The destination, always the agent, is shown
+     * once beside the list. On a mobile phone's family the row also offers
+     * Dial (a tel: link, for when this page is open on the phone itself) and a
+     * QR code (for scanning with the phone's camera).
+     */
+    function codeItem(entry, n, dialable) {
+      var code = String(entry.code || '').replace('{n}', n);
+      var li = document.createElement('li');
+      li.className = 'smva-biznum-flow';
+
+      var codeBox = document.createElement('span');
+      codeBox.className = 'smva-biznum-flow-code';
+      var c = document.createElement('code');
+      c.className = 'smva-biznum-code-text';
+      c.textContent = code;
+      codeBox.appendChild(c);
+
+      var acts = document.createElement('span');
+      acts.className = 'smva-biznum-acts';
+
+      var copy = actionEl('button', 'copy', smvaS('Copy'));
+      var copyLabel = copy.querySelector('.smva-biznum-act-label');
+      copy.addEventListener('click', function () {
+        var done = function () {
+          copyLabel.textContent = smvaS('Copied');
+          setTimeout(function () { copyLabel.textContent = smvaS('Copy'); }, 1500);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).then(done, function () {});
+        }
+      });
+      acts.appendChild(copy);
+
+      var panel = null;
+      if (dialable) {
+        var dial = actionEl('a', 'dial', smvaS('Dial'));
+        dial.href = telHref(code);
+        dial.title = smvaS('Opens the dialer on this device, with the code filled in');
+        acts.appendChild(dial);
+
+        if (typeof qrcode === 'function') {
+          codeSeq += 1;
+          panel = qrPanel(code, 'smva-biznum-qr-' + codeSeq);
+          if (panel) {
+            var toggle = actionEl('button', 'qr', smvaS('QR code'));
+            toggle.classList.add('smva-biznum-act-qr');
+            toggle.setAttribute('aria-expanded', 'false');
+            toggle.setAttribute('aria-controls', panel.id);
+            toggle.addEventListener('click', function () {
+              var open = panel.classList.contains('smva-hidden');
+              closeQr(open ? panel : null);
+              panel.classList.toggle('smva-hidden', !open);
+              toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            });
+            acts.appendChild(toggle);
+          }
+        }
+      }
+      codeBox.appendChild(acts);
+
+      li.appendChild(codeBox);
+      li.appendChild(flowPart('smva-biznum-flow-arrow', '→'));
+      li.appendChild(flowPart('smva-biznum-flow-when', entry.when || ''));
+      if (panel) li.appendChild(panel);
+      return li;
+    }
+
+    function renderCodes() {
+      var box = $id('smva-biznum-codes');
+      var carrier = null;
+      for (var i = 0; i < codes.carriers.length; i++) {
+        if (codes.carriers[i].id === carrierSel.value) carrier = codes.carriers[i];
+      }
+      if (!carrier) { box.classList.add('smva-hidden'); return; }
+      var fam = codes.families[carrier.family] || {};
+      var set = fam[mode()] || { on: [], off: [] };
+      var n = formatNumber(carrier.format);
+      var fill = function (list, el) {
+        while (el.firstChild) el.removeChild(el.firstChild);
+        list.forEach(function (entry) { el.appendChild(codeItem(entry, n, !!fam.dialable)); });
+      };
+      $id('smva-biznum-dialhint').classList.toggle('smva-hidden', !fam.dialable || !(set.on || []).length);
+      fill(set.on || [], $id('smva-biznum-on'));
+      fill(set.off || [], $id('smva-biznum-off'));
+      $id('smva-biznum-agent-number').textContent = prettyNumber(state.twilio_number);
+      $id('smva-biznum-diagram').classList.toggle('smva-hidden', !(set.on || []).length);
+      $id('smva-biznum-on-label').classList.toggle('smva-hidden', !(set.on || []).length);
+      card.querySelector('.smva-biznum-off').classList.toggle('smva-hidden', !(set.off || []).length);
+      $id('smva-biznum-note').textContent = fam.note || '';
+      box.classList.remove('smva-hidden');
+      try { localStorage.setItem('smva_biznum_carrier', carrier.id); } catch (e) {}
+    }
+
+    // Esc closes an open QR code.
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeQr(null);
+    });
+
+    try {
+      var remembered = localStorage.getItem('smva_biznum_carrier');
+      if (remembered) carrierSel.value = remembered;
+    } catch (e) {}
+    carrierSel.addEventListener('change', renderCodes);
+    card.querySelectorAll('input[name="smva-biznum-mode"]').forEach(function (r) {
+      r.addEventListener('change', renderCodes);
+    });
+    renderCodes();
+
+    function showLater(on) {
+      later.forEach(function (id) { $id(id).classList.toggle('smva-hidden', !on); });
+      removeBtn.classList.toggle('smva-hidden', !on);
+    }
+
+    function save(number) {
+      var msg = $id('smva-biznum-msg');
+      saveBtn.disabled = true;
+      removeBtn.disabled = true;
+      setMsg(msg, '', smvaS('Saving...'));
+      post({ action: 'smva_phone_business_save', business_number: number, forward_mode: mode() })
+        .then(function (res) {
+          saveBtn.disabled = false;
+          removeBtn.disabled = false;
+          if (!res || !res.success) {
+            setMsg(msg, 'err', (res && res.data && res.data.message) || smvaS('Could not save. Please try again.'));
+            return;
+          }
+          var saved = res.data.business_number || '';
+          if (saved !== state.business_number) {
+            // A new number has to be verified again before calls show it.
+            $id('smva-biznum-callerid-done').classList.add('smva-hidden');
+            $id('smva-biznum-callerid-todo').classList.remove('smva-hidden');
+          }
+          state.business_number = saved;
+          numberIn.value = saved;
+          showLater(!!saved);
+          setMsg(msg, 'ok', saved ? smvaS('Saved. Now turn on forwarding below.') : smvaS('Removed. Remember to turn forwarding off on your phone.'));
+        })
+        .catch(function () {
+          saveBtn.disabled = false;
+          removeBtn.disabled = false;
+          setMsg(msg, 'err', smvaS('Network error. Please try again.'));
+        });
+    }
+
+    saveBtn.addEventListener('click', function () {
+      var number = (numberIn.value || '').replace(/[\s()\-.]/g, '');
+      if (!/^\+[1-9]\d{6,14}$/.test(number)) {
+        setMsg($id('smva-biznum-msg'), 'err', smvaS('Enter your business number with the country code, e.g. +15551234567.'));
+        return;
+      }
+      save(number);
+    });
+    removeBtn.addEventListener('click', function () {
+      if (!confirm(smvaS('Stop using your business number? Turn forwarding off on your phone too, or its calls will keep reaching your agent.'))) return;
+      save('');
+    });
+
+    // ── Live test: poll for a call that reached the agent after Start.
+    var testBtn = $id('smva-biznum-test-start');
+    var testMsg = $id('smva-biznum-test-msg');
+    var testTimer = null;
+    function stopTest() {
+      if (testTimer) clearTimeout(testTimer);
+      testTimer = null;
+      testBtn.disabled = false;
+    }
+    testBtn.addEventListener('click', function () {
+      stopTest();
+      testBtn.disabled = true;
+      setMsg(testMsg, '', smvaS('Starting...'));
+      post({ action: 'smva_phone_forward_test', step: 'start' }).then(function (res) {
+        if (!res || !res.success || !res.data.started_at) {
+          setMsg(testMsg, 'err', (res && res.data && res.data.message) || smvaS('Could not start the test. Please try again.'));
+          stopTest();
+          return;
+        }
+        var startedAt = res.data.started_at;
+        var deadline = Date.now() + 3 * 60 * 1000;
+        setMsg(testMsg, '', smvaS('Waiting for your call... Call your business number now.'));
+        var poll = function () {
+          if (document.hidden) { testTimer = setTimeout(poll, 3000); return; }
+          if (Date.now() > deadline) {
+            setMsg(testMsg, 'err', smvaS('No call reached your agent. Check that you dialled the forwarding code on your business phone, and that you let it ring without answering.'));
+            stopTest();
+            return;
+          }
+          post({ action: 'smva_phone_forward_test', step: 'status', started_at: startedAt }).then(function (s) {
+            if (s && s.success && s.data.arrived) {
+              setMsg(testMsg, 'ok', s.data.forwarded_from_match
+                ? smvaS('Forwarding works. Your call was forwarded from your business number and your agent answered.')
+                : smvaS('A call reached your agent. Your carrier did not say where it came from, so make sure it was your call to your business number.'));
+              stopTest();
+              return;
+            }
+            testTimer = setTimeout(poll, 3000);
+          }).catch(function () { testTimer = setTimeout(poll, 5000); });
+        };
+        testTimer = setTimeout(poll, 3000);
+      }).catch(function () {
+        setMsg(testMsg, 'err', smvaS('Network error. Please try again.'));
+        stopTest();
+      });
+    });
+
+    // ── Caller ID: Twilio calls the business number; the owner types the code.
+    var cidBtn = $id('smva-biznum-callerid-start');
+    var cidMsg = $id('smva-biznum-callerid-msg');
+    var cidTimer = null;
+    function cidDone() {
+      if (cidTimer) clearTimeout(cidTimer);
+      $id('smva-biznum-callerid-todo').classList.add('smva-hidden');
+      $id('smva-biznum-callerid-done').classList.remove('smva-hidden');
+    }
+    cidBtn.addEventListener('click', function () {
+      if (cidTimer) clearTimeout(cidTimer);
+      cidBtn.disabled = true;
+      setMsg(cidMsg, '', smvaS('Asking Twilio to call...'));
+      post({ action: 'smva_phone_callerid', step: 'start' }).then(function (res) {
+        if (!res || !res.success) {
+          setMsg(cidMsg, 'err', (res && res.data && res.data.message) || smvaS('Could not start the check. Please try again.'));
+          cidBtn.disabled = false;
+          return;
+        }
+        if (res.data.verified) { cidDone(); return; }
+        $id('smva-biznum-code').textContent = res.data.validation_code || '';
+        $id('smva-biznum-code-box').classList.remove('smva-hidden');
+        setMsg(cidMsg, '', smvaS('Waiting for the code...'));
+        var deadline = Date.now() + 3 * 60 * 1000;
+        var poll = function () {
+          if (Date.now() > deadline) {
+            setMsg(cidMsg, 'err', smvaS('Not verified yet. Click Verify to get a new call and code.'));
+            $id('smva-biznum-code-box').classList.add('smva-hidden');
+            cidBtn.disabled = false;
+            return;
+          }
+          post({ action: 'smva_phone_callerid', step: 'status' }).then(function (s) {
+            if (s && s.success && s.data.verified) { cidDone(); return; }
+            cidTimer = setTimeout(poll, 4000);
+          }).catch(function () { cidTimer = setTimeout(poll, 6000); });
+        };
+        cidTimer = setTimeout(poll, 4000);
+      }).catch(function () {
+        setMsg(cidMsg, 'err', smvaS('Network error. Please try again.'));
+        cidBtn.disabled = false;
+      });
+    });
+  })();
+
+
   // ── Phone (Twilio) Integration ───────────────────────────────────────────
   // The auth token is posted once and never round-tripped back: the backend
   // stores it encrypted and only ever returns a masked SID, so there is no
@@ -2016,6 +2430,83 @@ function tr(key, fallback) {
       if (!msg) return;
       msg.className   = kind ? 'smva-int-msg ' + kind : 'smva-int-msg';
       msg.textContent = text || '';
+    }
+
+    // Once the Account SID and Auth Token are typed, list the numbers on that
+    // Twilio account so the owner picks one instead of typing it. The
+    // credentials are sent for this one request and are not stored.
+    var findBtn = document.getElementById('smva-phone-find');
+    if (findBtn) {
+      var pick = document.getElementById('smva-phone-number-pick');
+      var numberInput = document.getElementById('smva-phone-number');
+      var findHint = document.getElementById('smva-phone-find-hint');
+
+      pick.addEventListener('change', function () {
+        if (pick.value) numberInput.value = pick.value;
+      });
+
+      findBtn.addEventListener('click', function () {
+        var sid = ((document.getElementById('smva-phone-sid') || {}).value || '').trim();
+        var token = ((document.getElementById('smva-phone-token') || {}).value || '').trim();
+        if (!sid || !token) {
+          setMsg('err', smvaS('Enter your Account SID and Auth Token first.'));
+          return;
+        }
+        findBtn.disabled = true;
+        setMsg('', smvaS('Looking up your numbers...'));
+        fetch(smvaAdmin.ajaxUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ action: 'smva_phone_list_numbers', nonce: smvaAdmin.nonce, account_sid: sid, auth_token: token }),
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          findBtn.disabled = false;
+          if (!res || !res.success) {
+            setMsg('err', (res && res.data && res.data.message) || smvaS('Could not look up your numbers. Please try again.'));
+            return;
+          }
+          var list = res.data.numbers || [];
+          if (!list.length) {
+            pick.classList.add('smva-hidden');
+            setMsg('err', smvaS('There are no phone numbers on this Twilio account yet. Buy one in the Twilio Console first.'));
+            return;
+          }
+          while (pick.firstChild) pick.removeChild(pick.firstChild);
+          var head = document.createElement('option');
+          head.value = '';
+          head.textContent = smvaS('Choose your number');
+          pick.appendChild(head);
+          var usable = [];
+          list.forEach(function (n) {
+            var o = document.createElement('option');
+            o.value = n.phone_number;
+            var label = n.phone_number + (n.friendly_name && n.friendly_name !== n.phone_number ? '  (' + n.friendly_name + ')' : '');
+            if (n.taken) {
+              label += ' – ' + smvaS('already used by another site');
+              o.disabled = true;
+            } else if (n.use === 'in_use') {
+              label += ' – ' + smvaS('answers somewhere else today');
+            }
+            o.textContent = label;
+            pick.appendChild(o);
+            if (!n.taken) usable.push(n.phone_number);
+          });
+          pick.classList.remove('smva-hidden');
+          if (usable.length === 1) {
+            pick.value = usable[0];
+            numberInput.value = usable[0];
+          }
+          setMsg('ok', usable.length === 1
+            ? smvaS('Found your number. Click Connect.')
+            : smvaS('Pick your number from the list, then click Connect.'));
+          if (findHint) findHint.classList.add('smva-hidden');
+        })
+        .catch(function () {
+          findBtn.disabled = false;
+          setMsg('err', smvaS('Network error. Please try again.'));
+        });
+      });
     }
 
     if (saveBtn) {
@@ -2044,35 +2535,54 @@ function tr(key, fallback) {
         saveBtn.disabled = true;
         setMsg('', '');
 
-        fetch(smvaAdmin.ajaxUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({
-            action: 'smva_phone_connect',
-            nonce: smvaAdmin.nonce,
-            account_sid: sid,
-            auth_token: token,
-            phone_number: number,
-          }),
-        })
-        .then(function (r) { return r.json(); })
-        .then(function (data) {
-          if (data.success) {
-            setMsg('ok', smvaS('Connected. Reloading...'));
-            setTimeout(function () { window.location.reload(); }, 1200);
-          } else {
-            setMsg('err', (data.data && data.data.message) || smvaS('Connection failed. Check your Twilio credentials.'));
-            label.classList.remove('smva-hidden');
-            spin.classList.add('smva-hidden');
-            saveBtn.disabled = false;
-          }
-        })
-        .catch(function () {
-          setMsg('err', smvaS('Network error. Please try again.'));
+        var idle = function () {
           label.classList.remove('smva-hidden');
           spin.classList.add('smva-hidden');
           saveBtn.disabled = false;
-        });
+        };
+
+        // Connecting sets the number's webhook itself. When the number already
+        // answers somewhere else (an old phone menu, another app), the backend
+        // refuses first and the owner decides; only then is it replaced.
+        var connect = function (overwrite) {
+          fetch(smvaAdmin.ajaxUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({
+              action: 'smva_phone_connect',
+              nonce: smvaAdmin.nonce,
+              account_sid: sid,
+              auth_token: token,
+              phone_number: number,
+              overwrite_webhook: overwrite ? '1' : '',
+            }),
+          })
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            if (data.success) {
+              setMsg('ok', smvaS('Connected. Reloading...'));
+              setTimeout(function () { window.location.reload(); }, 1200);
+              return;
+            }
+            var err = data.data || {};
+            if (err.code === 'webhook_in_use' && !overwrite) {
+              if (confirm((err.message || '') + '\n\n' + smvaS('Send calls to this number to your agent instead?'))) {
+                connect(true);
+                return;
+              }
+              setMsg('err', smvaS('Not connected. Nothing was changed on your Twilio number.'));
+              idle();
+              return;
+            }
+            setMsg('err', err.message || smvaS('Connection failed. Check your Twilio credentials.'));
+            idle();
+          })
+          .catch(function () {
+            setMsg('err', smvaS('Network error. Please try again.'));
+            idle();
+          });
+        };
+        connect(false);
       });
     }
 

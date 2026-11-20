@@ -283,6 +283,10 @@ class SMVA_Plugin {
         add_action( 'wp_ajax_smva_hubspot_disconnect', array( $this, 'ajax_hubspot_disconnect' ) );
         add_action( 'wp_ajax_smva_phone_connect',      array( $this, 'ajax_phone_connect' ) );
         add_action( 'wp_ajax_smva_phone_disconnect',   array( $this, 'ajax_phone_disconnect' ) );
+        add_action( 'wp_ajax_smva_phone_list_numbers',  array( $this, 'ajax_phone_list_numbers' ) );
+        add_action( 'wp_ajax_smva_phone_business_save', array( $this, 'ajax_phone_business_save' ) );
+        add_action( 'wp_ajax_smva_phone_forward_test',  array( $this, 'ajax_phone_forward_test' ) );
+        add_action( 'wp_ajax_smva_phone_callerid',      array( $this, 'ajax_phone_callerid' ) );
         add_action( 'wp_ajax_smva_save_transfer',      array( $this, 'ajax_save_transfer' ) );
         add_action( 'wp_ajax_smva_urgent_alert_status', array( $this, 'ajax_urgent_alert_status' ) );
         add_action( 'wp_ajax_smva_urgent_alert_save',   array( $this, 'ajax_urgent_alert_save' ) );

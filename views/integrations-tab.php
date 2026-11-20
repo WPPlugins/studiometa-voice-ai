@@ -9,6 +9,20 @@ $smva_phone_number    = get_option( 'smva_phone_number', '' );
 $smva_phone_sid_mask  = get_option( 'smva_phone_sid_masked', '' );
 $smva_phone_webhook   = SMVA_API_URL . '/twilio/voice';
 $smva_is_trial        = get_option( 'smva_plan', '' ) === 'trial';
+$smva_webhook_auto    = get_option( 'smva_phone_webhook_auto', '' ) === '1';
+
+// "Use your business number": display-only copies, written after the backend
+// confirms. The codes data is passed to admin.js, which fills in the number.
+$smva_biz_number   = get_option( 'smva_phone_business_number', '' );
+$smva_biz_mode     = get_option( 'smva_phone_forward_mode', '' ) === 'always' ? 'always' : 'no_answer';
+$smva_biz_verified = get_option( 'smva_phone_callerid_verified', '' ) === '1';
+$smva_fwd_codes    = require SMVA_PATH . 'includes/data/forwarding-codes.php';
+$smva_biz_json     = wp_json_encode( array(
+	'business_number' => $smva_biz_number,
+	'forward_mode'    => $smva_biz_mode,
+	'twilio_number'   => $smva_phone_number,
+	'codes'           => $smva_fwd_codes,
+) );
 
 // Transfer-to-human departments. Held on the backend next to the rest of the
 // agent config rather than in wp_options, so the agent and this screen can
@@ -292,7 +306,12 @@ $smva_woo_enabled = get_option( 'smva_woo_enabled', '0' ) === '1';
                     <div class="smva-phone-field">
                         <label class="smva-phone-label" for="smva-phone-number"><?php esc_html_e( 'Phone Number', 'studiometa-voice-ai' ); ?></label>
                         <input type="text" id="smva-phone-number" class="smva-int-token-input" placeholder="+15551234567" autocomplete="off">
+                        <select id="smva-phone-number-pick" class="smva-int-token-input smva-hidden" aria-label="<?php esc_attr_e( 'Your Twilio numbers', 'studiometa-voice-ai' ); ?>"></select>
                     </div>
+                </div>
+                <div class="smva-phone-find-row">
+                    <button type="button" class="smva-btn smva-btn-ghost smva-btn-sm" id="smva-phone-find"><?php esc_html_e( 'Find my Twilio numbers', 'studiometa-voice-ai' ); ?></button>
+                    <span class="smva-int-hint" id="smva-phone-find-hint"><?php esc_html_e( 'Enter your Account SID and Auth Token, then pick your number from the list instead of typing it.', 'studiometa-voice-ai' ); ?></span>
                 </div>
                 <div class="smva-phone-actions">
                     <button type="button" class="smva-btn smva-btn-primary smva-btn-sm" id="smva-phone-save">
@@ -318,7 +337,23 @@ $smva_woo_enabled = get_option( 'smva_woo_enabled', '0' ) === '1';
 
             <div id="smva-phone-msg" class="smva-int-msg"></div>
 
-            <div class="smva-phone-webhook">
+            <?php
+            // Connecting sets the webhook on the number itself, so this is only
+            // a fallback: open when Twilio refused the automatic setup.
+            $smva_webhook_needs_manual = $smva_phone_connected && ! $smva_webhook_auto;
+            ?>
+            <details class="smva-phone-webhook" id="smva-phone-webhook" <?php echo $smva_webhook_needs_manual ? 'open' : ''; ?>>
+                <summary class="smva-phone-webhook-summary">
+                    <?php
+                    if ( $smva_webhook_needs_manual ) {
+                        esc_html_e( 'Finish setup in Twilio: we could not set the webhook on your number automatically', 'studiometa-voice-ai' );
+                    } elseif ( $smva_phone_connected ) {
+                        esc_html_e( 'Webhook: set on your number automatically. Nothing to paste.', 'studiometa-voice-ai' );
+                    } else {
+                        esc_html_e( 'Manual webhook setup (not usually needed: connecting sets it for you)', 'studiometa-voice-ai' );
+                    }
+                    ?>
+                </summary>
                 <label class="smva-phone-label" for="smva-phone-webhook-url"><?php esc_html_e( 'Webhook URL &mdash; paste this into Twilio', 'studiometa-voice-ai' ); ?></label>
                 <div class="smva-int-token-row">
                     <input type="text" id="smva-phone-webhook-url" class="smva-int-token-input" value="<?php echo esc_attr( $smva_phone_webhook ); ?>" readonly>
@@ -338,7 +373,121 @@ $smva_woo_enabled = get_option( 'smva_woo_enabled', '0' ) === '1';
                     );
                     ?>
                 </div>
+            </details>
+        </div>
+
+        <?php // Use your business number. Only meaningful once a Twilio number is connected. ?>
+        <div class="smva-integration-card <?php echo $smva_phone_connected ? '' : 'smva-hidden'; ?>" id="smva-biznum-card">
+            <div class="smva-int-header">
+                <div class="smva-int-grow">
+                    <div class="smva-int-name">
+                        <?php esc_html_e( 'Use your business number', 'studiometa-voice-ai' ); ?>
+                        <?php if ( $smva_biz_number ) : ?>
+                            <span class="smva-int-badge-connected">&#10003; <?php echo esc_html( $smva_biz_number ); ?></span>
+                        <?php endif; ?>
+                    </div>
+                    <div class="smva-int-sub"><?php esc_html_e( 'Keep the number your customers already call. Forward it to your agent, with no need to move it to Twilio.', 'studiometa-voice-ai' ); ?></div>
+                </div>
             </div>
+
+            <ol class="smva-biznum-steps">
+                <li class="smva-biznum-step">
+                    <div class="smva-biznum-step-title"><?php esc_html_e( 'Your business number', 'studiometa-voice-ai' ); ?></div>
+                    <div class="smva-int-token-row">
+                        <input type="tel" id="smva-biznum-number" class="smva-int-token-input" value="<?php echo esc_attr( $smva_biz_number ); ?>" placeholder="+15551234567" autocomplete="off">
+                    </div>
+                    <fieldset class="smva-biznum-modes">
+                        <legend class="smva-phone-label"><?php esc_html_e( 'When should the agent answer?', 'studiometa-voice-ai' ); ?></legend>
+                        <label class="smva-transfer-toggle">
+                            <input type="radio" name="smva-biznum-mode" value="no_answer" <?php checked( $smva_biz_mode, 'no_answer' ); ?>>
+                            <span><?php esc_html_e( 'Only when I don\'t pick up or the line is busy (recommended)', 'studiometa-voice-ai' ); ?></span>
+                        </label>
+                        <label class="smva-transfer-toggle">
+                            <input type="radio" name="smva-biznum-mode" value="always" <?php checked( $smva_biz_mode, 'always' ); ?>>
+                            <span><?php esc_html_e( 'Every call', 'studiometa-voice-ai' ); ?></span>
+                        </label>
+                    </fieldset>
+                    <div class="smva-transfer-footer">
+                        <button type="button" class="smva-btn smva-btn-primary smva-btn-sm" id="smva-biznum-save"><?php esc_html_e( 'Save', 'studiometa-voice-ai' ); ?></button>
+                        <button type="button" class="smva-btn smva-btn-ghost smva-btn-sm <?php echo $smva_biz_number ? '' : 'smva-hidden'; ?>" id="smva-biznum-remove"><?php esc_html_e( 'Stop using it', 'studiometa-voice-ai' ); ?></button>
+                        <span id="smva-biznum-msg" class="smva-int-msg" role="status"></span>
+                    </div>
+                </li>
+
+                <li class="smva-biznum-step <?php echo $smva_biz_number ? '' : 'smva-hidden'; ?>" id="smva-biznum-forward">
+                    <div class="smva-biznum-step-title"><?php esc_html_e( 'Turn on forwarding from your phone', 'studiometa-voice-ai' ); ?></div>
+                    <label class="smva-phone-label" for="smva-biznum-carrier"><?php esc_html_e( 'Who provides your business number?', 'studiometa-voice-ai' ); ?></label>
+                    <select id="smva-biznum-carrier" class="smva-int-token-input">
+                        <option value=""><?php esc_html_e( 'Choose your phone company', 'studiometa-voice-ai' ); ?></option>
+                        <?php foreach ( $smva_fwd_codes['carriers'] as $smva_carrier ) : ?>
+                            <option value="<?php echo esc_attr( $smva_carrier['id'] ); ?>"><?php echo esc_html( $smva_carrier['label'] ); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <div id="smva-biznum-codes" class="smva-biznum-codes smva-hidden" aria-live="polite">
+                        <div class="smva-phone-label" id="smva-biznum-on-label"><?php esc_html_e( 'On your business phone, dial:', 'studiometa-voice-ai' ); ?></div>
+                        <div class="smva-biznum-diagram" id="smva-biznum-diagram">
+                            <ul class="smva-biznum-code-list" id="smva-biznum-on"></ul>
+                            <div class="smva-biznum-dest">
+                                <span class="smva-biznum-flow-arrow" aria-hidden="true">&rarr;</span>
+                                <span class="smva-biznum-flow-agent">
+                                    <span class="smva-biznum-flow-agent-label"><?php esc_html_e( 'Your agent', 'studiometa-voice-ai' ); ?></span>
+                                    <span class="smva-biznum-flow-agent-number" id="smva-biznum-agent-number"></span>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="smva-biznum-tip smva-hidden" id="smva-biznum-dialhint">
+                            <?php esc_html_e( 'Three ways to enter a code: tap Dial if you are reading this on the phone with your business number, scan its QR code with that phone\'s camera if you are on a computer, or copy it and type it in.', 'studiometa-voice-ai' ); ?>
+                        </div>
+                        <div class="smva-int-hint" id="smva-biznum-note"></div>
+                        <details class="smva-biznum-off">
+                            <summary><?php esc_html_e( 'How to turn forwarding off later', 'studiometa-voice-ai' ); ?></summary>
+                            <ul class="smva-biznum-code-list" id="smva-biznum-off"></ul>
+                        </details>
+                    </div>
+                </li>
+
+                <li class="smva-biznum-step <?php echo $smva_biz_number ? '' : 'smva-hidden'; ?>" id="smva-biznum-test">
+                    <div class="smva-biznum-step-title"><?php esc_html_e( 'Test it', 'studiometa-voice-ai' ); ?></div>
+                    <div class="smva-int-hint"><?php esc_html_e( 'Click Start, then call your business number from another phone. If you chose "only when I don\'t pick up", let it ring without answering. Your agent should answer.', 'studiometa-voice-ai' ); ?></div>
+                    <div class="smva-transfer-footer">
+                        <button type="button" class="smva-btn smva-btn-ghost smva-btn-sm" id="smva-biznum-test-start"><?php esc_html_e( 'Start the test', 'studiometa-voice-ai' ); ?></button>
+                        <span id="smva-biznum-test-msg" class="smva-int-msg" role="status"></span>
+                    </div>
+                </li>
+
+                <li class="smva-biznum-step <?php echo $smva_biz_number ? '' : 'smva-hidden'; ?>" id="smva-biznum-callerid">
+                    <details class="smva-biznum-optional" <?php echo $smva_biz_verified ? 'open' : ''; ?>>
+                    <summary class="smva-biznum-step-title"><?php esc_html_e( 'Optional: show your business number on appointment confirmation calls', 'studiometa-voice-ai' ); ?></summary>
+                    <div class="smva-int-hint"><?php esc_html_e( 'Only needed if you turn on confirmation calls under Appointments. Those calls normally show your Twilio number; verify your business number once and they show the number your customers know. Urgent alerts, transferred calls and all texts still use your Twilio number. Some carriers may still label these calls.', 'studiometa-voice-ai' ); ?></div>
+                    <div id="smva-biznum-callerid-done" class="smva-int-msg ok <?php echo $smva_biz_verified ? '' : 'smva-hidden'; ?>">&#10003; <?php esc_html_e( 'Verified. Calls from your agent show your business number.', 'studiometa-voice-ai' ); ?></div>
+                    <div id="smva-biznum-callerid-todo" class="<?php echo $smva_biz_verified ? 'smva-hidden' : ''; ?>">
+                        <div class="smva-transfer-footer">
+                            <button type="button" class="smva-btn smva-btn-ghost smva-btn-sm" id="smva-biznum-callerid-start"><?php esc_html_e( 'Verify my business number', 'studiometa-voice-ai' ); ?></button>
+                            <span id="smva-biznum-callerid-msg" class="smva-int-msg" role="status"></span>
+                        </div>
+                        <div id="smva-biznum-code-box" class="smva-biznum-code-box smva-hidden">
+                            <div class="smva-int-hint"><?php esc_html_e( 'Twilio is calling your business number now. Answer it and type this code on the keypad:', 'studiometa-voice-ai' ); ?></div>
+                            <div class="smva-biznum-code" id="smva-biznum-code"></div>
+                        </div>
+                    </div>
+                    </details>
+                </li>
+            </ol>
+
+            <div class="smva-int-hint">
+                <?php
+                echo wp_kses(
+                    sprintf(
+                        /* translators: %s: link to Twilio's number porting guide */
+                        __( 'Advanced: you can also move (port) your number into Twilio entirely, see %s. It takes 1&ndash;4 weeks, needs your carrier account details, and your phone stops ringing for that number afterwards, so most businesses are better off forwarding.', 'studiometa-voice-ai' ),
+                        '<a href="https://help.twilio.com/articles/223179348" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Twilio\'s porting guide', 'studiometa-voice-ai' ) . '</a>'
+                    ),
+                    array( 'a' => array( 'href' => array(), 'target' => array(), 'rel' => array() ) )
+                );
+                ?>
+            </div>
+
+            <input type="hidden" id="smva-biznum-json" value="<?php echo esc_attr( $smva_biz_json ); ?>">
         </div>
 
         <?php // Transfer to a human. Only meaningful once a number is answering. ?>

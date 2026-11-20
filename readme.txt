@@ -4,7 +4,7 @@ Donate link: https://studiometa.io/
 Tags: voice ai, ai receptionist, woocommerce chatbot, voice assistant, appointment booking
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 1.16.2
+Stable tag: 1.17.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -20,27 +20,27 @@ Voice AI agent and chat receptionist for WordPress. Answers 24/7, books appointm
 = Why an AI voice agent, not just another chat widget? =
 
 * **Answers by real-time voice, not just text** — visitors talk to it like a phone call, right in the browser
-* **Books real appointments** — checks your working hours and books open calendar slots on the spot, and visitors can move or cancel them later
+* **Books real appointments** — checks your working hours, books open calendar slots on the spot, and lets visitors move or cancel later
 * **Trained on your own content** — point it at your site, docs or PDFs and it builds a knowledge base in one click
 * **No API key to manage** — the AI runs on our hosted infrastructure
 * **No coding required** — install, click Start Free Trial, and the widget is live
 
 = Key features =
 
-* **AI voice agent** — visitors talk to your AI agent, the agent talks back (real-time, streaming) — like a phone call to your front desk
+* **AI voice agent** — visitors talk to your AI agent, the agent talks back, like a phone call to your front desk
 * **AI live chat** — the same agent in a classic chat widget, for visitors who prefer typing
 * **Appointment booking** — books real calendar slots during the conversation, with your own services, staff and add-ons
-* **Google Calendar sync** — connect in one click, no API key; busy times stay off what visitors are offered
-* **Move or cancel by voice, chat or phone** — visitors change their own appointment in the conversation, confirmed by an emailed code, and you get an email for every change
-* **Confirmation and reminder emails** — each booking gets a confirmation with an add-to-calendar and a cancel link, and a reminder the day before
+* **Google Calendar sync** — connect in one click, no API key; busy times are never offered
+* **Move or cancel by voice, chat or phone** — visitors change their own appointment, confirmed by an emailed code, and you get an email for every change
+* **Confirmation and reminder emails** — each booking gets a confirmation with add-to-calendar and cancel links, and a reminder the day before
 * **Text reminders and confirmation calls** — optional, from your own Twilio number, only to visitors who say yes
 * **Multi-language** — English, Persian (فارسی), Arabic, French, Spanish, and more, auto-detected per visitor
-* **Knowledge base import** — auto-crawl your site to train the agent on your content
-* **Customizable widget** — color, position (bottom-left/right), style (FAB or pill), six ready themes
+* **Knowledge base import** — auto-crawl your site to train the agent
+* **Customizable widget** — color, position, style (FAB or pill), six ready themes
 * **Gutenberg block** — place the widget inline in any page or post, no shortcode needed
 * **Agent customization** — name, voice, response style, instructions, timezone and suggested-question chips
-* **WooCommerce store assistant** — answers order and product questions from your own store: order status, live prices, stock, specifications, and a one-click link that fills the cart and opens checkout
-* **Answers your phone too** — connect your own Twilio number and the same agent answers real phone calls, and, if you turn it on, remembers returning callers
+* **WooCommerce store assistant** — answers order and product questions from your own store: order status, live prices, stock, specifications and a one-click checkout link
+* **Answers your phone too** — connect your own Twilio number, or forward your existing number to it, and the same agent answers real calls and, if you turn it on, remembers returning callers
 * **Urgent alerts** — optional Telegram post, phone call and text when a request is urgent, at any hour
 * **Smart Navigation** — opens the page a visitor asks for, such as pricing or contact, mid-conversation
 * **Live chat with your team** — visitors who ask for a person reach your team via Telegram, on your site
@@ -97,7 +97,7 @@ If you want unlimited or higher quotas, visit [studiometa.io/pricing](https://st
 
 = 2. StudioMeta Workflow Webhooks (n8n.studiometa.io) =
 
-**What it does:** Sends transactional emails (welcome email on activation, license key email after purchase, usage alerts at 80% and 100%, monthly usage report).
+**What it does:** Sends transactional emails (welcome email on activation, license key email after purchase, usage alerts at 80% and 100%).
 
 **When it is contacted:**
 
@@ -166,11 +166,11 @@ You can disconnect at any time from **Voice AI → Appointments**, or by revokin
 
 **When it is contacted:** Only if you explicitly connect a Twilio account under **Voice AI → Integrations** by entering your Twilio Account SID, Auth Token, and phone number. If you never connect it, the plugin never contacts Twilio.
 
-* When you connect: your Account SID and Auth Token are verified once against Twilio to confirm they are valid before being saved
+* When you connect, list your numbers or verify your business number: your Account SID and Auth Token are checked with Twilio, the number's voice webhook is set to StudioMeta, and a business number is called once to confirm it
 * When someone calls your connected number: Twilio sends the call to StudioMeta's servers, and the caller's audio and the agent's replies are streamed for the duration of the call
 * If you turn on text reminders or confirmation calls under **Appointments**: the day before, StudioMeta's servers text or call, from your number, visitors who said yes when booking
 
-**Data sent:** your Twilio Account SID and Auth Token (stored encrypted on StudioMeta's servers, never in your WordPress database), the phone number you connected, during calls the caller's audio, for reminders the visitor's phone number, the appointment time and your business name, and for urgent alerts your on-call number and the person's details and request. Phone calls are transcribed on our servers exactly as widget calls are, and recorded only if you turn on Save call audio, with the same 30-day retention for the audio.
+**Data sent:** your Twilio Account SID and Auth Token (stored encrypted on StudioMeta's servers, never in your WordPress database), the phone numbers you connected, during calls the caller's audio, for reminders the visitor's phone number, the appointment time and your business name, and for urgent alerts your on-call number and the person's details and request. Phone calls are transcribed on our servers exactly as widget calls are, and recorded only if you turn on Save call audio, with the same 30-day retention for the audio.
 
 **Data NOT sent:** your Twilio billing details, call recordings held in your Twilio account, or any other data from your Twilio account.
 
@@ -294,7 +294,15 @@ from this plugin folder -- no font CDN is contacted, so no visitor or
 administrator IP address is sent to a third party.
 Source: https://github.com/rastikerdar/vazirmatn
 
+qrcode-generator 1.4.4 (MIT, Kazuhiko Arase) draws the QR codes. Source and license: assets/vendor/README.txt.
+
 == Changelog ==
+
+= 1.17.0 =
+* New: use your business number. A new card under Voice AI → Integrations walks you through forwarding the number your customers already call to your agent. Choose when the agent answers (when you don't pick up, or every call), get the exact codes for your phone company, tap Dial or scan a code's QR code with your phone, and test it with a real call.
+* New: after typing your Twilio Account SID and Auth Token, Find my Twilio numbers lists your numbers so you pick one instead of typing it. Connecting now sets the number's webhook for you, and asks first if the number already answers somewhere else.
+* New: optionally verify your business number so confirmation calls show it instead of your Twilio number.
+* A number that forwards to your agent can no longer be a transfer department or the urgent on-call number, which would send the call straight back to the agent.
 
 = 1.16.2 =
 * Fixed: after you chose a new voice under General → Agent Identity or in the guided setup and saved, the page showed the previous voice again, for up to six hours. Your choice was saved and the agent used it, but it looked as if nothing had changed. The page now shows the voice you picked straight away.
@@ -334,6 +342,9 @@ Source: https://github.com/rastikerdar/vazirmatn
 
 
 == Upgrade Notice ==
+
+= 1.17.0 =
+Adds a card for forwarding your business number to your agent, and a list of your Twilio numbers when you connect.
 
 = 1.16.2 =
 A voice you choose and save now shows straight away, instead of the previous one coming back.

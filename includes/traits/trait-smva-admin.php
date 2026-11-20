@@ -213,7 +213,15 @@ JS;
         if ( $screen && $screen->id === 'toplevel_page_smva' ) {
             wp_add_inline_style( 'smva-admin', '#wpfooter{display:none!important}#wpcontent{padding-bottom:0!important}' );
         }
-        wp_enqueue_script( 'smva-admin', $this->asset_url( 'admin.js' ),  array( 'jquery', 'smva-schedule' ), SMVA_VERSION, true );
+        // The business-number card draws a QR code for each forwarding code.
+        // Only that tab needs the library, and admin.js copes without it.
+        $smva_admin_deps = array( 'jquery', 'smva-schedule' );
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- choosing which tab's scripts to load; nothing is changed.
+        if ( 'integrations' === sanitize_key( wp_unslash( $_GET['tab'] ?? '' ) ) ) {
+            wp_enqueue_script( 'smva-qrcode', $this->asset_url( 'vendor/qrcode.js' ), array(), SMVA_VERSION, true );
+            $smva_admin_deps[] = 'smva-qrcode';
+        }
+        wp_enqueue_script( 'smva-admin', $this->asset_url( 'admin.js' ), $smva_admin_deps, SMVA_VERSION, true );
         // Guided setup. Its markup and data are on the dashboard only; elsewhere the script finds nothing and returns.
         wp_enqueue_script( 'smva-onboarding', $this->asset_url( 'onboarding.js' ), array( 'jquery', 'smva-admin' ), SMVA_VERSION, true );
         $smva_admin_timezone = get_option( 'smva_agent_timezone', '' );
