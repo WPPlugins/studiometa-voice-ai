@@ -339,6 +339,10 @@ class SMVA_Plugin {
         add_option( 'smva_display_mode', 'sitewide' );
         add_option( 'smva_pill_text', '' );
         add_option( 'smva_tease_sound', '0' );
+        add_option( 'smva_chat_speech', '1' );
+        add_option( 'smva_chat_speech_default', '0' );
+        add_option( 'smva_spoken_invite', '0' );
+        add_option( 'smva_invite_text', '' );
         add_option( 'smva_lazy_load_widget', '1' );
         add_option( 'smva_recording_notice', '1' );
         // Off unless the owner turns it on — the backend reads a never-set

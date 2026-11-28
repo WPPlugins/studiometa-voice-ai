@@ -620,6 +620,10 @@ jQuery(function($) {
             smva_pill_text: $('[name=smva_pill_text]').val(),
             smva_display_mode: $('[name=smva_display_mode]').val(),
             smva_tease_sound: $('input[type=checkbox][name=smva_tease_sound]').is(':checked') ? '1' : '0',
+            smva_chat_speech: $('input[type=checkbox][name=smva_chat_speech]').is(':checked') ? '1' : '0',
+            smva_chat_speech_default: $('input[type=checkbox][name=smva_chat_speech_default]').is(':checked') ? '1' : '0',
+            smva_spoken_invite: $('input[type=checkbox][name=smva_spoken_invite]').is(':checked') ? '1' : '0',
+            smva_invite_text: $('[name=smva_invite_text]').val(),
             smva_voice_enabled: $('[name=smva_voice_enabled]').is(':checked') ? '1' : '0',
             smva_chat_enabled: $('[name=smva_chat_enabled]').is(':checked') ? '1' : '0',
             smva_max_call_duration: $('[name=smva_max_call_duration]').val(),
@@ -636,6 +640,15 @@ jQuery(function($) {
             smva_workflow_buttons: $('[name=smva_workflow_buttons]').val()
         }).done(function(res) {
             $msg.text(res.success ? smvaS('Saved!') : ((res.data && res.data.message) || smvaS('Error'))).css('color', res.success ? '#059669' : '#dc2626');
+            // The settings are saved either way; a failed recording only means
+            // the invitation is not said until the next save records it.
+            var invite = res.success && res.data && res.data.invite;
+            if (invite) {
+                var $audio = $('#smva-invite-audio');
+                if (invite.url) { if ($audio.attr('src') !== invite.url) $audio.attr('src', invite.url); $audio.show(); }
+                else { $audio.hide(); }
+                if (invite.error) $msg.text(smvaS('Saved!') + ' ' + invite.error).css('color', '#b45309');
+            }
         }).fail(function() { $msg.text(smvaAdmin.i18n.connectionError).css('color', '#dc2626'); })
         .always(function(res) { $btn.prop('disabled', false).text(smvaAdmin.i18n.saveWidgetSettings); setTimeout(function() { $msg.text(''); }, res && res.success === false ? 10000 : 3000); });
     });
@@ -1586,7 +1599,7 @@ function tr(key, fallback) {
           var turnsVal = smvaFirstPresent([s.turn_count, s.turns, s.message_count, s.messageCount]);
           var turns = (turnsVal === undefined) ? '—' : escHtml(String(turnsVal));
           var summaryText = s.ai_summary || s.summary || s.aiSummary || '';
-          var summBadge = summaryText ? '<span style="background:#d4edda;color:#155724;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;">✓ Summary</span>' : '<span style="background:#e9ecef;color:#6c757d;padding:2px 8px;border-radius:10px;font-size:11px;">' + smvaS('No summary') + '</span>';
+          var summBadge = summaryText ? '<span style="background:#d4edda;color:#155724;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;">✓ Summary</span>' : '<span style="background:#e9ecef;color:#495057;padding:2px 8px;border-radius:10px;font-size:11px;">' + smvaS('No summary') + '</span>';
           var btns = '';
           var sid = s.session_id || s.id || s.sessionId || s.uuid || s.call_id || s.callId || '';
           var recordingUrl = s.recording_url || s.recordingUrl || s.audio_url || s.audioUrl || s.recording || s.recording_link || s.recordingLink || '';
@@ -1598,10 +1611,10 @@ function tr(key, fallback) {
           if (sid && hasRecording) {
             btns += '<button class="smva-btn smva-btn-sm smva-vs-play-btn" data-session="' + escAttr(sid) + '" data-recording-url="' + escAttr(recordingUrl) + '">&#9654; Play</button>';
           } else if (sid) {
-            btns += '<span style="color:#8c8f94;font-size:12px;">' + smvaS('No recording') + '</span>';
+            btns += '<span style="color:var(--smva-text-2);font-size:12px;">' + smvaS('No recording') + '</span>';
           }
           if (!btns) { btns = '<span style="color:#999;font-size:12px;">' + smvaS('No session id') + '</span>'; }
-          rows += '<tr data-session-id="' + escAttr(sid) + '" data-raw-date="' + escAttr(rawDate) + '"><td>' + date + '<div style="font-size:11px;color:#8c8f94;">Raw: ' + escHtml(String(rawDate || '—')) + '</div></td><td>' + dur + '</td><td>' + turns + '</td><td>' + summBadge + '</td><td>' + btns + '</td></tr>';
+          rows += '<tr data-session-id="' + escAttr(sid) + '" data-raw-date="' + escAttr(rawDate) + '"><td>' + date + '</td><td>' + dur + '</td><td>' + turns + '</td><td>' + summBadge + '</td><td>' + btns + '</td></tr>';
         });
         $tbody.html(rows);
         vsBuildPagination(pagination);

@@ -159,6 +159,12 @@ trait SMVA_Widget {
             // '' lets the widget fall back to its own language's wording.
             'pillText'          => (string) get_option( 'smva_pill_text', '' ),
             'teaseSound'        => get_option( 'smva_tease_sound', '0' ) === '1',
+            'chatSpeech'        => get_option( 'smva_chat_speech', '1' ) === '1',
+            'chatSpeechDefault' => get_option( 'smva_chat_speech_default', '0' ) === '1',
+            'inviteAudio'       => $this->invite_audio_url(),
+            // Shown on the card while it is said, so the words on screen and
+            // the words spoken are the same ones.
+            'inviteText'        => $this->invite_audio_url() ? $this->invite_text() : '',
             'widgetTheme'       => get_option( 'smva_widget_theme', 'classic' ),
             'agentLogo'         => esc_url( get_option( 'smva_agent_logo', '' ) ),
             'lang'              => get_option( 'smva_lang', 'en' ),

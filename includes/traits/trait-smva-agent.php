@@ -278,6 +278,8 @@ trait SMVA_Agent {
             $cached['remapped_from'] = '';
             set_transient( $cache_key, $cached, self::VOICE_CACHE_TTL );
         }
+        // A new voice means the recorded invitation is in the old one.
+        $this->refresh_invite_audio();
     }
 
     public function ajax_get_voices() {
@@ -885,6 +887,111 @@ trait SMVA_Agent {
             ) );
         }
         wp_send_json_error( array( 'message' => $data['error'] ?? 'Could not generate suggested questions.' ) );
+    }
+
+    // ── Spoken invitation ───────────────────────────────────────────────────
+
+    /** The words the widget says with its offer: the owner's own, else the greeting. */
+    public function invite_text() {
+        $text = trim( (string) get_option( 'smva_invite_text', '' ) );
+        if ( '' === $text ) {
+            $text = trim( (string) get_option( 'smva_greeting', '' ) );
+        }
+        return mb_substr( $text, 0, 300 );
+    }
+
+    /**
+     * The URL of the recorded invitation, or '' when it is off or not recorded.
+     * Only a recording of the current words in the current voice counts, so a
+     * changed greeting never plays the old one.
+     */
+    public function invite_audio_url() {
+        if ( '1' !== get_option( 'smva_spoken_invite', '0' ) ) {
+            return '';
+        }
+        $saved = get_option( 'smva_invite_audio', array() );
+        if ( ! is_array( $saved ) || empty( $saved['url'] ) || empty( $saved['file'] ) || ! file_exists( $saved['file'] ) ) {
+            return '';
+        }
+        return $saved['hash'] === $this->invite_hash() ? $saved['url'] : '';
+    }
+
+    private function invite_hash() {
+        return md5( $this->invite_text() . '|' . (string) get_option( 'smva_voice_id', '' ) );
+    }
+
+    /**
+     * Record the invitation, once. It is made with the same speech endpoint as
+     * the voice preview and kept in uploads, so every visitor who hears it is
+     * served a file from this site: playing it costs nothing, and it is only
+     * made again when the words or the voice change.
+     *
+     * Returns '' on success (or when there is nothing to do), else a message
+     * for the owner.
+     */
+    public function refresh_invite_audio() {
+        if ( '1' !== get_option( 'smva_spoken_invite', '0' ) ) {
+            return '';
+        }
+        $text = $this->invite_text();
+        if ( '' === $text ) {
+            return __( 'Write an invitation, or a greeting, for the widget to say.', 'studiometa-voice-ai' );
+        }
+        if ( '' !== $this->invite_audio_url() ) {
+            return '';
+        }
+
+        $license_key    = get_option( 'smva_license_key', '' );
+        $internal_token = get_option( 'smva_internal_token', '' );
+        if ( empty( $license_key ) || empty( $internal_token ) ) {
+            return __( 'License not configured.', 'studiometa-voice-ai' );
+        }
+        $body  = array(
+            'license_key'    => $license_key,
+            'internal_token' => $internal_token,
+            'text'           => $text,
+        );
+        $voice = (string) get_option( 'smva_voice_id', '' );
+        if ( '' !== $voice ) {
+            $body['voice_id'] = $voice;
+        }
+        $response = wp_remote_post( SMVA_API_V1 . '/plugin/tts/preview', array(
+            'headers' => array( 'Content-Type' => 'application/json' ),
+            'body'    => wp_json_encode( $body ),
+            'timeout' => 30,
+        ) );
+        $wav = is_wp_error( $response ) ? '' : wp_remote_retrieve_body( $response );
+        if ( is_wp_error( $response ) || 200 !== wp_remote_retrieve_response_code( $response )
+            || strlen( $wav ) < 12 || 'RIFF' !== substr( $wav, 0, 4 ) || 'WAVE' !== substr( $wav, 8, 4 ) ) {
+            return __( 'The invitation could not be recorded just now. Save again in a minute.', 'studiometa-voice-ai' );
+        }
+
+        $uploads = wp_upload_dir();
+        if ( ! empty( $uploads['error'] ) ) {
+            return __( 'The uploads folder is not writable, so the invitation could not be stored.', 'studiometa-voice-ai' );
+        }
+        $dir  = trailingslashit( $uploads['basedir'] ) . 'smva';
+        $hash = $this->invite_hash();
+        $name = 'invite-' . substr( $hash, 0, 12 ) . '.wav';
+        global $wp_filesystem;
+        if ( empty( $wp_filesystem ) ) {
+            require_once ABSPATH . 'wp-admin/includes/file.php';
+            WP_Filesystem();
+        }
+        if ( ! wp_mkdir_p( $dir ) || empty( $wp_filesystem ) || ! $wp_filesystem->put_contents( $dir . '/' . $name, $wav, FS_CHMOD_FILE ) ) {
+            return __( 'The uploads folder is not writable, so the invitation could not be stored.', 'studiometa-voice-ai' );
+        }
+
+        $old = get_option( 'smva_invite_audio', array() );
+        if ( is_array( $old ) && ! empty( $old['file'] ) && $old['file'] !== $dir . '/' . $name ) {
+            wp_delete_file( $old['file'] );
+        }
+        update_option( 'smva_invite_audio', array(
+            'hash' => $hash,
+            'file' => $dir . '/' . $name,
+            'url'  => trailingslashit( $uploads['baseurl'] ) . 'smva/' . $name,
+        ), false );
+        return '';
     }
 
     // ── AJAX: TTS Preview ───────────────────────────────────────────────────

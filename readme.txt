@@ -4,7 +4,7 @@ Donate link: https://studiometa.io/
 Tags: voice ai, ai receptionist, woocommerce chatbot, voice assistant, appointment booking
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 1.17.0
+Stable tag: 1.18.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -298,6 +298,12 @@ qrcode-generator 1.4.4 (MIT, Kazuhiko Arase) draws the QR codes. Source and lice
 
 == Changelog ==
 
+= 1.18.0 =
+* New: a speaker button in the chat. A visitor who turns it on hears each reply read aloud in your agent's voice, the same one your calls use. It stops the moment they type again or turn it off, and their choice is remembered. Needs a plan with voice minutes; you can remove the button under Voice AI → Widget.
+* New: under Widget you can have the speaker start on, so visitors hear replies until they turn it off.
+* New: a spoken invitation. The widget's offer can say a short line in your agent's voice. It is recorded once and kept on your site, so playing it costs nothing, and it plays at most once a visit, only after the visitor has clicked or tapped on the page.
+* Voice Summary: table headers and hints are easier to read, and the leftover raw date line under each date is gone.
+
 = 1.17.0 =
 * New: use your business number. A new card under Voice AI → Integrations walks you through forwarding the number your customers already call to your agent. Choose when the agent answers (when you don't pick up, or every call), get the exact codes for your phone company, tap Dial or scan a code's QR code with your phone, and test it with a real call.
 * New: after typing your Twilio Account SID and Auth Token, Find my Twilio numbers lists your numbers so you pick one instead of typing it. Connecting now sets the number's webhook for you, and asks first if the number already answers somewhere else.
@@ -329,19 +335,10 @@ qrcode-generator 1.4.4 (MIT, Kazuhiko Arase) draws the QR codes. Source and lice
 * The chat panel closes with the Escape key and can be used from the keyboard.
 * The Persian translation now covers the whole admin.
 
-= 1.14.2 =
-* Security: deleting the plugin now also switches off this site's connection to StudioMeta. Only your licence key is kept, so the secret token no longer stays in your database or in later backups.
-* After reinstalling, the License tab welcomes you back with a "Reactivate on this site" button instead of saying your subscription ended. Reactivating brings back your agent and its settings.
-
-= 1.14.1 =
-* Security: links in chat messages are now built safely. A specially crafted link in an agent or team reply could run code on your site in the visitor's browser.
-* Security: the lead forms that visitors' browsers send to your site are now limited per visitor, contacts sent to HubSpot from them are capped at 200 a day, and a flood of fake leads can no longer push out the real ones stored on your site.
-* Order status answers now only ever read customer notes, never private notes your team left on the order.
-* Settings restored from StudioMeta are checked before they are saved, the widget colour must be a real colour, and call recordings in the dashboard only ever play as audio.
-* Visitors are counted by their own address behind Cloudflare automatically. Behind another proxy, name the header that carries it with the SMVA_TRUSTED_IP_HEADER constant.
-
-
 == Upgrade Notice ==
+
+= 1.18.0 =
+Adds spoken replies in the chat and an optional spoken invitation, both in your agent's voice.
 
 = 1.17.0 =
 Adds a card for forwarding your business number to your agent, and a list of your Twilio numbers when you connect.

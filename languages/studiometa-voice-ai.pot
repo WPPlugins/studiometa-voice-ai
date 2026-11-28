@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0+.
 msgid ""
 msgstr ""
-"Project-Id-Version: StudioMeta – Voice AI Receptionist & WooCommerce Chatbot 1.16.2\n"
+"Project-Id-Version: StudioMeta – Voice AI Receptionist & WooCommerce Chatbot 1.18.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/studiometa-voice-ai\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-12T04:37:20+00:00\n"
+"POT-Creation-Date: 2026-11-28T23:09:38+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: studiometa-voice-ai\n"
@@ -87,9 +87,9 @@ msgstr ""
 #: includes/admin-js-strings.php:28
 #: includes/traits/trait-smva-booking.php:51
 #: views/admin-page.php:405
-#: views/admin-page.php:1516
-#: views/admin-page.php:1636
-#: views/admin-page.php:1676
+#: views/admin-page.php:1531
+#: views/admin-page.php:1651
+#: views/admin-page.php:1691
 #: views/appointments-tab.php:249
 #: views/appointments-tab.php:378
 msgid "Loading..."
@@ -168,7 +168,7 @@ msgid "✨ Optimize System Prompt & KB"
 msgstr ""
 
 #: includes/admin-js-strings.php:47
-#: includes/traits/trait-smva-agent.php:643
+#: includes/traits/trait-smva-agent.php:645
 msgid "Enter a website URL first."
 msgstr ""
 
@@ -210,7 +210,7 @@ msgid "Could not start checkout. Please try again."
 msgstr ""
 
 #: includes/admin-js-strings.php:57
-#: includes/traits/trait-smva-agent.php:1051
+#: includes/traits/trait-smva-agent.php:1158
 #: includes/traits/trait-smva-license.php:581
 #: includes/traits/trait-smva-license.php:717
 msgid "Connection error. Please try again."
@@ -257,7 +257,7 @@ msgid "Regenerate Summary"
 msgstr ""
 
 #: includes/admin-js-strings.php:68
-#: views/admin-page.php:1631
+#: views/admin-page.php:1646
 msgid "Generate Summary"
 msgstr ""
 
@@ -266,7 +266,7 @@ msgid "User"
 msgstr ""
 
 #: includes/admin-js-strings.php:70
-#: includes/traits/trait-smva-admin.php:349
+#: includes/traits/trait-smva-admin.php:357
 msgid "Assistant"
 msgstr ""
 
@@ -307,7 +307,7 @@ msgid "Retry"
 msgstr ""
 
 #: includes/admin-js-strings.php:80
-#: includes/traits/trait-smva-admin.php:380
+#: includes/traits/trait-smva-admin.php:388
 msgid "Network error. Please try again."
 msgstr ""
 
@@ -315,12 +315,12 @@ msgstr ""
 #: includes/class-smva-staff-requests.php:866
 #: includes/class-smva-staff-requests.php:951
 #: includes/class-smva-woocommerce.php:1022
-#: includes/traits/trait-smva-admin.php:363
+#: includes/traits/trait-smva-admin.php:371
 msgid "Saved."
 msgstr ""
 
 #: includes/admin-js-strings.php:82
-#: includes/traits/trait-smva-admin.php:379
+#: includes/traits/trait-smva-admin.php:387
 msgid "Could not save."
 msgstr ""
 
@@ -351,13 +351,13 @@ msgid "Connected. Reloading..."
 msgstr ""
 
 #: includes/admin-js-strings.php:89
-#: views/integrations-tab.php:325
+#: views/integrations-tab.php:360
 #: views/requests-tab.php:192
 msgid "Copy"
 msgstr ""
 
 #: includes/admin-js-strings.php:90
-#: includes/traits/trait-smva-admin.php:358
+#: includes/traits/trait-smva-admin.php:366
 msgid "Copied"
 msgstr ""
 
@@ -378,20 +378,20 @@ msgid "Add at least one department, or turn transfers off."
 msgstr ""
 
 #: includes/admin-js-strings.php:95
-#: includes/traits/trait-smva-integrations.php:227
+#: includes/traits/trait-smva-integrations.php:403
 msgid "Transfer settings saved."
 msgstr ""
 
 #: includes/admin-js-strings.php:96
-#: views/admin-page.php:1393
+#: views/admin-page.php:1408
 msgid "Edit"
 msgstr ""
 
 #: includes/admin-js-strings.php:97
-#: includes/traits/trait-smva-admin.php:292
-#: includes/traits/trait-smva-admin.php:416
-#: views/admin-page.php:1177
-#: views/admin-page.php:1394
+#: includes/traits/trait-smva-admin.php:300
+#: includes/traits/trait-smva-admin.php:424
+#: views/admin-page.php:1192
+#: views/admin-page.php:1409
 msgid "Remove"
 msgstr ""
 
@@ -404,7 +404,7 @@ msgid "Edit Document"
 msgstr ""
 
 #: includes/admin-js-strings.php:100
-#: views/admin-page.php:1468
+#: views/admin-page.php:1483
 msgid "Add Document"
 msgstr ""
 
@@ -453,7 +453,7 @@ msgid "Not available yet"
 msgstr ""
 
 #: includes/admin-js-strings.php:112
-#: includes/traits/trait-smva-admin.php:353
+#: includes/traits/trait-smva-admin.php:361
 msgid "Not connected"
 msgstr ""
 
@@ -536,10 +536,10 @@ msgid "Error. Please try again."
 msgstr ""
 
 #: includes/admin-js-strings.php:132
-#: includes/traits/trait-smva-admin.php:247
-#: includes/traits/trait-smva-admin.php:864
-#: includes/traits/trait-smva-agent.php:546
-#: includes/traits/trait-smva-agent.php:878
+#: includes/traits/trait-smva-admin.php:255
+#: includes/traits/trait-smva-admin.php:883
+#: includes/traits/trait-smva-agent.php:548
+#: includes/traits/trait-smva-agent.php:880
 #: includes/traits/trait-smva-booking.php:208
 #: includes/traits/trait-smva-booking.php:255
 #: includes/traits/trait-smva-booking.php:275
@@ -578,7 +578,7 @@ msgid "Recording not available for this session yet."
 msgstr ""
 
 #: includes/admin-js-strings.php:138
-#: includes/traits/trait-smva-admin.php:350
+#: includes/traits/trait-smva-admin.php:358
 msgid "Something went wrong. Please try again."
 msgstr ""
 
@@ -607,7 +607,7 @@ msgid "Could not disconnect."
 msgstr ""
 
 #: includes/admin-js-strings.php:145
-#: includes/traits/trait-smva-agent.php:1060
+#: includes/traits/trait-smva-agent.php:1167
 msgid "File processed successfully."
 msgstr ""
 
@@ -618,9 +618,9 @@ msgstr ""
 #: includes/admin-js-strings.php:147
 #: views/admin-page.php:901
 #: views/admin-page.php:948
-#: views/admin-page.php:1432
-#: views/admin-page.php:1483
-#: views/admin-page.php:1712
+#: views/admin-page.php:1447
+#: views/admin-page.php:1498
+#: views/admin-page.php:1727
 msgid "Cancel"
 msgstr ""
 
@@ -649,12 +649,12 @@ msgid "Could not load plans. Please try again."
 msgstr ""
 
 #: includes/admin-js-strings.php:154
-#: includes/traits/trait-smva-admin.php:263
+#: includes/traits/trait-smva-admin.php:271
 msgid "Select →"
 msgstr ""
 
 #: includes/admin-js-strings.php:155
-#: includes/traits/trait-smva-admin.php:345
+#: includes/traits/trait-smva-admin.php:353
 msgid "Loading…"
 msgstr ""
 
@@ -687,7 +687,7 @@ msgid "Loading transcript…"
 msgstr ""
 
 #: includes/admin-js-strings.php:163
-#: views/admin-page.php:1633
+#: views/admin-page.php:1648
 msgid "No summary yet."
 msgstr ""
 
@@ -730,6 +730,142 @@ msgstr ""
 
 #: includes/admin-js-strings.php:173
 msgid "Delete"
+msgstr ""
+
+#: includes/admin-js-strings.php:174
+#: includes/traits/trait-smva-admin.php:256
+#: views/appointments-tab.php:231
+msgid "Saving..."
+msgstr ""
+
+#: includes/admin-js-strings.php:175
+msgid "Saved. Now turn on forwarding below."
+msgstr ""
+
+#: includes/admin-js-strings.php:176
+msgid "Removed. Remember to turn forwarding off on your phone."
+msgstr ""
+
+#: includes/admin-js-strings.php:177
+#: includes/traits/trait-smva-integrations.php:262
+msgid "Enter your business number with the country code, e.g. +15551234567."
+msgstr ""
+
+#: includes/admin-js-strings.php:178
+msgid "Stop using your business number? Turn forwarding off on your phone too, or its calls will keep reaching your agent."
+msgstr ""
+
+#: includes/admin-js-strings.php:179
+msgid "Starting..."
+msgstr ""
+
+#: includes/admin-js-strings.php:180
+msgid "Could not start the test. Please try again."
+msgstr ""
+
+#: includes/admin-js-strings.php:181
+msgid "Waiting for your call... Call your business number now."
+msgstr ""
+
+#: includes/admin-js-strings.php:182
+msgid "No call reached your agent. Check that you dialled the forwarding code on your business phone, and that you let it ring without answering."
+msgstr ""
+
+#: includes/admin-js-strings.php:183
+msgid "Forwarding works. Your call was forwarded from your business number and your agent answered."
+msgstr ""
+
+#: includes/admin-js-strings.php:184
+msgid "A call reached your agent. Your carrier did not say where it came from, so make sure it was your call to your business number."
+msgstr ""
+
+#: includes/admin-js-strings.php:185
+msgid "Asking Twilio to call..."
+msgstr ""
+
+#: includes/admin-js-strings.php:186
+msgid "Could not start the check. Please try again."
+msgstr ""
+
+#: includes/admin-js-strings.php:187
+msgid "Waiting for the code..."
+msgstr ""
+
+#: includes/admin-js-strings.php:188
+msgid "Not verified yet. Click Verify to get a new call and code."
+msgstr ""
+
+#: includes/admin-js-strings.php:189
+msgid "Send calls to this number to your agent instead?"
+msgstr ""
+
+#: includes/admin-js-strings.php:190
+msgid "Not connected. Nothing was changed on your Twilio number."
+msgstr ""
+
+#: includes/admin-js-strings.php:191
+#: includes/traits/trait-smva-integrations.php:230
+msgid "Enter your Account SID and Auth Token first."
+msgstr ""
+
+#: includes/admin-js-strings.php:192
+msgid "Looking up your numbers..."
+msgstr ""
+
+#: includes/admin-js-strings.php:193
+msgid "Could not look up your numbers. Please try again."
+msgstr ""
+
+#: includes/admin-js-strings.php:194
+msgid "There are no phone numbers on this Twilio account yet. Buy one in the Twilio Console first."
+msgstr ""
+
+#: includes/admin-js-strings.php:195
+msgid "Choose your number"
+msgstr ""
+
+#: includes/admin-js-strings.php:196
+msgid "already used by another site"
+msgstr ""
+
+#: includes/admin-js-strings.php:197
+msgid "answers somewhere else today"
+msgstr ""
+
+#: includes/admin-js-strings.php:198
+msgid "Found your number. Click Connect."
+msgstr ""
+
+#: includes/admin-js-strings.php:199
+msgid "Pick your number from the list, then click Connect."
+msgstr ""
+
+#: includes/admin-js-strings.php:200
+msgid "QR code that opens the dialer with this code"
+msgstr ""
+
+#: includes/admin-js-strings.php:201
+msgid "Scan with your business phone"
+msgstr ""
+
+#: includes/admin-js-strings.php:202
+msgid "Open the camera on the phone that has your business number and point it here. Tap the link it shows, then press Call."
+msgstr ""
+
+#: includes/admin-js-strings.php:203
+msgid "If your phone does not accept the code, type it in by hand."
+msgstr ""
+
+#: includes/admin-js-strings.php:204
+msgid "Dial"
+msgstr ""
+
+#: includes/admin-js-strings.php:205
+msgid "Opens the dialer on this device, with the code filled in"
+msgstr ""
+
+#: includes/admin-js-strings.php:206
+msgid "QR code"
 msgstr ""
 
 #: includes/class-smva-business-presets.php:53
@@ -1315,7 +1451,7 @@ msgid "Quick Action Buttons"
 msgstr ""
 
 #: includes/class-smva-business-presets.php:372
-#: views/admin-page.php:1275
+#: views/admin-page.php:1290
 #: views/onboarding.php:260
 msgid "Save call audio"
 msgstr ""
@@ -1492,21 +1628,21 @@ msgstr ""
 
 #: includes/class-smva-staff-requests.php:752
 #: includes/traits/trait-smva-leads.php:272
-#: views/admin-page.php:1675
+#: views/admin-page.php:1690
 msgid "Name"
 msgstr ""
 
 #: includes/class-smva-staff-requests.php:753
 #: includes/traits/trait-smva-leads.php:273
-#: views/admin-page.php:1675
+#: views/admin-page.php:1690
 msgid "Email"
 msgstr ""
 
 #: includes/class-smva-staff-requests.php:754
-#: includes/traits/trait-smva-admin.php:304
+#: includes/traits/trait-smva-admin.php:312
 #: includes/traits/trait-smva-leads.php:274
-#: views/admin-page.php:1675
-#: views/integrations-tab.php:221
+#: views/admin-page.php:1690
+#: views/integrations-tab.php:235
 msgid "Phone"
 msgstr ""
 
@@ -1559,12 +1695,13 @@ msgid "The public reply address is the email of an administrator account, which 
 msgstr ""
 
 #: includes/class-smva-staff-requests.php:895
-#: includes/class-smva.php:517
+#: includes/class-smva.php:525
 msgid "Could not reach StudioMeta. Try again in a minute."
 msgstr ""
 
 #: includes/class-smva-staff-requests.php:899
-#: includes/class-smva.php:523
+#: includes/class-smva.php:531
+#: includes/traits/trait-smva-integrations.php:212
 msgid "StudioMeta could not do that right now. Try again in a minute."
 msgstr ""
 
@@ -1643,7 +1780,7 @@ msgid "Saved the rest, but these are not coupons in this store: %s"
 msgstr ""
 
 #: includes/class-smva.php:79
-#: includes/traits/trait-smva-agent.php:286
+#: includes/traits/trait-smva-agent.php:288
 #: includes/traits/trait-smva-booking.php:33
 msgid "Unauthorized"
 msgstr ""
@@ -1653,676 +1790,777 @@ msgstr ""
 msgid "Too many requests. Please try again shortly."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:248
-#: views/appointments-tab.php:231
-msgid "Saving..."
+#: includes/data/forwarding-codes.php:34
+msgid "Rogers (mobile)"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:249
+#: includes/data/forwarding-codes.php:44
+msgid "T-Mobile (mobile)"
+msgstr ""
+
+#: includes/data/forwarding-codes.php:52
+msgid "Verizon (mobile)"
+msgstr ""
+
+#: includes/data/forwarding-codes.php:60
+msgid "Another mobile in Canada or the US (Bell, Telus, AT&T, Fido, Koodo, Freedom, Vidéotron…)"
+msgstr ""
+
+#: includes/data/forwarding-codes.php:70
+msgid "Landline or office line in Canada or the US"
+msgstr ""
+
+#: includes/data/forwarding-codes.php:80
+msgid "A mobile outside Canada and the US"
+msgstr ""
+
+#: includes/data/forwarding-codes.php:87
+msgid "A phone system or internet phone (RingCentral, Google Voice, Ooma, Vonage…)"
+msgstr ""
+
+#: includes/data/forwarding-codes.php:101
+#: includes/data/forwarding-codes.php:121
+#: includes/data/forwarding-codes.php:153
+msgid "You don't answer"
+msgstr ""
+
+#: includes/data/forwarding-codes.php:102
+#: includes/data/forwarding-codes.php:122
+#: includes/data/forwarding-codes.php:154
+msgid "Your line is busy"
+msgstr ""
+
+#: includes/data/forwarding-codes.php:103
+#: includes/data/forwarding-codes.php:123
+msgid "Your phone is off or has no signal"
+msgstr ""
+
+#: includes/data/forwarding-codes.php:106
+#: includes/data/forwarding-codes.php:126
+#: includes/data/forwarding-codes.php:157
+msgid "Stops forwarding when you don't answer"
+msgstr ""
+
+#: includes/data/forwarding-codes.php:107
+#: includes/data/forwarding-codes.php:127
+#: includes/data/forwarding-codes.php:158
+msgid "Stops forwarding when your line is busy"
+msgstr ""
+
+#: includes/data/forwarding-codes.php:108
+#: includes/data/forwarding-codes.php:128
+msgid "Stops forwarding when your phone is off"
+msgstr ""
+
+#: includes/data/forwarding-codes.php:112
+#: includes/data/forwarding-codes.php:132
+#: includes/data/forwarding-codes.php:144
+#: includes/data/forwarding-codes.php:162
+#: views/integrations-tab.php:407
+msgid "Every call"
+msgstr ""
+
+#: includes/data/forwarding-codes.php:113
+#: includes/data/forwarding-codes.php:133
+#: includes/data/forwarding-codes.php:163
+msgid "Stops forwarding every call"
+msgstr ""
+
+#: includes/data/forwarding-codes.php:115
+msgid "Dial each code like a phone number and press Call, one after the other. Each one tells your phone company when to send a call to your agent, so missed calls reach your agent instead of your voicemail. This does not work while your phone company's voicemail is switched on: if it does not, ask them to turn it off."
+msgstr ""
+
+#: includes/data/forwarding-codes.php:135
+msgid "Dial each code like a phone number and press Call, one after the other. Each one tells your phone company when to send a call to your agent, so missed calls reach your agent instead of your voicemail. If your phone says a code failed, or missed calls still reach voicemail, call your phone company: ask them to forward busy, unanswered and unreachable calls to the number below, and to turn their voicemail off."
+msgstr ""
+
+#: includes/data/forwarding-codes.php:140
+msgid "You don't answer or your line is busy"
+msgstr ""
+
+#: includes/data/forwarding-codes.php:141
+#: includes/data/forwarding-codes.php:145
+msgid "Stops all forwarding"
+msgstr ""
+
+#: includes/data/forwarding-codes.php:147
+msgid "Dial the code and press Call. You will hear a confirmation tone or message."
+msgstr ""
+
+#: includes/data/forwarding-codes.php:165
+msgid "Pick up the handset, dial the star code, wait for the tone, then dial the number. Codes differ between providers: if one does not work, call your phone company and ask for \"call forward busy and no answer\" to the number below."
+msgstr ""
+
+#: includes/data/forwarding-codes.php:171
+msgid "These systems forward calls from their own settings page, not with a code. Open your phone system's call-forwarding or call-handling settings and forward calls to the number below: when unanswered, or always, to match your choice above."
+msgstr ""
+
+#: includes/traits/trait-smva-admin.php:257
 #: views/admin-page.php:277
 msgid "Activate"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:250
+#: includes/traits/trait-smva-admin.php:258
 #: views/admin-page.php:271
 msgid "Start Free Trial"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:251
+#: includes/traits/trait-smva-admin.php:259
 #: includes/traits/trait-smva-booking.php:75
 #: views/admin-page.php:488
-#: views/admin-page.php:1512
-#: views/admin-page.php:1539
+#: views/admin-page.php:1527
+#: views/admin-page.php:1554
 #: views/appointments-tab.php:246
 #: views/appointments-tab.php:374
 msgid "Refresh"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:252
+#: includes/traits/trait-smva-admin.php:260
 #: views/admin-page.php:849
 msgid "Save General Settings"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:253
-#: views/admin-page.php:1332
+#: includes/traits/trait-smva-admin.php:261
+#: views/admin-page.php:1347
 msgid "Save Widget Settings"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:254
-#: views/admin-page.php:1660
+#: includes/traits/trait-smva-admin.php:262
+#: views/admin-page.php:1675
 msgid "Save Notification Settings"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:255
-#: views/admin-page.php:1375
+#: includes/traits/trait-smva-admin.php:263
+#: views/admin-page.php:1390
 msgid "Save Webhook URL"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:256
+#: includes/traits/trait-smva-admin.php:264
 #: views/admin-page.php:1024
 msgid "Save Quick Action Buttons"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:257
+#: includes/traits/trait-smva-admin.php:265
 #: views/admin-page.php:1049
 msgid "Save Smart Navigation"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:258
-#: views/admin-page.php:1431
+#: includes/traits/trait-smva-admin.php:266
+#: views/admin-page.php:1446
 msgid "Save Tool"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:259
-#: views/admin-page.php:1439
+#: includes/traits/trait-smva-admin.php:267
+#: views/admin-page.php:1454
 msgid "Save & Sync Tools"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:260
-#: views/admin-page.php:1529
+#: includes/traits/trait-smva-admin.php:268
+#: views/admin-page.php:1544
 msgid "Run Check"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:261
+#: includes/traits/trait-smva-admin.php:269
 msgid "Nothing yet. Until you add something, the agent will not offer to email anyone."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:262
+#: includes/traits/trait-smva-admin.php:270
 msgid "Update Tool"
 msgstr ""
 
 #. translators: %s: IANA timezone name, e.g. "America/Toronto"
-#: includes/traits/trait-smva-admin.php:265
+#: includes/traits/trait-smva-admin.php:273
 #, php-format
 msgid "Timezone: %s"
 msgstr ""
 
 #. translators: %d: number of days
-#: includes/traits/trait-smva-admin.php:267
+#: includes/traits/trait-smva-admin.php:275
 #, php-format
 msgid "Showing last %d days by default"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:274
+#: includes/traits/trait-smva-admin.php:282
 #: views/appointments-tab.php:216
 msgid "Address"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:275
+#: includes/traits/trait-smva-admin.php:283
 #: views/appointments-tab.php:217
 msgid "e.g. 12 High Street, Toronto"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:276
+#: includes/traits/trait-smva-admin.php:284
 msgid "Required. This is what the agent tells the visitor and what goes on the calendar event."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:277
+#: includes/traits/trait-smva-admin.php:285
 msgid "Fallback joining link"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:278
+#: includes/traits/trait-smva-admin.php:286
 msgid "e.g. https://zoom.us/j/your-room"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:279
+#: includes/traits/trait-smva-admin.php:287
 msgid "Optional. With a calendar connected below, a Google Meet link is created per appointment and used instead of this."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:280
+#: includes/traits/trait-smva-admin.php:288
 msgid "Location"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:281
+#: includes/traits/trait-smva-admin.php:289
 msgid "Not needed for phone appointments"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:282
+#: includes/traits/trait-smva-admin.php:290
 msgid "Nothing to fill in — the business calls the visitor on the number they leave."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:283
+#: includes/traits/trait-smva-admin.php:291
 msgid "Service, e.g. Haircut"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:284
+#: includes/traits/trait-smva-admin.php:292
 msgid "Minutes"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:285
+#: includes/traits/trait-smva-admin.php:293
 msgid "min"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:286
+#: includes/traits/trait-smva-admin.php:294
 msgid "Price, e.g. $40"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:287
+#: includes/traits/trait-smva-admin.php:295
 msgid "Name, e.g. Andre"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:288
+#: includes/traits/trait-smva-admin.php:296
 msgid "Services they do (empty = all)"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:289
+#: includes/traits/trait-smva-admin.php:297
 msgid "About, e.g. colour specialist, 10 years"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:290
+#: includes/traits/trait-smva-admin.php:298
 msgid "Add-on, e.g. Deep conditioning"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:291
+#: includes/traits/trait-smva-admin.php:299
 msgid "With services (empty = all)"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:293
+#: includes/traits/trait-smva-admin.php:301
 msgid "Mon"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:294
+#: includes/traits/trait-smva-admin.php:302
 msgid "Tue"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:295
+#: includes/traits/trait-smva-admin.php:303
 msgid "Wed"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:296
+#: includes/traits/trait-smva-admin.php:304
 msgid "Thu"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:297
+#: includes/traits/trait-smva-admin.php:305
 msgid "Fri"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:298
+#: includes/traits/trait-smva-admin.php:306
 msgid "Sat"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:299
+#: includes/traits/trait-smva-admin.php:307
 msgid "Sun"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:302
+#: includes/traits/trait-smva-admin.php:310
 #: views/admin-page.php:398
 #: views/admin-page.php:1102
 #: views/admin-page.php:1139
-#: views/admin-page.php:1244
+#: views/admin-page.php:1259
 msgid "Chat"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:303
+#: includes/traits/trait-smva-admin.php:311
 #: views/admin-page.php:390
 #: views/admin-page.php:619
 #: views/admin-page.php:1138
-#: views/admin-page.php:1243
+#: views/admin-page.php:1258
 #: views/onboarding.php:138
 msgid "Voice"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:305
+#: includes/traits/trait-smva-admin.php:313
 msgid "Appointments booked"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:306
+#: includes/traits/trait-smva-admin.php:314
 msgid "Kept by moving"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:307
+#: includes/traits/trait-smva-admin.php:315
 msgid "Would-be cancellations rebooked"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:308
+#: includes/traits/trait-smva-admin.php:316
 msgid "Cancelled"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:309
-#: includes/traits/trait-smva-admin.php:326
+#: includes/traits/trait-smva-admin.php:317
+#: includes/traits/trait-smva-admin.php:334
 msgid "Upcoming"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:310
+#: includes/traits/trait-smva-admin.php:318
 msgid "Appointments still ahead"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:311
+#: includes/traits/trait-smva-admin.php:319
 msgid "Conversations"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:312
+#: includes/traits/trait-smva-admin.php:320
 msgid "Leads captured"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:313
+#: includes/traits/trait-smva-admin.php:321
 msgid "Requests to your team"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:314
+#: includes/traits/trait-smva-admin.php:322
 msgid "Text reminders sent"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:315
+#: includes/traits/trait-smva-admin.php:323
 msgid "Confirmation calls"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:316
+#: includes/traits/trait-smva-admin.php:324
 msgid "confirmed"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:317
+#: includes/traits/trait-smva-admin.php:325
 msgid "Bookings with an add-on"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:318
+#: includes/traits/trait-smva-admin.php:326
 msgid "Results are unavailable right now."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:319
+#: includes/traits/trait-smva-admin.php:327
 msgid "Booking and conversation numbers could not be loaded. Check your license under License."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:320
+#: includes/traits/trait-smva-admin.php:328
 msgid "No-shows"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:321
+#: includes/traits/trait-smva-admin.php:329
 msgid "of past appointments"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:324
+#: includes/traits/trait-smva-admin.php:332
 msgid "No appointments in the last 30 days or coming up."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:325
+#: includes/traits/trait-smva-admin.php:333
 #: includes/traits/trait-smva-booking.php:212
 msgid "Could not load appointments."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:327
+#: includes/traits/trait-smva-admin.php:335
 msgid "Past"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:328
+#: includes/traits/trait-smva-admin.php:336
 msgid "No-show"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:329
+#: includes/traits/trait-smva-admin.php:337
 msgid "Mark no-show"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:330
+#: includes/traits/trait-smva-admin.php:338
 msgid "Undo"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:331
+#: includes/traits/trait-smva-admin.php:339
 #: includes/traits/trait-smva-booking.php:63
 msgid "with"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:332
+#: includes/traits/trait-smva-admin.php:340
 msgid "appointments"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:333
+#: includes/traits/trait-smva-admin.php:341
 #: includes/traits/trait-smva-booking.php:55
 #: views/appointments-tab.php:78
 #: views/requests-tab.php:33
 msgid "Closed"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:334
+#: includes/traits/trait-smva-admin.php:342
 #: includes/traits/trait-smva-booking.php:56
 msgid "open"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:335
+#: includes/traits/trait-smva-admin.php:343
 #: includes/traits/trait-smva-booking.php:57
 msgid "Fully booked"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:336
+#: includes/traits/trait-smva-admin.php:344
 #: includes/traits/trait-smva-booking.php:58
 msgid "Open"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:337
+#: includes/traits/trait-smva-admin.php:345
 #: includes/traits/trait-smva-booking.php:59
 msgid "Booked"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:338
+#: includes/traits/trait-smva-admin.php:346
 #: includes/traits/trait-smva-booking.php:60
 msgid "All staff"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:339
+#: includes/traits/trait-smva-admin.php:347
 #: includes/traits/trait-smva-booking.php:61
 msgid "Some staff free"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:340
+#: includes/traits/trait-smva-admin.php:348
 #: includes/traits/trait-smva-booking.php:62
 msgid "Day off"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:343
+#: includes/traits/trait-smva-admin.php:351
 msgid "Turn off staff requests? The assistant will stop passing requests to your team. Requests already recorded are kept."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:344
+#: includes/traits/trait-smva-admin.php:352
 msgid "Send this reply to the visitor by email and close the request?"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:346
+#: includes/traits/trait-smva-admin.php:354
 msgid "No transcript is stored for this conversation. Typed chats are listed under Chat History."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:347
+#: includes/traits/trait-smva-admin.php:355
 msgid "Could not load the conversation."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:348
+#: includes/traits/trait-smva-admin.php:356
 msgid "Visitor"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:351
+#: includes/traits/trait-smva-admin.php:359
 msgid "Delete this request and the visitor's contact details for good? This cannot be undone."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:352
-#: includes/traits/trait-smva-admin.php:386
-#: views/integrations-tab.php:69
-#: views/integrations-tab.php:240
+#: includes/traits/trait-smva-admin.php:360
+#: includes/traits/trait-smva-admin.php:394
+#: views/integrations-tab.php:83
+#: views/integrations-tab.php:254
 msgid "Connected"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:354
+#: includes/traits/trait-smva-admin.php:362
 msgid "Unavailable"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:355
+#: includes/traits/trait-smva-admin.php:363
 msgid "Live chat with your team is not available right now."
 msgstr ""
 
 #. translators: %s: the bot's Telegram username
-#: includes/traits/trait-smva-admin.php:357
+#: includes/traits/trait-smva-admin.php:365
 #, php-format
 msgid "Add @%s to a group"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:359
+#: includes/traits/trait-smva-admin.php:367
 msgid "Connected. Try it: open the chat on your website and ask to talk to someone."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:360
+#: includes/traits/trait-smva-admin.php:368
 msgid "The code expired. Click \"Connect a Telegram group\" for a new one."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:361
+#: includes/traits/trait-smva-admin.php:369
 msgid "Disconnect this group? Visitors who ask for a person will have their request saved here instead."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:362
+#: includes/traits/trait-smva-admin.php:370
 msgid "Add the address visitors should come to, or change the meeting type."
 msgstr ""
 
 #. translators: %s: business type, e.g. "Dental clinic"
-#: includes/traits/trait-smva-admin.php:367
+#: includes/traits/trait-smva-admin.php:375
 #, php-format
 msgid "Suggested settings for %s"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:368
+#: includes/traits/trait-smva-admin.php:376
 #: views/onboarding.php:91
 msgid "Checking your current settings…"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:369
+#: includes/traits/trait-smva-admin.php:377
 #: views/onboarding.php:92
 msgid "Now"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:370
+#: includes/traits/trait-smva-admin.php:378
 #: views/onboarding.php:93
 msgid "New"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:371
+#: includes/traits/trait-smva-admin.php:379
 #: views/onboarding.php:94
 msgid "(none)"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:372
+#: includes/traits/trait-smva-admin.php:380
 #: views/onboarding.php:95
 msgid "You set this yourself. Tick it to replace it."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:373
+#: includes/traits/trait-smva-admin.php:381
 msgid "Your other settings already match. Only the business type will be saved."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:374
-#: views/admin-page.php:1727
+#: includes/traits/trait-smva-admin.php:382
+#: views/admin-page.php:1742
 msgid "Save business type"
 msgstr ""
 
 #. translators: %d: number of ticked changes
-#: includes/traits/trait-smva-admin.php:376
+#: includes/traits/trait-smva-admin.php:384
 #, php-format
 msgid "Save and apply %d selected"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:377
+#: includes/traits/trait-smva-admin.php:385
 msgid "Saved. Reloading…"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:378
+#: includes/traits/trait-smva-admin.php:386
 msgid "OK"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:381
+#: includes/traits/trait-smva-admin.php:389
 msgid "Save Working Hours"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:387
-#: views/integrations-tab.php:86
-#: views/integrations-tab.php:299
+#: includes/traits/trait-smva-admin.php:395
+#: views/integrations-tab.php:100
+#: views/integrations-tab.php:318
 msgid "Connect"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:388
+#: includes/traits/trait-smva-admin.php:396
 #: views/appointments-tab.php:339
-#: views/integrations-tab.php:78
-#: views/integrations-tab.php:278
+#: views/integrations-tab.php:92
+#: views/integrations-tab.php:292
 msgid "Disconnect"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:389
+#: includes/traits/trait-smva-admin.php:397
 msgid "Disconnecting..."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:390
-#: views/integrations-tab.php:87
+#: includes/traits/trait-smva-admin.php:398
+#: views/integrations-tab.php:101
 msgid "Verifying..."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:391
+#: includes/traits/trait-smva-admin.php:399
 msgid "Disconnect HubSpot? Leads will no longer sync automatically."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:392
+#: includes/traits/trait-smva-admin.php:400
 msgid "Disconnect this number? Calls to it will no longer be answered by your agent."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:393
+#: includes/traits/trait-smva-admin.php:401
 msgid "Disconnect Google Calendar? Booking will keep working from your working hours alone."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:394
+#: includes/traits/trait-smva-admin.php:402
 msgid "No departments yet. Add one to let the agent transfer callers."
 msgstr ""
 
 #. translators: %s: the name of the connected Telegram group
-#: includes/traits/trait-smva-admin.php:396
+#: includes/traits/trait-smva-admin.php:404
 #, php-format
 msgid "Telegram: posts to %s"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:397
+#: includes/traits/trait-smva-admin.php:405
 msgid "Telegram: not connected. Connect a group under Voice AI → Staff Requests."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:398
+#: includes/traits/trait-smva-admin.php:406
 msgid "Call and text: ready"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:399
+#: includes/traits/trait-smva-admin.php:407
 msgid "Call and text: enter an on-call number below."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:400
+#: includes/traits/trait-smva-admin.php:408
 msgid "Call and text: connect your Twilio number above first."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:401
+#: includes/traits/trait-smva-admin.php:409
 msgid "Enter the on-call number in E.164 format, e.g. +15551234567."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:402
+#: includes/traits/trait-smva-admin.php:410
 msgid "Urgent alert settings saved."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:403
+#: includes/traits/trait-smva-admin.php:411
 msgid "Save your changes first, then send a test."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:404
+#: includes/traits/trait-smva-admin.php:412
 msgid "Sending a real test alert…"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:405
+#: includes/traits/trait-smva-admin.php:413
 msgid "sent"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:406
+#: includes/traits/trait-smva-admin.php:414
 msgid "FAILED"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:407
+#: includes/traits/trait-smva-admin.php:415
 msgid "not set up"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:408
+#: includes/traits/trait-smva-admin.php:416
 msgid "Telegram"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:409
+#: includes/traits/trait-smva-admin.php:417
 msgid "Call"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:410
+#: includes/traits/trait-smva-admin.php:418
 msgid "Text"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:411
+#: includes/traits/trait-smva-admin.php:419
 msgid "Could not load these settings. Reload the page to try again."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:412
+#: includes/traits/trait-smva-admin.php:420
 msgid "Alert sent"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:413
+#: includes/traits/trait-smva-admin.php:421
 msgid "Alert failed"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:414
+#: includes/traits/trait-smva-admin.php:422
 msgid "This lead was marked urgent, but no alert could be confirmed. Call them back as soon as you can."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:415
+#: includes/traits/trait-smva-admin.php:423
 msgid "New department"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:417
+#: includes/traits/trait-smva-admin.php:425
 msgid "Department"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:418
+#: includes/traits/trait-smva-admin.php:426
 msgid "Sales"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:419
+#: includes/traits/trait-smva-admin.php:427
 msgid "Phone number"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:420
+#: includes/traits/trait-smva-admin.php:428
 msgid "When to transfer here"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:421
+#: includes/traits/trait-smva-admin.php:429
 msgid "pricing, quotes, new orders"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:422
+#: includes/traits/trait-smva-admin.php:430
 msgid "Hours (optional)"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:423
+#: includes/traits/trait-smva-admin.php:431
 msgid "Mon-Fri 9-5"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:424
+#: includes/traits/trait-smva-admin.php:432
 #: views/onboarding.php:89
 msgid "Saving…"
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:427
-#: includes/traits/trait-smva-admin.php:839
+#: includes/traits/trait-smva-admin.php:435
+#: includes/traits/trait-smva-admin.php:858
 msgid "Please describe it in a little more detail."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:428
-#: includes/traits/trait-smva-admin.php:872
+#: includes/traits/trait-smva-admin.php:436
+#: includes/traits/trait-smva-admin.php:891
 msgid "Thank you — your message is on its way."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:429
-#: includes/traits/trait-smva-admin.php:869
+#: includes/traits/trait-smva-admin.php:437
+#: includes/traits/trait-smva-admin.php:888
 msgid "Could not send your message."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:461
+#: includes/traits/trait-smva-admin.php:469
 msgid "Logs cleared."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:555
+#: includes/traits/trait-smva-admin.php:563
 msgid "Business phone must include the country code, e.g. +14385551234. Leave it empty if you have no public phone number."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:570
-#: includes/traits/trait-smva-agent.php:343
-#: includes/traits/trait-smva-agent.php:366
+#: includes/traits/trait-smva-admin.php:578
+#: includes/traits/trait-smva-agent.php:345
+#: includes/traits/trait-smva-agent.php:368
 msgid "Unknown business type."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:681
+#: includes/traits/trait-smva-admin.php:693
 msgid "Your other settings were saved, but the business type and call audio settings could not reach the StudioMeta server. Please try again."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:740
+#: includes/traits/trait-smva-admin.php:757
 msgid "Settings saved."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:754
+#: includes/traits/trait-smva-admin.php:773
+#: includes/traits/trait-smva-agent.php:947
 msgid "License not configured."
 msgstr ""
 
-#: includes/traits/trait-smva-admin.php:834
-#: includes/traits/trait-smva-agent.php:347
-#: includes/traits/trait-smva-agent.php:370
+#: includes/traits/trait-smva-admin.php:853
+#: includes/traits/trait-smva-agent.php:349
+#: includes/traits/trait-smva-agent.php:372
 #: includes/traits/trait-smva-booking.php:204
 #: includes/traits/trait-smva-booking.php:248
 #: includes/traits/trait-smva-booking.php:270
@@ -2378,87 +2616,102 @@ msgid "Invalid request."
 msgstr ""
 
 #: includes/traits/trait-smva-agent.php:165
-#: includes/traits/trait-smva-integrations.php:105
+#: includes/traits/trait-smva-integrations.php:110
+#: includes/traits/trait-smva-integrations.php:203
 msgid "Could not reach StudioMeta. Check your connection and try again."
 msgstr ""
 
-#: includes/traits/trait-smva-agent.php:290
+#: includes/traits/trait-smva-agent.php:292
 msgid "Could not load the voice list. Showing the built-in list instead."
 msgstr ""
 
-#: includes/traits/trait-smva-agent.php:401
+#: includes/traits/trait-smva-agent.php:403
 msgid "Nothing was changed: the StudioMeta server does not offer this business type yet."
 msgstr ""
 
-#: includes/traits/trait-smva-agent.php:402
+#: includes/traits/trait-smva-agent.php:404
 msgid "Nothing was changed: the StudioMeta server could not be reached. Please try again."
 msgstr ""
 
-#: includes/traits/trait-smva-agent.php:473
+#: includes/traits/trait-smva-agent.php:475
 #: includes/traits/trait-smva-integrations.php:82
-#: includes/traits/trait-smva-integrations.php:133
-#: includes/traits/trait-smva-integrations.php:170
+#: includes/traits/trait-smva-integrations.php:150
+#: includes/traits/trait-smva-integrations.php:194
+#: includes/traits/trait-smva-integrations.php:346
 msgid "License not active."
 msgstr ""
 
-#: includes/traits/trait-smva-agent.php:568
+#: includes/traits/trait-smva-agent.php:570
 msgid "✓ Agent settings saved!"
 msgstr ""
 
-#: includes/traits/trait-smva-agent.php:651
+#: includes/traits/trait-smva-agent.php:653
 msgid "That does not look like a valid URL."
 msgstr ""
 
-#: includes/traits/trait-smva-agent.php:674
+#: includes/traits/trait-smva-agent.php:676
 msgid "Could not reach that website."
 msgstr ""
 
-#: includes/traits/trait-smva-agent.php:689
+#: includes/traits/trait-smva-agent.php:691
 msgid "No pages found at that URL."
 msgstr ""
 
-#: includes/traits/trait-smva-agent.php:754
+#: includes/traits/trait-smva-agent.php:756
 msgid "No pages selected."
 msgstr ""
 
-#: includes/traits/trait-smva-agent.php:786
+#: includes/traits/trait-smva-agent.php:788
 msgid "Could not read any content from the selected pages."
 msgstr ""
 
-#: includes/traits/trait-smva-agent.php:909
+#: includes/traits/trait-smva-agent.php:938
+msgid "Write an invitation, or a greeting, for the widget to say."
+msgstr ""
+
+#: includes/traits/trait-smva-agent.php:966
+msgid "The invitation could not be recorded just now. Save again in a minute."
+msgstr ""
+
+#: includes/traits/trait-smva-agent.php:971
+#: includes/traits/trait-smva-agent.php:982
+msgid "The uploads folder is not writable, so the invitation could not be stored."
+msgstr ""
+
+#: includes/traits/trait-smva-agent.php:1016
 #: includes/traits/trait-smva-license.php:801
 msgid "Missing parameters."
 msgstr ""
 
-#: includes/traits/trait-smva-agent.php:931
+#: includes/traits/trait-smva-agent.php:1038
 msgid "Too many preview requests. Please wait a moment."
 msgstr ""
 
-#: includes/traits/trait-smva-agent.php:934
+#: includes/traits/trait-smva-agent.php:1041
 msgid "TTS API error."
 msgstr ""
 
-#: includes/traits/trait-smva-agent.php:939
+#: includes/traits/trait-smva-agent.php:1046
 msgid "Invalid TTS audio returned by API."
 msgstr ""
 
-#: includes/traits/trait-smva-agent.php:998
+#: includes/traits/trait-smva-agent.php:1105
 msgid "No file uploaded."
 msgstr ""
 
-#: includes/traits/trait-smva-agent.php:1004
+#: includes/traits/trait-smva-agent.php:1111
 msgid "Incomplete file upload data."
 msgstr ""
 
-#: includes/traits/trait-smva-agent.php:1018
+#: includes/traits/trait-smva-agent.php:1125
 msgid "File type not allowed. Use PDF, DOCX, CSV, or TXT."
 msgstr ""
 
-#: includes/traits/trait-smva-agent.php:1023
+#: includes/traits/trait-smva-agent.php:1130
 msgid "File too large. Maximum size is 10MB."
 msgstr ""
 
-#: includes/traits/trait-smva-agent.php:1031
+#: includes/traits/trait-smva-agent.php:1138
 msgid "No active license found."
 msgstr ""
 
@@ -2565,27 +2818,27 @@ msgstr ""
 msgid "HubSpot disconnected."
 msgstr ""
 
-#: includes/traits/trait-smva-integrations.php:113
+#: includes/traits/trait-smva-integrations.php:118
 msgid "Could not connect that Twilio account."
 msgstr ""
 
-#: includes/traits/trait-smva-integrations.php:123
+#: includes/traits/trait-smva-integrations.php:140
 msgid "Phone number connected."
 msgstr ""
 
-#: includes/traits/trait-smva-integrations.php:144
+#: includes/traits/trait-smva-integrations.php:161
 msgid "Could not disconnect. Please try again."
 msgstr ""
 
-#: includes/traits/trait-smva-integrations.php:151
+#: includes/traits/trait-smva-integrations.php:172
 msgid "Phone number disconnected."
 msgstr ""
 
-#: includes/traits/trait-smva-integrations.php:179
+#: includes/traits/trait-smva-integrations.php:355
 msgid "Could not read those transfer settings."
 msgstr ""
 
-#: includes/traits/trait-smva-integrations.php:223
+#: includes/traits/trait-smva-integrations.php:399
 msgid "Could not save transfer settings. Please try again."
 msgstr ""
 
@@ -2633,7 +2886,7 @@ msgid "Company"
 msgstr ""
 
 #: includes/traits/trait-smva-leads.php:276
-#: views/admin-page.php:1675
+#: views/admin-page.php:1690
 msgid "Notes"
 msgstr ""
 
@@ -2789,7 +3042,7 @@ msgid "Not ready yet."
 msgstr ""
 
 #: views/admin-page.php:16
-#: views/admin-page.php:1236
+#: views/admin-page.php:1251
 msgid "Voice & Chat"
 msgstr ""
 
@@ -2842,19 +3095,19 @@ msgstr ""
 
 #: views/admin-page.php:60
 #: views/admin-page.php:125
-#: views/admin-page.php:1509
+#: views/admin-page.php:1524
 msgid "Chat History"
 msgstr ""
 
 #: views/admin-page.php:64
 #: views/admin-page.php:126
-#: views/admin-page.php:1605
+#: views/admin-page.php:1620
 msgid "Voice Summary"
 msgstr ""
 
 #: views/admin-page.php:68
 #: views/admin-page.php:127
-#: views/admin-page.php:1668
+#: views/admin-page.php:1683
 msgid "Leads"
 msgstr ""
 
@@ -2876,7 +3129,7 @@ msgid "System"
 msgstr ""
 
 #: views/admin-page.php:83
-#: views/admin-page.php:1528
+#: views/admin-page.php:1543
 msgid "Health Check"
 msgstr ""
 
@@ -3053,7 +3306,7 @@ msgid "Deactivate"
 msgstr ""
 
 #: views/admin-page.php:221
-#: views/admin-page.php:1554
+#: views/admin-page.php:1569
 msgid "Plan"
 msgstr ""
 
@@ -3228,7 +3481,7 @@ msgstr ""
 
 #: views/admin-page.php:390
 #: views/admin-page.php:398
-#: views/integrations-tab.php:153
+#: views/integrations-tab.php:167
 msgid "Enabled"
 msgstr ""
 
@@ -3334,8 +3587,8 @@ msgid "Recent Sessions"
 msgstr ""
 
 #: views/admin-page.php:497
-#: views/admin-page.php:1615
-#: views/admin-page.php:1675
+#: views/admin-page.php:1630
+#: views/admin-page.php:1690
 msgid "Date"
 msgstr ""
 
@@ -3344,7 +3597,7 @@ msgid "Type"
 msgstr ""
 
 #: views/admin-page.php:497
-#: views/admin-page.php:1615
+#: views/admin-page.php:1630
 msgid "Duration"
 msgstr ""
 
@@ -3897,579 +4150,612 @@ msgstr ""
 msgid "Off by default. Browsers keep it silent until the visitor has clicked somewhere on the page."
 msgstr ""
 
+#: views/admin-page.php:1157
+msgid "Spoken Replies in Chat"
+msgstr ""
+
+#: views/admin-page.php:1158
+msgid "Show a speaker button so visitors can hear chat replies"
+msgstr ""
+
+#: views/admin-page.php:1159
+msgid "Replies are read in the same voice as your calls, only for visitors who turn the speaker on. Needs a plan with voice minutes."
+msgstr ""
+
 #: views/admin-page.php:1160
-#: views/admin-page.php:1163
-msgid "Agent Logo"
+msgid "Start with the speaker on"
+msgstr ""
+
+#: views/admin-page.php:1161
+msgid "Every reply is read aloud until the visitor turns it off with one tap. Their choice is remembered."
+msgstr ""
+
+#: views/admin-page.php:1164
+msgid "Spoken Invitation"
+msgstr ""
+
+#: views/admin-page.php:1165
+msgid "Say a short invitation when the widget offers help"
+msgstr ""
+
+#: views/admin-page.php:1169
+msgid "One or two short sentences; empty uses your greeting. It is recorded once in your agent voice and stored on your site, so playing it costs nothing. Said at most once per visit, and only after the visitor has clicked or tapped on the page, since browsers block sound before that."
 msgstr ""
 
 #: views/admin-page.php:1175
+#: views/admin-page.php:1178
+msgid "Agent Logo"
+msgstr ""
+
+#: views/admin-page.php:1190
 msgid "Choose from Media"
 msgstr ""
 
-#: views/admin-page.php:1179
+#: views/admin-page.php:1194
 msgid "Square image recommended. Leave empty to use default icon."
 msgstr ""
 
-#: views/admin-page.php:1186
+#: views/admin-page.php:1201
 msgid "Widget Theme"
 msgstr ""
 
-#: views/admin-page.php:1187
+#: views/admin-page.php:1202
 msgid "Choose the visual style of your AI widget."
 msgstr ""
 
-#: views/admin-page.php:1192
+#: views/admin-page.php:1207
 msgid "Classic"
 msgstr ""
 
-#: views/admin-page.php:1193
+#: views/admin-page.php:1208
 msgid "Floating"
 msgstr ""
 
-#: views/admin-page.php:1194
+#: views/admin-page.php:1209
 msgid "Soft Round"
 msgstr ""
 
-#: views/admin-page.php:1195
+#: views/admin-page.php:1210
 msgid "Dark Modern"
 msgstr ""
 
-#: views/admin-page.php:1196
+#: views/admin-page.php:1211
 msgid "Glass"
 msgstr ""
 
-#: views/admin-page.php:1197
+#: views/admin-page.php:1212
 msgid "Gradient"
 msgstr ""
 
-#: views/admin-page.php:1198
+#: views/admin-page.php:1213
 msgid "Aurora"
 msgstr ""
 
-#: views/admin-page.php:1199
+#: views/admin-page.php:1214
 msgid "Minimal"
 msgstr ""
 
-#: views/admin-page.php:1219
+#: views/admin-page.php:1234
 msgid "Hello!"
 msgstr ""
 
-#: views/admin-page.php:1220
+#: views/admin-page.php:1235
 msgid "Hi there"
 msgstr ""
 
-#: views/admin-page.php:1228
+#: views/admin-page.php:1243
 msgid "Selected"
 msgstr ""
 
-#: views/admin-page.php:1241
+#: views/admin-page.php:1256
 msgid "Enabled Modes"
 msgstr ""
 
-#: views/admin-page.php:1252
+#: views/admin-page.php:1267
 msgid "Performance"
 msgstr ""
 
-#: views/admin-page.php:1255
+#: views/admin-page.php:1270
 msgid "Frontend Loading"
 msgstr ""
 
-#: views/admin-page.php:1256
+#: views/admin-page.php:1271
 msgid "Load the widget after the page"
 msgstr ""
 
-#: views/admin-page.php:1257
+#: views/admin-page.php:1272
 msgid "The widget is downloaded once your page has finished loading, so it never slows the page down. The chat button appears a moment later. Turn this off to load it with the page."
 msgstr ""
 
-#: views/admin-page.php:1260
+#: views/admin-page.php:1275
 msgid "Event Debug Log"
 msgstr ""
 
-#: views/admin-page.php:1261
+#: views/admin-page.php:1276
 msgid "Keep recent plugin events"
 msgstr ""
 
-#: views/admin-page.php:1262
+#: views/admin-page.php:1277
 msgid "Stores last 50 non-sensitive plugin events for troubleshooting."
 msgstr ""
 
-#: views/admin-page.php:1269
+#: views/admin-page.php:1284
 #: views/onboarding.php:140
 msgid "Privacy"
 msgstr ""
 
-#: views/admin-page.php:1270
+#: views/admin-page.php:1285
 msgid "what is kept, and what visitors are told"
 msgstr ""
 
-#: views/admin-page.php:1274
+#: views/admin-page.php:1289
 msgid "Call Audio"
 msgstr ""
 
-#: views/admin-page.php:1276
+#: views/admin-page.php:1291
 msgid "Off by default. When on, each voice call is kept as audio for 30 days so you can play it back under Voice Summary. When off, no audio is kept — you still get the written transcript (kept 90 days) and the AI summary. Leave it off if callers may share health or other sensitive details."
 msgstr ""
 
-#: views/admin-page.php:1279
+#: views/admin-page.php:1294
 msgid "Recording Notice"
 msgstr ""
 
-#: views/admin-page.php:1280
+#: views/admin-page.php:1295
 msgid "Show a recording notice on the voice tab"
 msgstr ""
 
-#: views/admin-page.php:1281
+#: views/admin-page.php:1296
 msgid "Tells the visitor, in their own language and before they start a call, that the call is transcribed — and recorded, when Save call audio is on. Some places require everyone in a conversation to be told before recording begins — if you turn this off, disclose it somewhere else on your site."
 msgstr ""
 
-#: views/admin-page.php:1288
+#: views/admin-page.php:1303
 msgid "Call Limits"
 msgstr ""
 
-#: views/admin-page.php:1289
+#: views/admin-page.php:1304
 msgid "prevent abuse"
 msgstr ""
 
-#: views/admin-page.php:1294
+#: views/admin-page.php:1309
 msgid "Max Call Duration"
 msgstr ""
 
-#: views/admin-page.php:1295
+#: views/admin-page.php:1310
 msgid "minutes · 0 = off"
 msgstr ""
 
-#: views/admin-page.php:1302
+#: views/admin-page.php:1317
 msgid "Auto-disconnect after this many minutes."
 msgstr ""
 
-#: views/admin-page.php:1306
+#: views/admin-page.php:1321
 msgid "Silence Timeout"
 msgstr ""
 
-#: views/admin-page.php:1307
-#: views/admin-page.php:1319
+#: views/admin-page.php:1322
+#: views/admin-page.php:1334
 msgid "seconds · 0 = off"
 msgstr ""
 
-#: views/admin-page.php:1314
+#: views/admin-page.php:1329
 msgid "Auto-disconnect after this many seconds of silence."
 msgstr ""
 
-#: views/admin-page.php:1318
+#: views/admin-page.php:1333
 msgid "Call Cooldown"
 msgstr ""
 
-#: views/admin-page.php:1326
+#: views/admin-page.php:1341
 msgid "Minimum wait between calls to prevent abuse."
 msgstr ""
 
-#: views/admin-page.php:1340
+#: views/admin-page.php:1355
 msgid "Embed"
 msgstr ""
 
-#: views/admin-page.php:1341
+#: views/admin-page.php:1356
 msgid "The widget shows on every page unless \"Where It Appears\" above is set to shortcode only. Use this shortcode to place it on chosen pages."
 msgstr ""
 
-#: views/admin-page.php:1343
+#: views/admin-page.php:1358
 msgid "Copied!"
 msgstr ""
 
-#: views/admin-page.php:1344
+#: views/admin-page.php:1359
 msgid "Click to copy"
 msgstr ""
 
-#: views/admin-page.php:1363
+#: views/admin-page.php:1378
 msgid "Automation Webhook"
 msgstr ""
 
-#: views/admin-page.php:1364
+#: views/admin-page.php:1379
 msgid "Agentic"
 msgstr ""
 
-#: views/admin-page.php:1366
+#: views/admin-page.php:1381
 msgid "Connect your AI agent to any automation platform (n8n, Make, Zapier). When the agent needs to take an action, it will call your webhook URL and wait for a result."
 msgstr ""
 
-#: views/admin-page.php:1368
+#: views/admin-page.php:1383
 msgid "Webhook URL"
 msgstr ""
 
-#: views/admin-page.php:1368
+#: views/admin-page.php:1383
 msgid "your n8n / Make / Zapier webhook"
 msgstr ""
 
-#: views/admin-page.php:1372
+#: views/admin-page.php:1387
 msgid "Your webhook receives:"
 msgstr ""
 
-#: views/admin-page.php:1372
+#: views/admin-page.php:1387
 msgid "Return:"
 msgstr ""
 
-#: views/admin-page.php:1381
+#: views/admin-page.php:1396
 msgid "Agent Tools"
 msgstr ""
 
-#: views/admin-page.php:1382
+#: views/admin-page.php:1397
 msgid "Define what actions your agent can perform. Each tool triggers your webhook with the tool name and collected parameters."
 msgstr ""
 
-#: views/admin-page.php:1386
+#: views/admin-page.php:1401
 msgid "No tools defined yet. Add a tool below."
 msgstr ""
 
-#: views/admin-page.php:1404
+#: views/admin-page.php:1419
 msgid "Add Tool +"
 msgstr ""
 
-#: views/admin-page.php:1410
+#: views/admin-page.php:1425
 msgid "Add Tool"
 msgstr ""
 
-#: views/admin-page.php:1412
+#: views/admin-page.php:1427
 msgid "Tool Name"
 msgstr ""
 
-#: views/admin-page.php:1412
+#: views/admin-page.php:1427
 msgid "lowercase, no spaces"
 msgstr ""
 
-#: views/admin-page.php:1413
+#: views/admin-page.php:1428
 msgid "e.g. book_appointment"
 msgstr ""
 
-#: views/admin-page.php:1416
+#: views/admin-page.php:1431
 msgid "Description"
 msgstr ""
 
-#: views/admin-page.php:1416
+#: views/admin-page.php:1431
 msgid "tell the agent when to use this tool"
 msgstr ""
 
-#: views/admin-page.php:1417
+#: views/admin-page.php:1432
 msgid "Use this tool to book, update, or cancel an appointment..."
 msgstr ""
 
-#: views/admin-page.php:1420
+#: views/admin-page.php:1435
 msgid "Thinking Message"
 msgstr ""
 
-#: views/admin-page.php:1420
+#: views/admin-page.php:1435
 msgid "shown while processing"
 msgstr ""
 
-#: views/admin-page.php:1421
+#: views/admin-page.php:1436
 msgid "Let me check availability..."
 msgstr ""
 
-#: views/admin-page.php:1425
+#: views/admin-page.php:1440
 msgid "Parameters"
 msgstr ""
 
-#: views/admin-page.php:1426
+#: views/admin-page.php:1441
 msgid "Add Parameter +"
 msgstr ""
 
-#: views/admin-page.php:1456
+#: views/admin-page.php:1471
 msgid "Email a Caller"
 msgstr ""
 
-#: views/admin-page.php:1457
+#: views/admin-page.php:1472
 msgid "Write the things your agent is allowed to email someone who asks for them on a call — a price list, a brochure, your opening hours. The agent will only ever offer what you list here, and it will never claim it sent something unless it actually went out."
 msgstr ""
 
-#: views/admin-page.php:1462
+#: views/admin-page.php:1477
 msgid "Add Document +"
 msgstr ""
 
-#: views/admin-page.php:1470
+#: views/admin-page.php:1485
 msgid "Title"
 msgstr ""
 
-#: views/admin-page.php:1470
+#: views/admin-page.php:1485
 msgid "the agent says this out loud"
 msgstr ""
 
-#: views/admin-page.php:1471
+#: views/admin-page.php:1486
 msgid "e.g. Price list"
 msgstr ""
 
-#: views/admin-page.php:1474
+#: views/admin-page.php:1489
 msgid "Also matches"
 msgstr ""
 
-#: views/admin-page.php:1474
+#: views/admin-page.php:1489
 msgid "comma separated — other ways callers ask for this"
 msgstr ""
 
-#: views/admin-page.php:1475
+#: views/admin-page.php:1490
 msgid "pricing, cost, how much, rates"
 msgstr ""
 
-#: views/admin-page.php:1478
+#: views/admin-page.php:1493
 msgid "What to send"
 msgstr ""
 
-#: views/admin-page.php:1478
+#: views/admin-page.php:1493
 msgid "plain text — line breaks are kept"
 msgstr ""
 
-#: views/admin-page.php:1479
+#: views/admin-page.php:1494
 msgid "Starter — $39/month"
 msgstr ""
 
-#: views/admin-page.php:1479
+#: views/admin-page.php:1494
 msgid "100 minutes included"
 msgstr ""
 
-#: views/admin-page.php:1479
+#: views/admin-page.php:1494
 msgid "Pro — $79/month"
 msgstr ""
 
-#: views/admin-page.php:1479
+#: views/admin-page.php:1494
 msgid "300 minutes included"
 msgstr ""
 
-#: views/admin-page.php:1482
+#: views/admin-page.php:1497
 msgid "Save Document"
 msgstr ""
 
-#: views/admin-page.php:1492
+#: views/admin-page.php:1507
 msgid "Recognise returning callers"
 msgstr ""
 
-#: views/admin-page.php:1492
+#: views/admin-page.php:1507
 msgid "phone calls only"
 msgstr ""
 
-#: views/admin-page.php:1493
+#: views/admin-page.php:1508
 msgid "Matches the number they are calling from against past enquiries, so the agent has context. It will never greet someone by name before they say who they are — the person holding a phone today may not be who called last time. Leave this off if your callers share a line."
 msgstr ""
 
-#: views/admin-page.php:1500
+#: views/admin-page.php:1515
 #: views/appointments-tab.php:301
-#: views/integrations-tab.php:188
+#: views/integrations-tab.php:202
+#: views/integrations-tab.php:411
 #: views/requests-tab.php:106
 msgid "Save"
 msgstr ""
 
-#: views/admin-page.php:1511
+#: views/admin-page.php:1526
 msgid "Search..."
 msgstr ""
 
-#: views/admin-page.php:1515
+#: views/admin-page.php:1530
 msgid "All chat conversations from your AI widget."
 msgstr ""
 
-#: views/admin-page.php:1517
+#: views/admin-page.php:1532
 msgid "No chat history yet."
 msgstr ""
 
-#: views/admin-page.php:1531
+#: views/admin-page.php:1546
 msgid "Checks plugin configuration, license/quota API connectivity, and WebSocket configuration. Browser microphone playback still needs a frontend test."
 msgstr ""
 
-#: views/admin-page.php:1533
+#: views/admin-page.php:1548
 msgid "Click Run Check to start."
 msgstr ""
 
-#: views/admin-page.php:1538
+#: views/admin-page.php:1553
 msgid "Recent Plugin Events"
 msgstr ""
 
-#: views/admin-page.php:1539
+#: views/admin-page.php:1554
 msgid "Clear"
 msgstr ""
 
-#: views/admin-page.php:1549
+#: views/admin-page.php:1564
 msgid "Plugin version"
 msgstr ""
 
-#: views/admin-page.php:1550
+#: views/admin-page.php:1565
 msgid "WordPress version"
 msgstr ""
 
-#: views/admin-page.php:1551
+#: views/admin-page.php:1566
 msgid "PHP version"
 msgstr ""
 
-#: views/admin-page.php:1552
+#: views/admin-page.php:1567
 msgid "Site address"
 msgstr ""
 
-#: views/admin-page.php:1553
+#: views/admin-page.php:1568
 msgid "Site language"
 msgstr ""
 
-#: views/admin-page.php:1559
-#: views/admin-page.php:1596
+#: views/admin-page.php:1574
+#: views/admin-page.php:1611
 msgid "Send Feedback"
 msgstr ""
 
-#: views/admin-page.php:1561
+#: views/admin-page.php:1576
 msgid "Found something broken, or thought of something missing? This goes straight to the people who build the plugin."
 msgstr ""
 
-#: views/admin-page.php:1565
+#: views/admin-page.php:1580
 msgid "What is this about?"
 msgstr ""
 
-#: views/admin-page.php:1567
+#: views/admin-page.php:1582
 msgid "Something is not working"
 msgstr ""
 
-#: views/admin-page.php:1568
+#: views/admin-page.php:1583
 msgid "An idea or request"
 msgstr ""
 
-#: views/admin-page.php:1569
+#: views/admin-page.php:1584
 msgid "A question"
 msgstr ""
 
-#: views/admin-page.php:1573
+#: views/admin-page.php:1588
 msgid "Your email, if you would like a reply"
 msgstr ""
 
-#: views/admin-page.php:1579
+#: views/admin-page.php:1594
 msgid "Your message"
 msgstr ""
 
-#: views/admin-page.php:1580
+#: views/admin-page.php:1595
 msgid "What happened, and what did you expect instead? For an idea, what would you like to be able to do?"
 msgstr ""
 
-#: views/admin-page.php:1585
+#: views/admin-page.php:1600
 msgid "Include technical details (recommended — most bugs cannot be traced without them)"
 msgstr ""
 
-#: views/admin-page.php:1591
+#: views/admin-page.php:1606
 msgid "Exactly this, and nothing else. No customer data, no conversations, no recordings."
 msgstr ""
 
-#: views/admin-page.php:1597
+#: views/admin-page.php:1612
 msgid "Sending..."
 msgstr ""
 
-#: views/admin-page.php:1606
+#: views/admin-page.php:1621
 msgid "Review voice sessions, play recordings, and generate AI summaries of what was discussed."
 msgstr ""
 
-#: views/admin-page.php:1608
+#: views/admin-page.php:1623
 msgid "From"
 msgstr ""
 
-#: views/admin-page.php:1609
+#: views/admin-page.php:1624
 msgid "To"
 msgstr ""
 
-#: views/admin-page.php:1610
+#: views/admin-page.php:1625
 msgid "Search"
 msgstr ""
 
-#: views/admin-page.php:1615
+#: views/admin-page.php:1630
 msgid "Turns"
 msgstr ""
 
-#: views/admin-page.php:1615
+#: views/admin-page.php:1630
 msgid "Summary"
 msgstr ""
 
-#: views/admin-page.php:1615
+#: views/admin-page.php:1630
 msgid "Actions"
 msgstr ""
 
-#: views/admin-page.php:1616
+#: views/admin-page.php:1631
 msgid "Click Search to load sessions."
 msgstr ""
 
-#: views/admin-page.php:1624
+#: views/admin-page.php:1639
 msgid "Session Transcript"
 msgstr ""
 
-#: views/admin-page.php:1630
+#: views/admin-page.php:1645
 msgid "AI Summary"
 msgstr ""
 
-#: views/admin-page.php:1644
+#: views/admin-page.php:1659
 msgid "Lead Notifications"
 msgstr ""
 
-#: views/admin-page.php:1645
+#: views/admin-page.php:1660
 msgid "email me new leads"
 msgstr ""
 
-#: views/admin-page.php:1649
+#: views/admin-page.php:1664
 msgid "Email Alerts"
 msgstr ""
 
-#: views/admin-page.php:1650
+#: views/admin-page.php:1665
 msgid "Email me when a new lead comes in"
 msgstr ""
 
-#: views/admin-page.php:1651
+#: views/admin-page.php:1666
 msgid "Sent the moment a visitor shares an email or phone number — no automation setup required."
 msgstr ""
 
-#: views/admin-page.php:1654
+#: views/admin-page.php:1669
 msgid "Send Notifications To"
 msgstr ""
 
-#: views/admin-page.php:1656
+#: views/admin-page.php:1671
 msgid "Leave blank to use your WordPress admin email."
 msgstr ""
 
-#: views/admin-page.php:1671
+#: views/admin-page.php:1686
 msgid "Export CSV"
 msgstr ""
 
-#: views/admin-page.php:1675
+#: views/admin-page.php:1690
 msgid "Source"
 msgstr ""
 
-#: views/admin-page.php:1699
+#: views/admin-page.php:1714
 #: views/onboarding.php:172
 msgid "What kind of business is this?"
 msgstr ""
 
-#: views/admin-page.php:1700
+#: views/admin-page.php:1715
 msgid "Your agent follows safety rules for your industry, and you can start from settings that suit it. You see every change before it is made."
 msgstr ""
 
-#: views/admin-page.php:1702
+#: views/admin-page.php:1717
 msgid "Close"
 msgstr ""
 
-#: views/admin-page.php:1713
+#: views/admin-page.php:1728
 #: views/onboarding.php:87
 #: views/onboarding.php:287
 msgid "Continue"
 msgstr ""
 
-#: views/admin-page.php:1721
+#: views/admin-page.php:1736
 #: views/onboarding.php:176
 msgid "Ticked items will change. Nothing else will."
 msgstr ""
 
-#: views/admin-page.php:1726
+#: views/admin-page.php:1741
 #: views/onboarding.php:284
 msgid "Back"
 msgstr ""
 
-#: views/admin-page.php:1739
+#: views/admin-page.php:1754
 msgid "Choose Your Plan"
 msgstr ""
 
-#: views/admin-page.php:1740
+#: views/admin-page.php:1755
 msgid "Upgrade to unlock full voice & chat capabilities"
 msgstr ""
 
-#: views/admin-page.php:1747
+#: views/admin-page.php:1762
 msgid "Loading plans..."
 msgstr ""
 
-#: views/admin-page.php:1751
+#: views/admin-page.php:1766
 msgid "Secure payment via Stripe · Cancel anytime · License key sent by email after payment"
 msgstr ""
 
@@ -4602,7 +4888,7 @@ msgid "Offer a confirmation call"
 msgstr ""
 
 #: views/appointments-tab.php:147
-msgid "The agent calls the day before, says it is your virtual assistant, and confirms, moves or cancels the appointment. Voicemail gets a short message. Uses your voice minutes and Twilio call time."
+msgid "The agent calls the day before, says it is your virtual assistant, and confirms, moves or cancels the appointment. Voicemail gets a short message. Uses your voice minutes and Twilio call time. Shows your business number once you verify it under Integrations &rarr; Use your business number."
 msgstr ""
 
 #: views/appointments-tab.php:154
@@ -4795,12 +5081,12 @@ msgid "Outlook Calendar"
 msgstr ""
 
 #: views/appointments-tab.php:357
-#: views/integrations-tab.php:130
+#: views/integrations-tab.php:144
 msgid "Coming soon"
 msgstr ""
 
 #: views/appointments-tab.php:359
-#: views/integrations-tab.php:132
+#: views/integrations-tab.php:146
 msgid "Coming Soon"
 msgstr ""
 
@@ -4812,231 +5098,349 @@ msgstr ""
 msgid "Exactly what the agent will offer over the next 7 days, after your hours, minimum notice and any calendar conflicts are applied."
 msgstr ""
 
-#: views/integrations-tab.php:55
+#: views/integrations-tab.php:69
 msgid "CRM Integrations"
 msgstr ""
 
-#: views/integrations-tab.php:56
+#: views/integrations-tab.php:70
 msgid "Connect your CRM to automatically sync leads captured by the voice and chat widget."
 msgstr ""
 
-#: views/integrations-tab.php:72
+#: views/integrations-tab.php:86
 msgid "Sync leads to HubSpot Contacts automatically"
 msgstr ""
 
-#: views/integrations-tab.php:77
+#: views/integrations-tab.php:91
 msgid "Leads are syncing to your HubSpot account."
 msgstr ""
 
-#: views/integrations-tab.php:82
+#: views/integrations-tab.php:96
 msgid "Private App Token"
 msgstr ""
 
 #. translators: %s: link to the HubSpot private-apps page, with its own label
-#: views/integrations-tab.php:95
+#: views/integrations-tab.php:109
 #, php-format
 msgid "Get your token from HubSpot: %s"
 msgstr ""
 
-#: views/integrations-tab.php:97
+#: views/integrations-tab.php:111
 msgid "Settings &rarr; Integrations &rarr; Private Apps &rarr; Create a private app"
 msgstr ""
 
 #. translators: 1: first required API scope, 2: second required API scope
-#: views/integrations-tab.php:108
+#: views/integrations-tab.php:122
 #, php-format
 msgid "Required scopes: %1$s and %2$s"
 msgstr ""
 
-#: views/integrations-tab.php:138
+#: views/integrations-tab.php:152
 msgid "Store Assistant"
 msgstr ""
 
-#: views/integrations-tab.php:139
+#: views/integrations-tab.php:153
 msgid "Let the agent answer order-status and product questions from your own WooCommerce store data."
 msgstr ""
 
-#: views/integrations-tab.php:159
+#: views/integrations-tab.php:173
 msgid "Order status and product lookup, answered from your live store data."
 msgstr ""
 
-#: views/integrations-tab.php:160
+#: views/integrations-tab.php:174
 msgid "Install and activate WooCommerce on this site to use this feature."
 msgstr ""
 
-#: views/integrations-tab.php:171
+#: views/integrations-tab.php:185
 msgid "The agent can look up order status and search products."
 msgstr ""
 
-#: views/integrations-tab.php:172
+#: views/integrations-tab.php:186
 msgid "Adds two tools to your agent: order status lookup and product search."
 msgstr ""
 
-#: views/integrations-tab.php:176
+#: views/integrations-tab.php:190
 msgid "Disable"
 msgstr ""
 
-#: views/integrations-tab.php:176
+#: views/integrations-tab.php:190
 msgid "Enable"
 msgstr ""
 
-#: views/integrations-tab.php:177
-#: views/integrations-tab.php:189
-#: views/integrations-tab.php:390
+#: views/integrations-tab.php:191
+#: views/integrations-tab.php:203
+#: views/integrations-tab.php:539
 msgid "Saving&hellip;"
 msgstr ""
 
-#: views/integrations-tab.php:184
+#: views/integrations-tab.php:198
 msgid "Coupons the agent may offer"
 msgstr ""
 
-#: views/integrations-tab.php:186
+#: views/integrations-tab.php:200
 msgid "WELCOME10, FREESHIP"
 msgstr ""
 
-#: views/integrations-tab.php:192
+#: views/integrations-tab.php:206
 msgid "Existing WooCommerce coupon codes, separated by commas. Leave empty and the agent never mentions a discount. Only codes listed here can be applied from a chat link — no other code works, even if someone edits the link."
 msgstr ""
 
-#: views/integrations-tab.php:203
+#: views/integrations-tab.php:217
 msgid "Searched for, not found"
 msgstr ""
 
-#: views/integrations-tab.php:204
+#: views/integrations-tab.php:218
 msgid "What visitors asked the agent for that your catalog could not answer — either demand you do not stock, or products named differently than people search for them."
 msgstr ""
 
-#: views/integrations-tab.php:222
+#: views/integrations-tab.php:236
 msgid "Let your agent answer real calls to a phone number you own. You connect your own Twilio account and pay Twilio directly for call minutes and number rental &mdash; StudioMeta never bills you for those. Talk time counts against the same monthly voice minutes as the widget."
 msgstr ""
 
-#: views/integrations-tab.php:243
+#: views/integrations-tab.php:257
 msgid "Answer inbound calls to your own phone number"
 msgstr ""
 
 #. translators: %s: link to the License tab, with its own label
-#: views/integrations-tab.php:253
+#: views/integrations-tab.php:267
 #, php-format
 msgid "Phone answering is available on paid plans. %s to connect a number."
 msgstr ""
 
-#: views/integrations-tab.php:255
+#: views/integrations-tab.php:269
 msgid "Upgrade your plan"
 msgstr ""
 
 #. translators: %s: the connected phone number
-#: views/integrations-tab.php:271
+#: views/integrations-tab.php:285
 #, php-format
 msgid "Answering calls to %s"
 msgstr ""
 
-#: views/integrations-tab.php:285
+#: views/integrations-tab.php:299
 msgid "Account SID"
 msgstr ""
 
-#: views/integrations-tab.php:289
+#: views/integrations-tab.php:303
 msgid "Auth Token"
 msgstr ""
 
-#: views/integrations-tab.php:290
+#: views/integrations-tab.php:304
 msgid "Your Twilio auth token"
 msgstr ""
 
-#: views/integrations-tab.php:293
+#: views/integrations-tab.php:307
 msgid "Phone Number"
 msgstr ""
 
-#: views/integrations-tab.php:300
+#: views/integrations-tab.php:309
+msgid "Your Twilio numbers"
+msgstr ""
+
+#: views/integrations-tab.php:313
+msgid "Find my Twilio numbers"
+msgstr ""
+
+#: views/integrations-tab.php:314
+msgid "Enter your Account SID and Auth Token, then pick your number from the list instead of typing it."
+msgstr ""
+
+#: views/integrations-tab.php:319
 msgid "Verifying&hellip;"
 msgstr ""
 
 #. translators: 1: link to the Twilio Console, 2: example phone number in E.164 format
-#: views/integrations-tab.php:308
+#: views/integrations-tab.php:327
 #, php-format
 msgid "Find your Account SID and Auth Token on the %1$s dashboard. Enter the number in E.164 format, e.g. %2$s."
 msgstr ""
 
-#: views/integrations-tab.php:310
+#: views/integrations-tab.php:329
 msgid "Twilio Console"
 msgstr ""
 
-#: views/integrations-tab.php:322
+#: views/integrations-tab.php:349
+msgid "Finish setup in Twilio: we could not set the webhook on your number automatically"
+msgstr ""
+
+#: views/integrations-tab.php:351
+msgid "Webhook: set on your number automatically. Nothing to paste."
+msgstr ""
+
+#: views/integrations-tab.php:353
+msgid "Manual webhook setup (not usually needed: connecting sets it for you)"
+msgstr ""
+
+#: views/integrations-tab.php:357
 msgid "Webhook URL &mdash; paste this into Twilio"
 msgstr ""
 
 #. translators: 1: the Twilio setting's name, 2: the "Webhook" option, 3: the "HTTP POST" method
-#: views/integrations-tab.php:332
+#: views/integrations-tab.php:367
 #, php-format
 msgid "In the Twilio Console open your number, and under %1$s choose %2$s, paste this URL, and set the method to %3$s."
 msgstr ""
 
-#: views/integrations-tab.php:333
+#: views/integrations-tab.php:368
 msgid "Voice &rarr; A call comes in"
 msgstr ""
 
-#: views/integrations-tab.php:348
+#: views/integrations-tab.php:384
+msgid "Use your business number"
+msgstr ""
+
+#: views/integrations-tab.php:389
+msgid "Keep the number your customers already call. Forward it to your agent, with no need to move it to Twilio."
+msgstr ""
+
+#: views/integrations-tab.php:395
+msgid "Your business number"
+msgstr ""
+
+#: views/integrations-tab.php:400
+msgid "When should the agent answer?"
+msgstr ""
+
+#: views/integrations-tab.php:403
+msgid "Only when I don't pick up or the line is busy (recommended)"
+msgstr ""
+
+#: views/integrations-tab.php:412
+msgid "Stop using it"
+msgstr ""
+
+#: views/integrations-tab.php:418
+msgid "Turn on forwarding from your phone"
+msgstr ""
+
+#: views/integrations-tab.php:419
+msgid "Who provides your business number?"
+msgstr ""
+
+#: views/integrations-tab.php:421
+msgid "Choose your phone company"
+msgstr ""
+
+#: views/integrations-tab.php:427
+msgid "On your business phone, dial:"
+msgstr ""
+
+#: views/integrations-tab.php:433
+msgid "Your agent"
+msgstr ""
+
+#: views/integrations-tab.php:439
+msgid "Three ways to enter a code: tap Dial if you are reading this on the phone with your business number, scan its QR code with that phone's camera if you are on a computer, or copy it and type it in."
+msgstr ""
+
+#: views/integrations-tab.php:443
+msgid "How to turn forwarding off later"
+msgstr ""
+
+#: views/integrations-tab.php:450
+msgid "Test it"
+msgstr ""
+
+#: views/integrations-tab.php:451
+msgid "Click Start, then call your business number from another phone. If you chose \"only when I don't pick up\", let it ring without answering. Your agent should answer."
+msgstr ""
+
+#: views/integrations-tab.php:453
+msgid "Start the test"
+msgstr ""
+
+#: views/integrations-tab.php:460
+msgid "Optional: show your business number on appointment confirmation calls"
+msgstr ""
+
+#: views/integrations-tab.php:461
+msgid "Only needed if you turn on confirmation calls under Appointments. Those calls normally show your Twilio number; verify your business number once and they show the number your customers know. Urgent alerts, transferred calls and all texts still use your Twilio number. Some carriers may still label these calls."
+msgstr ""
+
+#: views/integrations-tab.php:462
+msgid "Verified. Calls from your agent show your business number."
+msgstr ""
+
+#: views/integrations-tab.php:465
+msgid "Verify my business number"
+msgstr ""
+
+#: views/integrations-tab.php:469
+msgid "Twilio is calling your business number now. Answer it and type this code on the keypad:"
+msgstr ""
+
+#. translators: %s: link to Twilio's number porting guide
+#: views/integrations-tab.php:482
+#, php-format
+msgid "Advanced: you can also move (port) your number into Twilio entirely, see %s. It takes 1&ndash;4 weeks, needs your carrier account details, and your phone stops ringing for that number afterwards, so most businesses are better off forwarding."
+msgstr ""
+
+#: views/integrations-tab.php:483
+msgid "Twilio's porting guide"
+msgstr ""
+
+#: views/integrations-tab.php:497
 msgid "Transfer to a human"
 msgstr ""
 
-#: views/integrations-tab.php:349
+#: views/integrations-tab.php:498
 msgid "Let the agent hand a call to a person when the caller asks for one"
 msgstr ""
 
-#: views/integrations-tab.php:355
+#: views/integrations-tab.php:504
 msgid "Allow the agent to transfer calls"
 msgstr ""
 
-#: views/integrations-tab.php:362
+#: views/integrations-tab.php:511
 msgid "Add department +"
 msgstr ""
 
-#: views/integrations-tab.php:366
+#: views/integrations-tab.php:515
 msgid "Ring for"
 msgstr ""
 
-#: views/integrations-tab.php:369
+#: views/integrations-tab.php:518
 msgid "seconds before giving up and returning the caller to the agent"
 msgstr ""
 
 #. translators: %s: example phone number in E.164 format
-#: views/integrations-tab.php:378
+#: views/integrations-tab.php:527
 #, php-format
 msgid "Calls are dialled out on your own Twilio account and billed by Twilio. The person picking up sees your Twilio number, not the caller&rsquo;s &mdash; the agent is told to capture the caller&rsquo;s details first. Enter every number in E.164 format, e.g. %s."
 msgstr ""
 
-#: views/integrations-tab.php:389
+#: views/integrations-tab.php:538
 msgid "Save transfer settings"
 msgstr ""
 
-#: views/integrations-tab.php:402
+#: views/integrations-tab.php:551
 msgid "Urgent alerts"
 msgstr ""
 
-#: views/integrations-tab.php:403
+#: views/integrations-tab.php:552
 msgid "Tell your team right away, at any hour, when the agent marks a request urgent"
 msgstr ""
 
-#: views/integrations-tab.php:409
+#: views/integrations-tab.php:558
 msgid "Send me urgent alerts"
 msgstr ""
 
-#: views/integrations-tab.php:417
+#: views/integrations-tab.php:566
 msgid "On-call number"
 msgstr ""
 
-#: views/integrations-tab.php:422
+#: views/integrations-tab.php:571
 msgid "This phone gets a call at any hour, even at night, plus a text with the caller&rsquo;s number. Both come from your own Twilio number and are billed by Twilio. Use a mobile, in E.164 format, and not the number your agent answers. On US numbers, texts may be blocked unless your number is registered for A2P messaging, so do not rely on the text alone."
 msgstr ""
 
-#: views/integrations-tab.php:425
+#: views/integrations-tab.php:574
 msgid "The agent decides what is urgent from the rules for your business type, so an alert is not guaranteed for every request. Your agent only tells a caller the team was alerted when an alert was confirmed sent. Dental, clinic and law firm alerts leave out what the person said, which stays in your Leads tab. Mute settings on Telegram can silence the group, so test this before you rely on it."
 msgstr ""
 
-#: views/integrations-tab.php:430
+#: views/integrations-tab.php:579
 msgid "Save alert settings"
 msgstr ""
 
-#: views/integrations-tab.php:431
+#: views/integrations-tab.php:580
 msgid "Send test alert"
 msgstr ""
 

@@ -1153,6 +1153,21 @@ if ( ! defined( 'ABSPATH' ) ) exit;
                     <input type="hidden" name="smva_tease_sound" value="0"><label class="smva-toggle-label"><input type="checkbox" name="smva_tease_sound" value="1" <?php checked( get_option( 'smva_tease_sound', '0' ), '1' ); ?>> <?php esc_html_e( 'Play a soft chime when the call offer appears', 'studiometa-voice-ai' ); ?></label>
                     <p class="smva-hint"><?php esc_html_e( 'Off by default. Browsers keep it silent until the visitor has clicked somewhere on the page.', 'studiometa-voice-ai' ); ?></p>
                 </div>
+                <div class="smva-field">
+                    <label><?php esc_html_e( 'Spoken Replies in Chat', 'studiometa-voice-ai' ); ?></label>
+                    <input type="hidden" name="smva_chat_speech" value="0"><label class="smva-toggle-label"><input type="checkbox" name="smva_chat_speech" value="1" <?php checked( get_option( 'smva_chat_speech', '1' ), '1' ); ?>> <?php esc_html_e( 'Show a speaker button so visitors can hear chat replies', 'studiometa-voice-ai' ); ?></label>
+                    <p class="smva-hint"><?php esc_html_e( 'Replies are read in the same voice as your calls, only for visitors who turn the speaker on. Needs a plan with voice minutes.', 'studiometa-voice-ai' ); ?></p>
+                    <input type="hidden" name="smva_chat_speech_default" value="0"><label class="smva-toggle-label" style="margin-top:8px"><input type="checkbox" name="smva_chat_speech_default" value="1" <?php checked( get_option( 'smva_chat_speech_default', '0' ), '1' ); ?>> <?php esc_html_e( 'Start with the speaker on', 'studiometa-voice-ai' ); ?></label>
+                    <p class="smva-hint"><?php esc_html_e( 'Every reply is read aloud until the visitor turns it off with one tap. Their choice is remembered.', 'studiometa-voice-ai' ); ?></p>
+                </div>
+                <div class="smva-field">
+                    <label><?php esc_html_e( 'Spoken Invitation', 'studiometa-voice-ai' ); ?></label>
+                    <input type="hidden" name="smva_spoken_invite" value="0"><label class="smva-toggle-label"><input type="checkbox" name="smva_spoken_invite" value="1" <?php checked( get_option( 'smva_spoken_invite', '0' ), '1' ); ?>> <?php esc_html_e( 'Say a short invitation when the widget offers help', 'studiometa-voice-ai' ); ?></label>
+                    <input type="text" name="smva_invite_text" class="smva-input" maxlength="300" style="margin-top:8px" value="<?php echo esc_attr( get_option( 'smva_invite_text', '' ) ); ?>" placeholder="<?php echo esc_attr( get_option( 'smva_greeting', '' ) ); ?>">
+                    <?php $smva_invite_url = $this->invite_audio_url(); ?>
+                    <audio id="smva-invite-audio" controls preload="none" style="margin-top:8px;height:32px;<?php echo $smva_invite_url ? '' : 'display:none'; ?>" src="<?php echo esc_url( $smva_invite_url ); ?>"></audio>
+                    <p class="smva-hint"><?php esc_html_e( 'One or two short sentences; empty uses your greeting. It is recorded once in your agent voice and stored on your site, so playing it costs nothing. Said at most once per visit, and only after the visitor has clicked or tapped on the page, since browsers block sound before that.', 'studiometa-voice-ai' ); ?></p>
+                </div>
             </div>
         </div>
 

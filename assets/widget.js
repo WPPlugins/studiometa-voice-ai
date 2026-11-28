@@ -68,6 +68,16 @@
         // makes noise unprompted is not a default anyone asked for. Arrives
         // as '1' or '' (see recordingNotice above), so plain truthiness.
         teaseSound: !!cfg.teaseSound,
+        // The speaker button in the chat header: the owner decides whether it
+        // is offered, the visitor whether it is on. Missing (an install that
+        // predates the setting) means not offered.
+        chatSpeech: !!cfg.chatSpeech,
+        // The owner's choice of where the speaker starts, for a visitor who
+        // has not chosen yet. Their own choice always wins once made.
+        chatSpeechDefault: !!cfg.chatSpeechDefault,
+        // A recording kept in the site's uploads, said with the offer card.
+        inviteAudio: typeof cfg.inviteAudio === 'string' ? cfg.inviteAudio : '',
+        inviteText: typeof cfg.inviteText === 'string' ? cfg.inviteText : '',
     };
 
     const isRTL = CONFIG.lang === 'fa' || CONFIG.lang === 'ar';
@@ -124,7 +134,7 @@
             connecting: 'Connecting...', typing: 'Typing...',
             voice: 'Voice', chat: 'Chat', talk: 'Talk', ask_anything: 'Ask me anything',
             start_call: 'Start Call', end_call: 'End Call',
-            voice_assistant: 'Voice assistant', not_now: 'Not now', start_chat: 'Start chat',
+            voice_assistant: 'Voice assistant', not_now: 'Not now', speak_on: 'Read replies aloud', speak_off: 'Stop reading replies aloud', start_chat: 'Start chat',
             placeholder: 'Type a message...',
             speak_hint: '🎙️ Say something to start...',
             upgrade_title: 'Upgrade to continue',
@@ -158,7 +168,7 @@
             connecting: 'در حال اتصال...', typing: 'در حال تایپ...',
             voice: 'صوتی', chat: 'چت', talk: 'گفتگو', ask_anything: 'هر سؤالی دارید بپرسید',
             start_call: 'شروع تماس', end_call: 'پایان تماس',
-            voice_assistant: 'دستیار صوتی', not_now: 'الان نه', start_chat: 'شروع گفتگو',
+            voice_assistant: 'دستیار صوتی', not_now: 'الان نه', speak_on: 'خواندن پاسخ‌ها با صدا', speak_off: 'قطع صدای پاسخ‌ها', start_chat: 'شروع گفتگو',
             placeholder: 'پیام خود را بنویسید...',
             speak_hint: '🎙️ چیزی بگویید تا شروع شود...',
             upgrade_title: 'برای ادامه ارتقا دهید',
@@ -192,7 +202,7 @@
             connecting: 'جار الاتصال...', typing: 'يكتب...',
             voice: 'صوت', chat: 'دردشة', talk: 'تحدث', ask_anything: 'اسألني أي شيء',
             start_call: 'بدء المكالمة', end_call: 'إنهاء المكالمة',
-            voice_assistant: 'المساعد الصوتي', not_now: 'ليس الآن', start_chat: 'بدء الدردشة',
+            voice_assistant: 'المساعد الصوتي', not_now: 'ليس الآن', speak_on: 'قراءة الردود بصوت عالٍ', speak_off: 'إيقاف قراءة الردود', start_chat: 'بدء الدردشة',
             placeholder: 'اكتب رسالة...',
             speak_hint: '🎙️ قل شيئاً للبدء...',
             upgrade_title: 'قم بالترقية للمتابعة',
@@ -226,7 +236,7 @@
             connecting: 'Connexion...', typing: 'En train d\'écrire...',
             voice: 'Voix', chat: 'Chat', talk: 'Parler', ask_anything: 'Posez-moi une question',
             start_call: 'Démarrer', end_call: 'Terminer',
-            voice_assistant: 'Assistant vocal', not_now: 'Plus tard', start_chat: 'Démarrer le chat',
+            voice_assistant: 'Assistant vocal', not_now: 'Plus tard', speak_on: 'Lire les réponses à voix haute', speak_off: 'Ne plus lire les réponses', start_chat: 'Démarrer le chat',
             placeholder: 'Tapez un message...',
             speak_hint: '🎙️ Dites quelque chose pour commencer...',
             upgrade_title: 'Passez à la version supérieure',
@@ -260,7 +270,7 @@
             connecting: 'Conectando...', typing: 'Escribiendo...',
             voice: 'Voz', chat: 'Chat', talk: 'Hablar', ask_anything: 'Pregúntame lo que quieras',
             start_call: 'Iniciar llamada', end_call: 'Terminar',
-            voice_assistant: 'Asistente de voz', not_now: 'Ahora no', start_chat: 'Iniciar chat',
+            voice_assistant: 'Asistente de voz', not_now: 'Ahora no', speak_on: 'Leer las respuestas en voz alta', speak_off: 'Dejar de leer las respuestas', start_chat: 'Iniciar chat',
             placeholder: 'Escribe un mensaje...',
             speak_hint: '🎙️ Di algo para empezar...',
             upgrade_title: 'Actualiza para continuar',
@@ -845,6 +855,8 @@
     const WAVES_SVG = '<svg id="smva-waves" viewBox="0 0 100 100" aria-hidden="true"><path d="M62 30a28 28 0 0 1 0 40"/><path d="M70 22a40 40 0 0 1 0 56"/></svg>';
     const END_IC = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
     const SEND_IC = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>';
+    const SPK_ON_IC = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>';
+    const SPK_OFF_IC = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>';
     const CLOSE_IC = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
 
     function h(id) { return document.getElementById(id); }
@@ -1254,6 +1266,10 @@
             '.smva-hs{font-size:11px;opacity:.8;display:flex;align-items:center;gap:4px}',
             '.smva-hs::before{content:"";width:6px;height:6px;border-radius:50%;background:#4ade80;display:inline-block}',
             '.smva-x{background:rgba(255,255,255,.15);border:none;color:#fff;cursor:pointer;padding:5px;border-radius:6px;opacity:.85;display:flex;align-items:center;justify-content:center;transition:all .15s}.smva-x:hover{opacity:1;background:rgba(255,255,255,.25)}',
+            // The speaker shares .smva-x so every theme that restyles the close
+            // button restyles it too; only its on and playing states are its own.
+            '.smva-spk{opacity:.6}.smva-spk[aria-pressed="true"]{opacity:1;box-shadow:inset 0 0 0 1.5px currentColor}.smva-spk.smva-spk-hide{display:none}',
+            '.smva-spk.smva-spk-live svg{animation:smvaSpkPulse 1s ease-in-out infinite}@keyframes smvaSpkPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}',
             '.smva-tabs{display:flex;border-bottom:1px solid #f0f0f0;background:#fafafa}',
             '.smva-tab-btn{flex:1;padding:11px 8px;border:none;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;color:#9ca3af;border-bottom:2px solid transparent;transition:all .2s;font-weight:500}',
             '.smva-tab-btn.active{color:'+c+';border-bottom-color:'+c+';background:#fff}',
@@ -1360,6 +1376,31 @@
         h('smva-x').addEventListener('click', function() { h('smva-panel').classList.add('hide'); });
     }
 
+    /*
+     * What a quick-action button sends. Normally its message, a full sentence,
+     * while the label is only the caption. But an owner who translates the
+     * labels often leaves the messages as the English sentences every install
+     * starts with, and the agent answers in the language of what it is sent:
+     * a Persian button produced an English bubble and an English reply. So
+     * the label is sent instead when the two are in different scripts, or,
+     * on a widget not set to English, when the message is still one of the
+     * English defaults and the label is no longer its English caption. An
+     * English site that renamed a label keeps its full sentence.
+     */
+    var DEFAULT_BUTTONS = {
+        'i would like to book an appointment': 'book appointment',
+        'please help me request a callback': 'request callback',
+        'can you tell me about your services': 'ask about services',
+    };
+    function chipNorm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9 ]+/g, '').replace(/\s+/g, ' ').trim(); }
+    function chipMessage(b) {
+        var label = String(b.label), msg = String(b.message);
+        if (isRTLText(label) !== isRTLText(msg)) return label;
+        var dflt = DEFAULT_BUTTONS[chipNorm(msg)];
+        if (dflt && CONFIG.lang !== 'en' && chipNorm(label) !== dflt) return label;
+        return msg;
+    }
+
     window.smvaCallBarI18n = {on_call:'On call', end_call:'End Call'};
     function buildWidget() {
         // expose call-bar i18n for use outside closure
@@ -1376,7 +1417,7 @@
         const workflowButtons = Array.isArray(CONFIG.workflowButtons) ? CONFIG.workflowButtons : [];
         const workflowChips = workflowButtons
             .filter(b => b && b.label && b.message)
-            .map(b => '<button class="smva-chip smva-wf-chip" data-q="' + esc(b.message) + '">' + esc(b.label) + '</button>')
+            .map(b => '<button class="smva-chip smva-wf-chip" data-q="' + esc(chipMessage(b)) + '">' + esc(b.label) + '</button>')
             .join('');
         const chipsHtml = (questions.length > 0 || workflowChips)
             ? '<div class="smva-suggestions" id="smva-suggestions">' + workflowChips
@@ -1441,7 +1482,9 @@
         const w = document.createElement('div'); w.id = 'smva';
         w.innerHTML = ''
             + '<div id="smva-panel" class="hide" role="dialog" tabindex="-1" aria-label="' + esc(t('panel_label')) + '">'
-                + '<div class="smva-hdr"><div class="smva-av">' + GEM_IC + '</div><div class="smva-hi"><span class="smva-hn">' + esc(CONFIG.businessName) + '</span><span class="smva-hs" id="smva-status" aria-live="polite">' + t('online') + '</span></div><button type="button" class="smva-x" id="smva-x" aria-label="' + esc(t('close')) + '">' + CLOSE_IC + '</button></div>'
+                + '<div class="smva-hdr"><div class="smva-av">' + GEM_IC + '</div><div class="smva-hi"><span class="smva-hn">' + esc(CONFIG.businessName) + '</span><span class="smva-hs" id="smva-status" aria-live="polite">' + t('online') + '</span></div>'
+                    + (speechOffered() ? '<button type="button" class="smva-x smva-spk' + (activeTab === 'chat' ? '' : ' smva-spk-hide') + '" id="smva-spk" aria-pressed="false" aria-label="' + esc(t('speak_on')) + '" title="' + esc(t('speak_on')) + '">' + SPK_OFF_IC + '</button>' : '')
+                    + '<button type="button" class="smva-x" id="smva-x" aria-label="' + esc(t('close')) + '">' + CLOSE_IC + '</button></div>'
                 + tabsBar + voicePanel + chatPanel + textInputPanel
             + '</div>'
             + buildLauncher();
@@ -1714,7 +1757,12 @@
             var panel = h('smva-panel');
             panel.classList.add('hide');
             panel.style.height = '';
+            stopSpeaking();
         });
+        if (h('smva-spk')) {
+            h('smva-spk').addEventListener('click', function () { setSpeak(!speakOn); });
+            setSpeak(speakOn, true);
+        }
 
         // The setup wizard's last step shows the site in a frame with
         // ?smva_open=chat, so the owner lands in the chat instead of hunting
@@ -1913,6 +1961,8 @@
         if (h('smva-tab-chat'))  h('smva-tab-chat').classList.toggle('active', tab === 'chat');
         h('smva-voice-tab').classList.toggle('active', tab === 'voice');
         h('smva-chat-tab').classList.toggle('active', tab === 'chat');
+        // Spoken replies are a chat thing; a call already speaks.
+        if (h('smva-spk')) h('smva-spk').classList.toggle('smva-spk-hide', tab !== 'chat');
         var panel = h('smva-panel');
         if (panel) {
             if (tab === 'chat') {
@@ -1953,6 +2003,7 @@
 
     async function startCall() {
         if (!caps.voice) return;
+        stopSpeaking();
         try {
             voiceState = 'connecting';
             if (CONFIG.callCooldown > 0 && lastCallEnd > 0) {
@@ -2966,7 +3017,7 @@
             isTyping = !hoState();
             updateChatUI();
             if (!chatWs || chatWs.readyState !== WebSocket.OPEN) { connectChatSession(text); }
-            else { chatWs.send(JSON.stringify({ type: 'chat', text: text })); }
+            else { chatWs.send(chatFrame(text)); }
         });
 
         tab.insertBefore(form, footer);
@@ -2983,7 +3034,7 @@
             return;
         }
         if (!chatWs || chatWs.readyState !== WebSocket.OPEN) { connectChatSession(label); }
-        else { chatWs.send(JSON.stringify({ type: 'chat', text: label })); }
+        else { chatWs.send(chatFrame(label)); }
     };
 
     /**
@@ -3222,7 +3273,100 @@
         updateChatUI();
         smvaArmNavLink(smvaMatchNavLink(text), text);
         if (ws && ws.readyState === WebSocket.OPEN) { ws.send(JSON.stringify({ type: 'chat', text })); return; }
-        if (!chatWs || chatWs.readyState !== WebSocket.OPEN) { connectChatSession(text); } else { chatWs.send(JSON.stringify({ type: 'chat', text })); }
+        // The send click is the gesture a browser wants before it plays sound,
+        // and whatever was still being read belongs to a reply already answered.
+        if (speakOn) { stopSpeaking(); spkContext(); }
+        if (!chatWs || chatWs.readyState !== WebSocket.OPEN) { connectChatSession(text); } else { chatWs.send(chatFrame(text)); }
+    }
+
+    /* ── Spoken replies in chat ──────────────────────────────────────────
+       With the speaker on, each chat message asks the backend to follow its
+       reply with the same words read aloud in the site's own voice. The text
+       never waits for the audio: it arrives first, the audio after it in
+       pieces, so the first sentence plays while the rest is still being made.
+       Off unless the visitor turns it on, and remembered across pages. */
+    var SPEAK_KEY = 'smva_speak';
+    var speakOn = false;
+    try {
+        var spkStored = localStorage.getItem(SPEAK_KEY);
+        speakOn = spkStored === null ? CONFIG.chatSpeechDefault : spkStored === '1';
+    } catch (e) { speakOn = CONFIG.chatSpeechDefault; }
+    var spkCtx = null, spkSeq = -1, spkQueue = [], spkNode = null, spkBusy = false;
+
+    function speechOffered() { return !!(caps.chat && caps.voice && CONFIG.chatSpeech); }
+
+    /** One chat message for the backend, asking for speech only while the speaker is on. */
+    function chatFrame(text) {
+        var f = { type: 'chat', text: text };
+        // Every path here starts from a click or a key, the moment a browser
+        // allows audio to be unlocked; on by default, nothing else would.
+        if (speakOn && speechOffered()) { f.speak = true; spkContext(); }
+        return JSON.stringify(f);
+    }
+
+    function spkContext() {
+        if (!spkCtx) {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            spkCtx = new AC();
+        }
+        if (spkCtx.state === 'suspended') spkCtx.resume().catch(function () {});
+        return spkCtx;
+    }
+
+    function markSpeaking(on) { var b = h('smva-spk'); if (b) b.classList.toggle('smva-spk-live', !!on); }
+
+    function stopSpeaking() {
+        spkQueue = [];
+        spkBusy = false;
+        if (spkNode) { try { spkNode.onended = null; spkNode.stop(); } catch (e) {} spkNode = null; }
+        markSpeaking(false);
+    }
+
+    function setSpeak(on, quiet) {
+        speakOn = !!on && speechOffered();
+        if (!quiet) { try { localStorage.setItem(SPEAK_KEY, speakOn ? '1' : '0'); } catch (e) {} }
+        var b = h('smva-spk');
+        if (b) {
+            var label = t(speakOn ? 'speak_off' : 'speak_on');
+            b.setAttribute('aria-pressed', speakOn ? 'true' : 'false');
+            b.setAttribute('aria-label', label);
+            b.title = label;
+            b.innerHTML = speakOn ? SPK_ON_IC : SPK_OFF_IC;
+        }
+        // A click is a gesture: the moment to unlock audio on Safari.
+        if (speakOn && !quiet) spkContext();
+        if (!speakOn) stopSpeaking();
+    }
+
+    /** A piece of a reply read aloud. Pieces of an older reply are dropped. */
+    function onChatAudio(data) {
+        if (!speakOn || typeof data.seq !== 'number' || data.seq < spkSeq) return;
+        if (data.seq > spkSeq) { stopSpeaking(); spkSeq = data.seq; }
+        if (voiceState && voiceState !== 'idle') return;
+        if (!data.audio) return;
+        spkQueue.push(data.audio);
+        if (!spkBusy) playNextSpoken();
+    }
+
+    function playNextSpoken() {
+        var b64 = spkQueue.shift();
+        var ctx = b64 ? spkContext() : null;
+        if (!b64 || !ctx) { spkBusy = false; markSpeaking(false); return; }
+        spkBusy = true;
+        markSpeaking(true);
+        var seqAt = spkSeq;
+        var bin = atob(b64), bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        ctx.decodeAudioData(bytes.buffer, function (audio) {
+            if (seqAt !== spkSeq || !spkBusy) return;
+            var src = ctx.createBufferSource();
+            src.buffer = audio;
+            src.connect(ctx.destination);
+            src.onended = function () { if (spkNode === src) { spkNode = null; playNextSpoken(); } };
+            spkNode = src;
+            src.start();
+        }, function () { if (seqAt === spkSeq) playNextSpoken(); });
     }
 
     async function connectChatSession(firstMessage) {
@@ -3243,12 +3387,13 @@
                         // the agent keep the thread.
                         try { sessionStorage.setItem(SMVA_CONVO_KEY, data.conversationId); } catch (e) {}
                     }
-                    if (data.type === 'setup_complete' && pendingMessage) { chatWs.send(JSON.stringify({ type: 'chat', text: pendingMessage })); pendingMessage = null; }
+                    if (data.type === 'setup_complete' && pendingMessage) { chatWs.send(chatFrame(pendingMessage)); pendingMessage = null; }
                     if (data.type === 'lead_captured' && data.lead) { saveLeadComplete(data.lead, 'Chat lead capture'); }
                     if (data.type === 'chat_response') { isTyping = false; addChatMessage('bot', data.text); chatHistory.push({ role: 'bot', content: data.text }); saveChatHistory(); smvaRunPendingNav(data.text);
                     // Chat-only mode never wired display_text or options — a tool
                     // that renders either (booking's slot picker, or any site tool
                     // using display_text) showed nothing at all in chat-only mode.
+                    } else if (data.type === 'chat_audio') { onChatAudio(data);
                     } else if (data.type === 'display_text') { renderDisplayText(data);
                     } else if (data.type === 'options') { renderOptions(data);
                     } else if (data.type === 'text_input_request') { showChatForm(data);
@@ -3521,7 +3666,84 @@
         } catch (e) {}
     }
 
+    /* ── Spoken invitation ───────────────────────────────────────────────
+       The offer card can also say a short invitation in the agent's voice.
+       It is a file recorded once and kept on the site, so saying it costs
+       nothing however often it plays. Browsers refuse sound until the visitor
+       has clicked, tapped or typed on the page, and a widget that talks at
+       people uninvited is the fastest way to have it switched off, so: once
+       per visit, never over something they are doing, and only once the page
+       has had a gesture. */
+    var INVITE_KEY = 'smva_invited';
+    var inviteEl = null, inviteLateTimer = null, sawGesture = false;
+    ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) {
+        window.addEventListener(ev, function () { sawGesture = true; }, { capture: true, passive: true });
+    });
+
+    function pageActivated() {
+        if (navigator.userActivation) return !!navigator.userActivation.hasBeenActive;
+        return sawGesture;
+    }
+
+    function invitePending() {
+        if (!CONFIG.inviteAudio) return false;
+        try { if (sessionStorage.getItem(INVITE_KEY)) return false; } catch (e) {}
+        return true;
+    }
+
+    /** Say the invitation now if allowed; true when it started. */
+    function speakInvite() {
+        if (!invitePending() || !pageActivated()) return false;
+        var panel = h('smva-panel');
+        if (panel && !panel.classList.contains('hide')) return false;
+        if (voiceState && voiceState !== 'idle') return false;
+        var mark = function () { try { sessionStorage.setItem(INVITE_KEY, '1'); } catch (e) {} };
+        try {
+            inviteEl = new Audio(CONFIG.inviteAudio);
+            inviteEl.volume = 0.85;
+            var played = inviteEl.play();
+            if (played && played.then) played.then(mark).catch(function () { inviteEl = null; });
+            else mark();
+        } catch (e) { inviteEl = null; return false; }
+        return true;
+    }
+
+    function hushInvite() {
+        if (inviteEl) { try { inviteEl.pause(); } catch (e) {} inviteEl = null; }
+        if (inviteLateTimer) { clearTimeout(inviteLateTimer); inviteLateTimer = null; }
+    }
+
+    /**
+     * The first offer comes four seconds in, before most visitors have touched
+     * the page, so it is usually silent. Once they do (a click on the page,
+     * not the widget, which ends the offers), the invitation gets one more
+     * chance a few seconds later, with the card it belongs to.
+     */
+    function armLateInvite() {
+        if (!invitePending()) return;
+        var fired = false;
+        var onGesture = function () {
+            if (fired) return;
+            fired = true;
+            inviteLateTimer = setTimeout(function () {
+                inviteLateTimer = null;
+                var card = h('smva-call'), panel = h('smva-panel');
+                if (teaseStep >= 99 || !card || !invitePending()) return;
+                if (panel && !panel.classList.contains('hide')) return;
+                if (!card.classList.contains('show')) setCardMode(teaseQueue[0]);
+                if (speakInvite()) {
+                    card.classList.add('show');
+                    setTimeout(function () { card.classList.remove('show'); }, 13000);
+                }
+            }, 8000);
+        };
+        ['pointerdown', 'keydown'].forEach(function (ev) {
+            window.addEventListener(ev, onGesture, { once: true, passive: true });
+        });
+    }
+
     function endTease(permanent) {
+        hushInvite();
         var fab = h('smva-fab'), fab2 = h('smva-fab-2'), card = h('smva-call');
         if (fab)  fab.classList.remove('smva-ring');
         if (fab2) fab2.classList.remove('smva-nudge', 'smva-waiting');
@@ -3551,10 +3773,12 @@
         if (!fab) return;
         teaseStep += 1;
         setCardMode(mode);
+        // The spoken invitation replaces the chime rather than playing over it.
+        var spoke = speakInvite();
 
         if (isVoice) {
             fab.classList.add('smva-ring');
-            chime();
+            if (!spoke) chime();
             setTimeout(function () { fab.classList.remove('smva-ring'); }, 2600);
         } else {
             fab.classList.add('smva-nudge');
@@ -3606,7 +3830,7 @@
                     + '<span id="smva-call-name">' + esc(CONFIG.businessName) + '</span>'
                 + '</div>'
             + '</div>'
-            + '<span id="smva-call-sub">' + esc(CONFIG.greeting || '') + '</span>'
+            + '<span id="smva-call-sub">' + esc(CONFIG.inviteText || CONFIG.greeting || '') + '</span>'
             + '<div id="smva-call-acts">'
                 + '<button id="smva-call-go" type="button"></button>'
                 + '<button id="smva-call-no" type="button">' + esc(t('not_now')) + '</button>'
@@ -3633,6 +3857,7 @@
         if (h('smva-fab-2')) h('smva-fab-2').addEventListener('click', function () { endTease(true); });
 
         teaseTimer = setTimeout(tease, 4000);
+        armLateInvite();
     })();
 
     if (!smvaRestoreSession() && CONFIG.greeting && caps.chat) { addChatMessage('bot', CONFIG.greeting); }

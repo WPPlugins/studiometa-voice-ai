@@ -55,6 +55,11 @@ $smva_keep = array( 'smva_license_key' );
 if ( ! function_exists( 'smva_purge_options' ) ) {
     function smva_purge_options( $keep ) {
         global $wpdb;
+        // The recorded spoken invitation lives in uploads, not the database.
+        $smva_invite = get_option( 'smva_invite_audio', array() );
+        if ( is_array( $smva_invite ) && ! empty( $smva_invite['file'] ) ) {
+            wp_delete_file( $smva_invite['file'] );
+        }
         // Regular options (includes transients, stored as _transient_smva_*
         // and _transient_timeout_smva_*).
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- WordPress has no API to list options by prefix, and caching a one-time uninstall sweep would serve nothing.

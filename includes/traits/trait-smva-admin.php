@@ -628,6 +628,10 @@ JS;
             update_option( 'smva_pill_text', function_exists( 'mb_substr' ) ? mb_substr( $pill_text, 0, 40 ) : substr( $pill_text, 0, 40 ) );
         }
         if ( isset( $_POST['smva_tease_sound'] ) ) update_option( 'smva_tease_sound', $_POST['smva_tease_sound'] === '1' ? '1' : '0' );
+        if ( isset( $_POST['smva_chat_speech'] ) ) update_option( 'smva_chat_speech', $_POST['smva_chat_speech'] === '1' ? '1' : '0' );
+        if ( isset( $_POST['smva_chat_speech_default'] ) ) update_option( 'smva_chat_speech_default', $_POST['smva_chat_speech_default'] === '1' ? '1' : '0' );
+        if ( isset( $_POST['smva_spoken_invite'] ) ) update_option( 'smva_spoken_invite', $_POST['smva_spoken_invite'] === '1' ? '1' : '0' );
+        if ( isset( $_POST['smva_invite_text'] ) ) update_option( 'smva_invite_text', mb_substr( sanitize_text_field( wp_unslash( $_POST['smva_invite_text'] ) ), 0, 300 ) );
         if ( isset( $_POST['smva_display_mode'] ) ) update_option( 'smva_display_mode', $_POST['smva_display_mode'] === 'shortcode' ? 'shortcode' : 'sitewide' );
         if ( isset( $_POST['smva_voice_enabled'] ) ) update_option( 'smva_voice_enabled', $_POST['smva_voice_enabled'] === '1' ? '1' : '0' );
         if ( isset( $_POST['smva_chat_enabled'] ) )  update_option( 'smva_chat_enabled',  $_POST['smva_chat_enabled']  === '1' ? '1' : '0' );
@@ -745,7 +749,14 @@ JS;
         }
 
         $this->add_event_log( 'settings_saved', 'Plugin settings saved.' );
-        wp_send_json_success( array( 'message' => __( 'Settings saved.', 'studiometa-voice-ai' ) ) );
+        // After everything is written: the invitation may say the greeting
+        // this same save just changed. Recorded only when its words or voice
+        // changed, so an ordinary save costs no request.
+        $invite_error = $this->refresh_invite_audio();
+        wp_send_json_success( array(
+            'message' => __( 'Settings saved.', 'studiometa-voice-ai' ),
+            'invite'  => array( 'url' => $this->invite_audio_url(), 'error' => $invite_error ),
+        ) );
     }
 
     // ── Dashboard Data ──────────────────────────────────────────────────────
