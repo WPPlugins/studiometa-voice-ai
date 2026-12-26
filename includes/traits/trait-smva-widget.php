@@ -130,6 +130,11 @@ trait SMVA_Widget {
             ? json_decode( get_option( 'smva_nav_links', '[]' ), true )
             : array();
 
+        // "Call me now" is a flag inside the booking config the owner saves on
+        // the Appointments tab. The widget only contacts the backend about it
+        // when this is on, so sites that never turned it on make no extra request.
+        $booking_cfg = json_decode( (string) get_option( 'smva_booking_config', '' ), true );
+
         wp_localize_script( 'smva-widget', 'smvaConfig', array(
             'pluginVersion'     => SMVA_VERSION,
             // Absolute, because widget.js writes its own @font-face and runs on
@@ -154,6 +159,10 @@ trait SMVA_Widget {
             // Re-checked on the way out too, so a value stored before
             // sanitize_hex_color was applied on save cannot reach the CSS.
             'primaryColor'      => sanitize_hex_color( get_option( 'smva_widget_color', '#2563eb' ) ) ?: '#2563eb',
+            // Empty: the theme decides.
+            'buttonTextColor'   => (string) sanitize_hex_color( get_option( 'smva_button_text_color', '' ) ),
+            'bgColor'           => (string) sanitize_hex_color( get_option( 'smva_bg_color', '' ) ),
+            'textColor'         => (string) sanitize_hex_color( get_option( 'smva_text_color', '' ) ),
             'position'          => get_option( 'smva_widget_position', 'bottom-right' ),
             'widgetStyle'       => get_option( 'smva_widget_style', 'fab' ),
             // '' lets the widget fall back to its own language's wording.
@@ -166,6 +175,14 @@ trait SMVA_Widget {
             // the words spoken are the same ones.
             'inviteText'        => $this->invite_audio_url() ? $this->invite_text() : '',
             'widgetTheme'       => get_option( 'smva_widget_theme', 'classic' ),
+            'callEffect'        => get_option( 'smva_call_effect', 'orb' ),
+            // Fetched by the widget only when a visitor opens it.
+            'flameUrl'          => ( 'flame' === get_option( 'smva_call_effect', 'orb' ) || '1' === get_option( 'smva_flame_page', '0' ) ) ? $this->asset_url( 'flame.js' ) . '?ver=' . rawurlencode( SMVA_VERSION ) : '',
+            'flameHeight'       => intval( get_option( 'smva_flame_height', 50 ) ),
+            'flameStrength'     => intval( get_option( 'smva_flame_strength', 70 ) ),
+            'flameColors'       => get_option( 'smva_flame_colors', 'multi' ),
+            'flameDark'         => get_option( 'smva_flame_dark', '1' ) === '1',
+            'flamePage'         => get_option( 'smva_flame_page', '0' ) === '1',
             'agentLogo'         => esc_url( get_option( 'smva_agent_logo', '' ) ),
             'lang'              => get_option( 'smva_lang', 'en' ),
             'extraLangs'        => json_decode( get_option( 'smva_extra_langs', '[]' ), true ) ?: array(),
@@ -183,6 +200,7 @@ trait SMVA_Widget {
             'lazyLoadWidget'    => get_option( 'smva_lazy_load_widget', '1' ) === '1',
             'recordingNotice'   => get_option( 'smva_recording_notice', '1' ) === '1',
             'recordAudio'       => get_option( 'smva_record_audio', '0' ) === '1',
+            'callbackEnabled'   => is_array( $booking_cfg ) && ! empty( $booking_cfg['callback_enabled'] ),
         ) );
         return '';
     }

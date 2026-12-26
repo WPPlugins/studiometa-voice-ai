@@ -241,48 +241,39 @@ jQuery(function($) {
         if (S.trained) {
             var qs = $('#smva-ob-questions input:checked').map(function() { return S.trained.questions[this.value]; }).get();
             busy(true);
-            post('smva_save_agent', {
-                system_prompt_b64: b64($('#smva-ob-prompt').val()),
-                knowledge_base_b64: b64(S.trained.kb),
-                smva_suggested_questions: qs.join('\n')
-            }).done(function(res) {
-                if (!res.success) { busy(false); error((res.data && res.data.message) || T.failed); return; }
-                go(2);
-            }).fail(function() { busy(false); error(T.connection); });
+            window.smvaTrain.activate(S.trained.run).then(function() {
+                post('smva_save_agent', {
+                    system_prompt_b64: b64($('#smva-ob-prompt').val()),
+                    knowledge_base_b64: b64(S.trained.kb),
+                    smva_suggested_questions: qs.join('\n')
+                }).done(function(res) {
+                    if (!res.success) { busy(false); error((res.data && res.data.message) || T.failed); return; }
+                    go(2);
+                }).fail(function() { busy(false); error(T.connection); });
+            }, function(e) { busy(false); error(e.message); });
             return;
         }
         if (!S.pages) { error(T.findFirst); return; }
         var urls = S.pages.filter(function(p) { return p.on; }).map(function(p) { return p.url; });
         if (!urls.length) { error(T.tickOne); return; }
+        if (urls.length > A.trainMaxPages) { error(fmt(T.tooMany, A.trainMaxPages)); return; }
         error('');
         busy(true);
         $('#smva-ob-train-start').prop('hidden', true);
         $('#smva-ob-train-busy').prop('hidden', false);
-        trainStatus(fmt(T.reading, urls.length));
-        var siteUrl = $.trim($('#smva-ob-url').val());
-        var fail = function(msg) { busy(false); renderTrain(); error(msg || T.failed); };
-
-        post('smva_build_kb_from_urls', { urls: JSON.stringify(urls) }).done(function(kbRes) {
-            if (!kbRes.success || !kbRes.data.knowledge_base) { fail(kbRes.data && kbRes.data.message); return; }
-            var kb = kbRes.data.knowledge_base;
-            trainStatus(T.writing);
-            var opt = post('smva_optimize_agent', { system_prompt_b64: b64(S.starter), knowledge_base_b64: b64(kb) });
-            // Questions are a bonus: a failed request becomes an empty answer
-            // rather than throwing away a prompt that was written fine.
-            var qs = post('smva_suggest_questions', { site_url_b64: b64(siteUrl) })
-                .then(null, function() { return $.Deferred().resolve({ success: false }, 'error'); });
-            $.when(opt, qs).done(function(optArr, qArr) {
-                var o = optArr[0], q = qArr[0];
-                if (!o.success || !o.data) { fail(o.data && o.data.message); return; }
-                S.trained = {
-                    prompt: o.data.system_prompt || '',
-                    kb: o.data.knowledge_base || kb,
-                    questions: (q.success && q.data && q.data.suggested_questions) || [],
-                    pages: kbRes.data.pages_used || urls.length
-                };
-                render();
-            }).fail(function() { fail(T.connection); });
-        }).fail(function() { fail(T.connection); });
+        window.smvaTrain(urls, {
+            starter: S.starter,
+            onProgress: function(done, total) { trainStatus(done < total ? fmt(T.reading, done, total) : T.writing); }
+        }).then(function(result) {
+            S.trained = {
+                run: result.run_id,
+                prompt: result.system_prompt,
+                kb: result.knowledge_base,
+                questions: result.suggested_questions,
+                pages: result.pages
+            };
+            render();
+        }).catch(function(e) { busy(false); renderTrain(); error(e.message || T.failed); });
     }
 
     // ── 2: Where you are ────────────────────────────────────────────────────
@@ -340,6 +331,7 @@ jQuery(function($) {
         var list = (D.voices || []).filter(function(v) { return (v.gender === 'm' ? 'm' : 'f') === S.gender; });
         $('#smva-ob-voices').html(list.map(function(v) {
             return '<div class="smva-ob-tile' + (S.voice === v.id ? ' is-on' : '') + '" data-voice="' + esc(v.id) + '" role="button" tabindex="0">' +
+                (window.smvaFaces ? window.smvaFaces.html(v.id, v.gender === 'm' ? 'm' : 'f') : '') +
                 '<span>' + esc(v.label) + '<br><small>' + esc(v.tone) + '</small></span>' +
                 '<button type="button" class="smva-ob-play' + (playing === v.id ? ' is-playing' : '') + '" data-play="' + esc(v.id) + '" aria-label="' + esc(T.preview + ' ' + v.label) + '">' + dashicon(playing === v.id ? 'controls-pause' : 'controls-play') + '</button></div>';
         }).join(''));
@@ -358,8 +350,8 @@ jQuery(function($) {
         playing = id;
         // The same same-origin preview the General tab plays, so a site's
         // Content-Security-Policy treats both alike.
-        audio = new Audio(A.ajaxUrl + (A.ajaxUrl.indexOf('?') === -1 ? '?' : '&') + 'action=smva_tts_preview&nonce=' + encodeURIComponent(A.nonce) +
-            '&voice_id=' + encodeURIComponent(id) + '&text=' + encodeURIComponent(T.previewText) + '&_=' + Date.now());
+        audio = new Audio(A.ajaxUrl + (A.ajaxUrl.indexOf('?') === -1 ? '?' : '&') + 'action=smva_tts_preview&sample=1&ver=' + encodeURIComponent(A.voicePhotos.ver) + '&nonce=' + encodeURIComponent(A.nonce) +
+            '&voice_id=' + encodeURIComponent(id) + '&text=' + encodeURIComponent(T.previewText));
         audio.onended = function() { playing = ''; renderVoice(); };
         audio.onerror = function() { playing = ''; renderVoice(); error(T.previewFailed); };
         audio.play().catch(function() {});

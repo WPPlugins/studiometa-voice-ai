@@ -650,19 +650,19 @@
     .smva-bubble-time{font-size:10px;color:#9ca3af;margin-top:2px}
 
 /* ── Fix WordPress notice overlap with plugin header ── */
-.toplevel_page_smva #smva-trial-notice,
-.toplevel_page_smva .notice {
+.studiometa_page_smva #smva-trial-notice,
+.studiometa_page_smva .notice {
     margin-left: 0;
     margin-right: 0;
     position: relative;
     z-index: 10;
 }
-.toplevel_page_smva #wpbody-content > .notice,
-.toplevel_page_smva #wpbody-content > #smva-trial-notice {
+.studiometa_page_smva #wpbody-content > .notice,
+.studiometa_page_smva #wpbody-content > #smva-trial-notice {
     margin: 0 0 0 0;
     border-radius: 0;
 }
-.toplevel_page_smva .smva-admin-wrap {
+.studiometa_page_smva .smva-admin-wrap {
     margin-top: 0;
 }
 
@@ -1176,3 +1176,56 @@
 /* The caller-ID step only matters for confirmation calls, so it starts closed. */
 .smva-biznum-optional > summary { cursor: pointer; margin-bottom: 4px; }
 .smva-biznum-optional[open] > summary { margin-bottom: 8px; }
+
+/* The voice picker: one card per voice. */
+.smva-voice-accents{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.smva-voice-accents[hidden],.smva-voice-grid[hidden]{display:none}
+.smva-voice-chip{padding:5px 12px;border-radius:999px;border:1px solid var(--smva-border-lg);background:#fff;font:inherit;font-size:12px;cursor:pointer;color:var(--smva-text-2)}
+.smva-voice-chip[aria-pressed="true"]{background:var(--smva-primary);border-color:var(--smva-primary);color:#fff}
+.smva-voice-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;max-height:420px;overflow-y:auto;padding:4px}
+.smva-voice-card{position:relative;border:1.5px solid var(--smva-border);border-radius:14px;background:#fff;transition:border-color .15s,box-shadow .15s}
+.smva-voice-card:hover{border-color:#93c5fd}
+.smva-voice-card.is-on{border-color:var(--smva-primary);background:var(--smva-primary-l);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.smva-voice-pick{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;padding:12px 6px 10px;border:0;background:none;cursor:pointer;font:inherit;color:var(--smva-text);text-align:center}
+.smva-voice-pick strong{font-size:13px}
+.smva-voice-pick small{font-size:11px;color:var(--smva-text-2)}
+.smva-face{width:68px;height:68px;border-radius:50%;display:block;object-fit:cover}
+.smva-voice-hear{position:absolute;top:58px;right:calc(50% - 44px);width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:var(--smva-primary);color:#fff;font-size:10px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.smva-visually-hidden{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);opacity:0}
+.smva-ob-voices .smva-ob-tile .smva-face{width:48px;height:48px;flex:none}
+.smva-ob-voices .smva-ob-tile>span{flex:1;margin:0 8px}
+
+/* Call effect: three choices, and for the flame its settings beside a live preview. */
+.smva-fx-cards{display:grid;grid-template-columns:repeat(3,minmax(0,280px));gap:12px;margin-top:4px}
+.smva-fx-pic{display:block;height:96px;border-radius:9px;background:#0b1020}
+.smva-fx-none{background:linear-gradient(#94a3b8,#94a3b8) 50% 42%/46px 7px no-repeat,linear-gradient(#cbd5e1,#cbd5e1) 50% 60%/84px 5px no-repeat,linear-gradient(180deg,#f8fafc,#eef2f7)}
+.smva-fx-orb{background:radial-gradient(circle at 46% 36%,rgba(255,255,255,.85) 0 3%,transparent 13%),radial-gradient(circle at 50% 50%,#60a5fa 0,#2563eb 17%,#172554 27%,transparent 28%),linear-gradient(180deg,#f8fafc,#eef2f7)}
+.smva-fx-flame{background:radial-gradient(28% 62% at 22% 104%,#ff3d8b,transparent),radial-gradient(26% 84% at 44% 104%,#ff9a3c,transparent),radial-gradient(30% 56% at 68% 104%,#3b5bff,transparent),radial-gradient(26% 72% at 90% 104%,#a03cff,transparent),#0b1020}
+.smva-fx-options{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;margin-top:18px;align-items:start}
+.smva-fx-options[hidden]{display:none}
+.smva-fx-options .smva-field{margin-bottom:16px}
+.smva-fx-options input[type=range]{width:100%;height:28px;margin:0;accent-color:var(--smva-primary)}
+.smva-fx-options output{float:inline-end;font-variant-numeric:tabular-nums;font-weight:600}
+.smva-fx-ends{display:flex;justify-content:space-between;font-size:12px;color:var(--smva-text-2)}
+.smva-fx-stage{position:relative;height:380px;border-radius:12px;background:#fff;border:1px solid var(--smva-border);overflow:hidden;padding:24px}
+.smva-fx-stage>i{display:block;height:10px;margin-bottom:12px;border-radius:5px;background:#e5e9f0;width:38%}
+.smva-fx-stage>i:first-child{height:18px;width:30%;background:#d3dae5}
+.smva-fx-stage>canvas{position:absolute;left:0;bottom:0;width:100%;height:46%;opacity:0;transition:opacity .4s}
+.smva-fx-stage.is-page>canvas{opacity:1}
+.smva-fx-mini{position:absolute;inset-inline-end:22px;bottom:22px;width:210px;height:320px;border-radius:18px;overflow:hidden;background:#fff;color:#111827;text-align:center;box-shadow:0 14px 36px -10px rgba(15,23,42,.45);transition:background .3s}
+.is-night .smva-fx-mini{background:#0b1020;color:#f8fafc}
+.smva-fx-mini canvas{position:absolute;inset:0;width:100%;height:100%}
+.smva-fx-mini b{position:relative;display:block;padding-top:20px;font-size:13px}
+.smva-fx-mini span{position:absolute;left:18px;right:18px;bottom:16px;height:32px;border-radius:9px;background:#dc2626}
+@media (max-width:900px){.smva-fx-cards{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.smva-fx-options{grid-template-columns:minmax(0,1fr)}}
+
+/* Own text and background colours, with what they look like together. */
+.smva-own-reset{background:none;border:0;padding:6px 4px;font-size:12px;color:var(--smva-primary);text-decoration:underline;cursor:pointer}
+.smva-own-reset[hidden]{display:none}
+.smva-own-demo{max-width:340px;border-radius:14px;overflow:hidden;border:1px solid var(--smva-border);background:var(--bg);font-size:13px}
+.smva-own-demo b{display:block;padding:11px 14px;background:var(--hdr);color:var(--hdrt);border-bottom:1px solid color-mix(in srgb,var(--text) 14%,var(--bg))}
+.smva-own-demo div{display:flex;flex-direction:column;gap:8px;padding:14px}
+.smva-own-demo span,.smva-own-demo i{font-style:normal;padding:8px 12px;border-radius:12px;max-width:85%}
+.smva-own-demo span{align-self:flex-start;color:var(--text);background:color-mix(in srgb,var(--text) 7%,var(--bg))}
+.smva-own-demo i{align-self:flex-end;color:var(--on);background:var(--c)}
+.smva-own-warn{margin:8px 0 0;font-size:12.5px;color:#b45309;font-weight:600}

@@ -365,7 +365,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
                         esc_html_e( 'Sets safety rules and suggests settings for your industry.', 'studiometa-voice-ai' );
                     }
                 ?></span></span></a>
-                <a class="smva-wizard-step <?php echo $agent_voice ? 'is-done' : ''; ?>" href="?page=smva&tab=general"><span class="smva-wizard-num"><?php echo $agent_voice ? '✓' : '3'; ?></span><span><span class="smva-wizard-title"><?php esc_html_e( 'Choose a voice', 'studiometa-voice-ai' ); ?></span><span class="smva-wizard-copy"><?php
+                <a class="smva-wizard-step <?php echo $agent_voice ? 'is-done' : ''; ?>" href="?page=smva&tab=agent#smva-voice-card"><span class="smva-wizard-num"><?php echo $agent_voice ? '✓' : '3'; ?></span><span><span class="smva-wizard-title"><?php esc_html_e( 'Choose a voice', 'studiometa-voice-ai' ); ?></span><span class="smva-wizard-copy"><?php
                     if ( $agent_voice ) {
                         /* translators: %s: chosen voice name, e.g. "Aoede" */
                         printf( esc_html__( '%s, balanced tone.', 'studiometa-voice-ai' ), esc_html( $agent_voice ) );
@@ -596,11 +596,6 @@ if ( ! defined( 'ABSPATH' ) ) exit;
                     <p class="smva-hint"><button type="button" class="smva-btn smva-btn-ghost smva-btn-sm" data-smva-preset-open-select="1"><?php esc_html_e( 'Suggested settings for this type…', 'studiometa-voice-ai' ); ?></button></p>
                 </div>
 
-                <div class="smva-field smva-field-full">
-                    <label><?php esc_html_e( 'Chat Greeting', 'studiometa-voice-ai' ); ?> <span>— <?php esc_html_e( 'shown when chat widget opens', 'studiometa-voice-ai' ); ?></span></label>
-                    <input type="text" name="smva_greeting" class="smva-input" value="<?php echo esc_attr( get_option('smva_greeting', __( 'Hello! How can I help you?', 'studiometa-voice-ai' ) ) ); ?>">
-                </div>
-
             </div>
         </div>
 
@@ -617,175 +612,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
                 <div class="smva-field smva-field-full">
                     <label><i class="smva-ico smva-ico-wave" aria-hidden="true"></i><?php esc_html_e( 'Voice', 'studiometa-voice-ai' ); ?></label>
-                    <?php
-                    $voices = array(
-                        'Zephyr'        => array( 'label' => 'Zephyr',        'tone' => 'Bright',        'best_for' => 'Energetic welcomes and upbeat brands',         'preview_rate' => '1.02', 'preview_pitch' => '1.08' ),
-                        'Puck'          => array( 'label' => 'Puck',          'tone' => 'Upbeat',        'best_for' => 'Friendly sales intros and lively conversations', 'preview_rate' => '1.06', 'preview_pitch' => '1.02' ),
-                        'Charon'        => array( 'label' => 'Charon',        'tone' => 'Informative',   'best_for' => 'Clear explanations and service details',       'preview_rate' => '0.97', 'preview_pitch' => '0.95' ),
-                        'Kore'          => array( 'label' => 'Kore',          'tone' => 'Firm',          'best_for' => 'Confident professional guidance',             'preview_rate' => '0.96', 'preview_pitch' => '0.94' ),
-                        'Fenrir'        => array( 'label' => 'Fenrir',        'tone' => 'Excitable',     'best_for' => 'High-energy promotions and launches',         'preview_rate' => '1.08', 'preview_pitch' => '1.05' ),
-                        'Leda'          => array( 'label' => 'Leda',          'tone' => 'Youthful',      'best_for' => 'Modern lifestyle and casual engagement',      'preview_rate' => '1.04', 'preview_pitch' => '1.08' ),
-                        'Orus'          => array( 'label' => 'Orus',          'tone' => 'Firm',          'best_for' => 'Straightforward service and support flows',   'preview_rate' => '0.96', 'preview_pitch' => '0.92' ),
-                        'Aoede'         => array( 'label' => 'Aoede',         'tone' => 'Breezy',        'best_for' => 'Warm, relaxed greetings',                    'preview_rate' => '1.00', 'preview_pitch' => '1.03' ),
-                        'Callirrhoe'    => array( 'label' => 'Callirrhoe',    'tone' => 'Easy-going',    'best_for' => 'Calm concierge and hospitality flows',       'preview_rate' => '0.98', 'preview_pitch' => '1.00' ),
-                        'Autonoe'       => array( 'label' => 'Autonoe',       'tone' => 'Bright',        'best_for' => 'Fresh and clear customer greetings',         'preview_rate' => '1.02', 'preview_pitch' => '1.07' ),
-                        'Enceladus'     => array( 'label' => 'Enceladus',     'tone' => 'Breathy',       'best_for' => 'Soft luxury and spa experiences',            'preview_rate' => '0.95', 'preview_pitch' => '1.04' ),
-                        'Iapetus'       => array( 'label' => 'Iapetus',       'tone' => 'Clear',         'best_for' => 'Clean onboarding and booking steps',         'preview_rate' => '0.99', 'preview_pitch' => '0.98' ),
-                        'Umbriel'       => array( 'label' => 'Umbriel',       'tone' => 'Easy-going',    'best_for' => 'Low-pressure support conversations',         'preview_rate' => '0.98', 'preview_pitch' => '1.01' ),
-                        'Algieba'       => array( 'label' => 'Algieba',       'tone' => 'Smooth',        'best_for' => 'Polished premium-brand interactions',        'preview_rate' => '0.97', 'preview_pitch' => '0.99' ),
-                        'Despina'       => array( 'label' => 'Despina',       'tone' => 'Smooth',        'best_for' => 'Luxury and hospitality welcome flows',       'preview_rate' => '0.97', 'preview_pitch' => '1.00' ),
-                        'Erinome'       => array( 'label' => 'Erinome',       'tone' => 'Clear',         'best_for' => 'Direct FAQs and policy explanations',        'preview_rate' => '0.99', 'preview_pitch' => '0.98' ),
-                        'Algenib'       => array( 'label' => 'Algenib',       'tone' => 'Gravelly',      'best_for' => 'Grounded, distinctive brand voices',         'preview_rate' => '0.94', 'preview_pitch' => '0.88' ),
-                        'Rasalgethi'    => array( 'label' => 'Rasalgethi',    'tone' => 'Informative',   'best_for' => 'Structured answers and instructions',        'preview_rate' => '0.97', 'preview_pitch' => '0.95' ),
-                        'Laomedeia'     => array( 'label' => 'Laomedeia',     'tone' => 'Upbeat',        'best_for' => 'Cheerful scheduling and front-desk flows',   'preview_rate' => '1.05', 'preview_pitch' => '1.03' ),
-                        'Achernar'      => array( 'label' => 'Achernar',      'tone' => 'Soft',          'best_for' => 'Gentle reassurance and sensitive support',   'preview_rate' => '0.94', 'preview_pitch' => '1.02' ),
-                        'Alnilam'       => array( 'label' => 'Alnilam',       'tone' => 'Firm',          'best_for' => 'High-confidence expert-style guidance',      'preview_rate' => '0.96', 'preview_pitch' => '0.93' ),
-                        'Schedar'       => array( 'label' => 'Schedar',       'tone' => 'Even',          'best_for' => 'Balanced all-purpose assistants',            'preview_rate' => '1.00', 'preview_pitch' => '1.00' ),
-                        'Gacrux'        => array( 'label' => 'Gacrux',        'tone' => 'Mature',        'best_for' => 'Calm authority and premium trust',           'preview_rate' => '0.95', 'preview_pitch' => '0.90' ),
-                        'Pulcherrima'   => array( 'label' => 'Pulcherrima',   'tone' => 'Forward',       'best_for' => 'Assertive CTAs and sales moments',           'preview_rate' => '1.03', 'preview_pitch' => '1.00' ),
-                        'Achird'        => array( 'label' => 'Achird',        'tone' => 'Friendly',      'best_for' => 'Approachable customer care',                 'preview_rate' => '1.01', 'preview_pitch' => '1.02' ),
-                        'Zubenelgenubi' => array( 'label' => 'Zubenelgenubi', 'tone' => 'Casual',        'best_for' => 'Relaxed, conversational brands',             'preview_rate' => '1.01', 'preview_pitch' => '1.01' ),
-                        'Vindemiatrix'  => array( 'label' => 'Vindemiatrix',  'tone' => 'Gentle',        'best_for' => 'Empathetic responses and softer support',    'preview_rate' => '0.95', 'preview_pitch' => '1.03' ),
-                        'Sadachbia'     => array( 'label' => 'Sadachbia',     'tone' => 'Lively',        'best_for' => 'Fast-paced engagement and promotions',       'preview_rate' => '1.06', 'preview_pitch' => '1.05' ),
-                        'Sadaltager'    => array( 'label' => 'Sadaltager',    'tone' => 'Knowledgeable', 'best_for' => 'Expert explainers and consultative flows',   'preview_rate' => '0.97', 'preview_pitch' => '0.96' ),
-                        'Sulafat'       => array( 'label' => 'Sulafat',       'tone' => 'Warm',          'best_for' => 'Welcoming, human-sounding introductions',    'preview_rate' => '0.98', 'preview_pitch' => '1.01' ),
-                    );
-                    $voice_gender = array(
-                        'Zephyr'=>'f','Kore'=>'f','Leda'=>'f','Aoede'=>'f','Callirrhoe'=>'f',
-                        'Autonoe'=>'f','Despina'=>'f','Erinome'=>'f','Laomedeia'=>'f','Achernar'=>'f',
-                        'Pulcherrima'=>'f','Vindemiatrix'=>'f','Sadachbia'=>'f','Sulafat'=>'f',
-                        'Puck'=>'m','Charon'=>'m','Fenrir'=>'m','Orus'=>'m','Enceladus'=>'m',
-                        'Iapetus'=>'m','Umbriel'=>'m','Algieba'=>'m','Algenib'=>'m','Rasalgethi'=>'m',
-                        'Alnilam'=>'m','Schedar'=>'m','Gacrux'=>'m','Achird'=>'m',
-                        'Zubenelgenubi'=>'m','Sadaltager'=>'m',
-                    );
-
-                    // The list above is now only the offline fallback. Which
-                    // voices are valid depends on the plan's engine, so the
-                    // backend is authoritative and a new voice no longer needs a
-                    // plugin release.
-                    $smva_catalog = $this->get_voice_catalog( false, false );
-                    if ( ! empty( $smva_catalog['voices'] ) ) {
-                        $voices       = array();
-                        $voice_gender = array();
-                        foreach ( $smva_catalog['voices'] as $smva_v ) {
-                            $voices[ $smva_v['id'] ] = array(
-                                'label'         => $smva_v['label'],
-                                'tone'          => $smva_v['tone'],
-                                'best_for'      => $smva_v['best_for'],
-                                'preview_rate'  => $smva_v['preview_rate'],
-                                'preview_pitch' => $smva_v['preview_pitch'],
-                            );
-                            $voice_gender[ $smva_v['id'] ] = $smva_v['gender'];
-                        }
-                    }
-
-                    // Prefer the backend's view of the current voice: on a tier
-                    // change it has already been remapped there, and the stored
-                    // value would name a voice this engine cannot speak.
-                    // ?: not ?? — the catalog returns '' rather than null for an
-                    // unset voice, which ?? would happily accept as the answer.
-                    $current_voice = ( $smva_catalog['current_voice'] ?? '' )
-                        ?: ( $agent['voice_id'] ?? '' )
-                        ?: ( $smva_catalog['default_voice'] ?? '' )
-                        ?: 'Aoede';
-                    $current_gender = $voice_gender[ $current_voice ] ?? 'f';
-                    ?>
-                    <?php if ( ! empty( $smva_catalog['remapped_from'] ) ) : ?>
-                    <p class="smva-hint">
-                        <strong><?php esc_html_e( 'Your plan changed.', 'studiometa-voice-ai' ); ?></strong>
-                        <?php
-                        printf(
-                            /* translators: 1: previous voice name, 2: new voice name */
-                            esc_html__( 'The %1$s voice is not available on your current engine, so the closest match (%2$s) was selected. Pick a different one below at any time.', 'studiometa-voice-ai' ),
-                            esc_html( $smva_catalog['remapped_from'] ),
-                            esc_html( $voices[ $current_voice ]['label'] ?? $current_voice )
-                        );
-                        ?>
-                    </p>
-                    <?php endif; ?>
-                    <div class="smva-gender-tabs" id="smva-gender-tabs">
-                        <button type="button" class="smva-gender-btn <?php echo $current_gender==='f'?'active':''; ?>" data-gender="f">
-                            <span>♀</span> <?php esc_html_e( 'Female', 'studiometa-voice-ai' ); ?>
-                        </button>
-                        <button type="button" class="smva-gender-btn <?php echo $current_gender==='m'?'active':''; ?>" data-gender="m">
-                            <span>♂</span> <?php esc_html_e( 'Male', 'studiometa-voice-ai' ); ?>
-                        </button>
-                    </div>
-                    <select name="voice_id" class="smva-select" id="smva-voice-select">
-                        <?php
-                        // If the configured voice is not in this map (the backend added a
-                        // voice this release does not know), no option would match and the
-                        // browser would silently select the first one — showing the wrong
-                        // voice and overwriting the real one on save. Carry it explicitly.
-                        if ( $current_voice && ! isset( $voices[ $current_voice ] ) ) : ?>
-                        <option value="<?php echo esc_attr( $current_voice ); ?>" data-label="<?php echo esc_attr( $current_voice ); ?>" data-tone="" data-best-for="<?php esc_attr_e( 'No description available for this voice yet.', 'studiometa-voice-ai' ); ?>" data-preview-rate="1" data-preview-pitch="1" data-gender="<?php echo esc_attr( $current_gender ); ?>" selected>
-                            <?php echo esc_html( $current_voice ); ?>
-                        </option>
-                        <?php endif; ?>
-                        <?php foreach ( $voices as $val => $meta ) :
-                            $g = $voice_gender[$val] ?? 'f';
-                        ?>
-                        <option
-                            value="<?php echo esc_attr( $val ); ?>"
-                            data-label="<?php echo esc_attr( $meta['label'] ); ?>"
-                            data-tone="<?php echo esc_attr( $meta['tone'] ); ?>"
-                            data-best-for="<?php echo esc_attr( $meta['best_for'] ); ?>"
-                            data-preview-rate="<?php echo esc_attr( $meta['preview_rate'] ); ?>"
-                            data-preview-pitch="<?php echo esc_attr( $meta['preview_pitch'] ); ?>"
-                            data-gender="<?php echo esc_attr( $g ); ?>"
-                            <?php selected( $current_voice, $val ); ?>
-                        >
-                            <?php echo esc_html( $meta['label'] . ' — ' . $meta['tone'] ); ?>
-                        </option>
-                        <?php endforeach; ?>
-                    </select>
-                    
-                    
-                    <?php
-                    // Never name the underlying vendor here — this string comes
-                    // from the backend's engine registry, which is the only
-                    // place tier names exist.
-                    $smva_engine_label = ( $smva_catalog['engine_label'] ?? '' )
-                        ?: ( get_option( 'smva_engine_label', '' ) ?: 'StudioMeta AI Engine' );
-                    ?>
-                    <p class="smva-hint">
-                        <?php
-                        /* translators: %s: AI engine label, e.g. "StudioMeta AI Engine" */
-                        printf( esc_html__( 'Filter by gender, then pick a voice. Preview uses the %s — same as the live widget.', 'studiometa-voice-ai' ), esc_html( $smva_engine_label ) );
-                        ?>
-                    </p>
-                    <div class="smva-voice-meta-card" id="smva-voice-meta-card">
-                        <div class="smva-voice-meta-top">
-                            <div>
-                                <?php
-                                // A voice the backend added but this map does not know yet
-                                // must not borrow Aoede's name and tone — show what is real.
-                                $smva_voice_meta = $voices[ $current_voice ] ?? array();
-                                ?>
-                                <div class="smva-voice-meta-name" id="smva-voice-meta-name"><?php echo esc_html( $smva_voice_meta['label'] ?? $current_voice ); ?></div>
-                                <div class="smva-voice-meta-tone" id="smva-voice-meta-tone"><?php echo esc_html( $smva_voice_meta['tone'] ?? '—' ); ?></div>
-                            </div>
-                            <span class="smva-voice-meta-badge"><?php esc_html_e( 'Voice profile', 'studiometa-voice-ai' ); ?></span>
-                        </div>
-                        <div class="smva-voice-meta-best" id="smva-voice-meta-best"><?php echo esc_html( $smva_voice_meta['best_for'] ?? __( 'No description available for this voice yet.', 'studiometa-voice-ai' ) ); ?></div>
-                        <div class="smva-voice-meta-note">
-                            <?php
-                            /* translators: %s: AI engine label, e.g. "StudioMeta AI Engine" */
-                            printf( esc_html__( 'Preview uses the %s with the selected voice — same as the live widget.', 'studiometa-voice-ai' ), esc_html( $smva_engine_label ) );
-                            ?>
-                        </div>
-                    </div>
-                    <div class="smva-voice-greeting-inline">
-                        <label><i class="smva-ico smva-ico-mic" aria-hidden="true"></i><?php esc_html_e( 'Voice Greeting', 'studiometa-voice-ai' ); ?> — <span style="color:#9ca3af;font-weight:400"><?php esc_html_e( 'what the agent says when the voice call starts', 'studiometa-voice-ai' ); ?></span></label>
-                        <div class="smva-greeting-row">
-                            <input type="text" id="smva-first-message" name="first_message" class="smva-input" placeholder="<?php esc_attr_e( 'Hello! How can I help you today?', 'studiometa-voice-ai' ); ?>" value="<?php echo esc_attr( $agent['first_message'] ?? '' ); ?>">
-                            <button type="button" class="smva-btn" id="smva-preview-greeting-btn">▶ <?php esc_html_e( 'Preview Greeting', 'studiometa-voice-ai' ); ?></button>
-                            <button type="button" class="smva-btn" id="smva-stop-preview-btn" style="display:none">■ <?php esc_html_e( 'Stop', 'studiometa-voice-ai' ); ?></button>
-                        </div>
-                        <p class="smva-hint"><?php esc_html_e( 'Preview the selected greeting right under the chosen voice to make comparison easier.', 'studiometa-voice-ai' ); ?></p>
-                        <div class="smva-preview-status" id="smva-preview-status" aria-live="polite"></div>
-                    </div>
+                    <p class="smva-hint"><a href="?page=smva&tab=agent#smva-voice-card"><?php esc_html_e( 'Choose the voice and the voice greeting in My Agent', 'studiometa-voice-ai' ); ?></a></p>
                 </div>
 
                 <div class="smva-field">
@@ -845,7 +672,6 @@ if ( ! defined( 'ABSPATH' ) ) exit;
         <div class="smva-action-bar">
             <span id="smva-save-msg" class="smva-save-msg"></span>
             <a href="?page=smva&tab=health" class="smva-btn smva-btn-ico smva-ico-pulse"><?php esc_html_e( 'Test System', 'studiometa-voice-ai' ); ?></a>
-            <button type="button" class="smva-btn" id="smva-preview-greeting-btn-quick">▶ <?php esc_html_e( 'Test Voice', 'studiometa-voice-ai' ); ?></button>
             <button type="submit" class="smva-btn smva-btn-primary smva-btn-ico smva-ico-save"><?php esc_html_e( 'Save General Settings', 'studiometa-voice-ai' ); ?></button>
         </div>
 
@@ -896,7 +722,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
                 <div id="smva-train-pages-list" style="overflow-y:auto;min-height:60px;max-height:34vh;border:1px solid #e2e8f0;border-radius:8px;padding:12px;background:#f8fafc;margin-bottom:16px"></div>
 
                 <div style="display:flex;gap:10px;justify-content:space-between;align-items:center">
-                    <span id="smva-train-pages-count" style="font-size:12px;color:#6b7280"></span>
+                    <span><button type="button" id="smva-train-tick-all" class="button-link" style="display:none;font-size:12px;margin-inline-end:10px"><?php esc_html_e( 'Tick all / none', 'studiometa-voice-ai' ); ?></button><span id="smva-train-pages-count" style="font-size:12px;color:#6b7280"></span></span>
                     <div style="display:flex;gap:10px">
                         <button type="button" id="smva-train-cancel0" class="smva-btn" style="background:#f3f4f6;color:#374151"><?php esc_html_e( 'Cancel', 'studiometa-voice-ai' ); ?></button>
                         <button type="button" id="smva-train-pages-continue" class="smva-btn smva-btn-primary" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);border:none" disabled><?php esc_html_e( 'Train from Selected Pages', 'studiometa-voice-ai' ); ?></button>
@@ -916,7 +742,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
                 <div style="background:#f1f5f9;border-radius:99px;height:8px;overflow:hidden;margin-bottom:8px">
                     <div id="smva-train-progress-bar" style="height:100%;background:linear-gradient(90deg,#6366f1,#8b5cf6);border-radius:99px;width:10%;transition:width .5s ease"></div>
                 </div>
-                <p style="font-size:12px;color:#94a3b8"><?php esc_html_e( 'This may take 30-60 seconds...', 'studiometa-voice-ai' ); ?></p>
+                <p style="font-size:12px;color:#94a3b8"><?php esc_html_e( 'Keep this window open. A site with 100 pages takes a minute or two.', 'studiometa-voice-ai' ); ?></p>
             </div>
 
             <!-- Step 3: Review -->
@@ -935,6 +761,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
                 </div>
                 <div style="margin-bottom:16px">
                     <label style="display:block;font-size:13px;font-weight:600;color:#374151;margin-bottom:6px"><i class="smva-ico smva-ico-book" aria-hidden="true"></i><?php esc_html_e( 'Knowledge Base', 'studiometa-voice-ai' ); ?></label>
+                    <p style="font-size:12px;color:#6b7280;margin:0 0 6px"><?php esc_html_e( 'This summary is part of every conversation, so it is kept short. For anything else, the agent searches the full text of the pages.', 'studiometa-voice-ai' ); ?></p>
                     <textarea id="smva-train-result-kb" class="smva-textarea" rows="6" style="width:100%;font-size:13px"></textarea>
                 </div>
                 <div style="margin-bottom:20px">
@@ -942,6 +769,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
                     <div id="smva-train-result-questions" style="display:flex;flex-direction:column;gap:6px"></div>
                 </div>
 
+                <div id="smva-train-failed" style="display:none;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:12px;font-size:12px;color:#92400e;margin-bottom:16px;max-height:120px;overflow-y:auto"></div>
                 <div id="smva-train-error" style="display:none;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:12px;font-size:13px;color:#dc2626;margin-bottom:16px"></div>
 
                 <div style="display:flex;gap:10px;justify-content:flex-end">
@@ -958,6 +786,201 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
     <form id="smva-agent-form">
 
+        <div class="smva-card" id="smva-voice-card">
+            <div class="smva-card-header">
+                <h2 class="smva-card-title smva-tone-teal smva-ico-wave"><?php esc_html_e( 'Voice', 'studiometa-voice-ai' ); ?></h2>
+            </div>
+            <p class="smva-desc"><?php esc_html_e( 'One voice for everything your agent says: calls, spoken chat replies and the spoken invitation. A preview only plays it; save to use it.', 'studiometa-voice-ai' ); ?></p>
+            <div class="smva-form-grid">
+                <div class="smva-field smva-field-full">
+                    <label><i class="smva-ico smva-ico-wave" aria-hidden="true"></i><?php esc_html_e( 'Voice', 'studiometa-voice-ai' ); ?></label>
+                    <?php
+                    $voices = array(
+                        'Zephyr'        => array( 'label' => 'Zephyr',        'tone' => 'Bright',        'best_for' => 'Energetic welcomes and upbeat brands',         'preview_rate' => '1.02', 'preview_pitch' => '1.08' ),
+                        'Puck'          => array( 'label' => 'Puck',          'tone' => 'Upbeat',        'best_for' => 'Friendly sales intros and lively conversations', 'preview_rate' => '1.06', 'preview_pitch' => '1.02' ),
+                        'Charon'        => array( 'label' => 'Charon',        'tone' => 'Informative',   'best_for' => 'Clear explanations and service details',       'preview_rate' => '0.97', 'preview_pitch' => '0.95' ),
+                        'Kore'          => array( 'label' => 'Kore',          'tone' => 'Firm',          'best_for' => 'Confident professional guidance',             'preview_rate' => '0.96', 'preview_pitch' => '0.94' ),
+                        'Fenrir'        => array( 'label' => 'Fenrir',        'tone' => 'Excitable',     'best_for' => 'High-energy promotions and launches',         'preview_rate' => '1.08', 'preview_pitch' => '1.05' ),
+                        'Leda'          => array( 'label' => 'Leda',          'tone' => 'Youthful',      'best_for' => 'Modern lifestyle and casual engagement',      'preview_rate' => '1.04', 'preview_pitch' => '1.08' ),
+                        'Orus'          => array( 'label' => 'Orus',          'tone' => 'Firm',          'best_for' => 'Straightforward service and support flows',   'preview_rate' => '0.96', 'preview_pitch' => '0.92' ),
+                        'Aoede'         => array( 'label' => 'Aoede',         'tone' => 'Breezy',        'best_for' => 'Warm, relaxed greetings',                    'preview_rate' => '1.00', 'preview_pitch' => '1.03' ),
+                        'Callirrhoe'    => array( 'label' => 'Callirrhoe',    'tone' => 'Easy-going',    'best_for' => 'Calm concierge and hospitality flows',       'preview_rate' => '0.98', 'preview_pitch' => '1.00' ),
+                        'Autonoe'       => array( 'label' => 'Autonoe',       'tone' => 'Bright',        'best_for' => 'Fresh and clear customer greetings',         'preview_rate' => '1.02', 'preview_pitch' => '1.07' ),
+                        'Enceladus'     => array( 'label' => 'Enceladus',     'tone' => 'Breathy',       'best_for' => 'Soft luxury and spa experiences',            'preview_rate' => '0.95', 'preview_pitch' => '1.04' ),
+                        'Iapetus'       => array( 'label' => 'Iapetus',       'tone' => 'Clear',         'best_for' => 'Clean onboarding and booking steps',         'preview_rate' => '0.99', 'preview_pitch' => '0.98' ),
+                        'Umbriel'       => array( 'label' => 'Umbriel',       'tone' => 'Easy-going',    'best_for' => 'Low-pressure support conversations',         'preview_rate' => '0.98', 'preview_pitch' => '1.01' ),
+                        'Algieba'       => array( 'label' => 'Algieba',       'tone' => 'Smooth',        'best_for' => 'Polished premium-brand interactions',        'preview_rate' => '0.97', 'preview_pitch' => '0.99' ),
+                        'Despina'       => array( 'label' => 'Despina',       'tone' => 'Smooth',        'best_for' => 'Luxury and hospitality welcome flows',       'preview_rate' => '0.97', 'preview_pitch' => '1.00' ),
+                        'Erinome'       => array( 'label' => 'Erinome',       'tone' => 'Clear',         'best_for' => 'Direct FAQs and policy explanations',        'preview_rate' => '0.99', 'preview_pitch' => '0.98' ),
+                        'Algenib'       => array( 'label' => 'Algenib',       'tone' => 'Gravelly',      'best_for' => 'Grounded, distinctive brand voices',         'preview_rate' => '0.94', 'preview_pitch' => '0.88' ),
+                        'Rasalgethi'    => array( 'label' => 'Rasalgethi',    'tone' => 'Informative',   'best_for' => 'Structured answers and instructions',        'preview_rate' => '0.97', 'preview_pitch' => '0.95' ),
+                        'Laomedeia'     => array( 'label' => 'Laomedeia',     'tone' => 'Upbeat',        'best_for' => 'Cheerful scheduling and front-desk flows',   'preview_rate' => '1.05', 'preview_pitch' => '1.03' ),
+                        'Achernar'      => array( 'label' => 'Achernar',      'tone' => 'Soft',          'best_for' => 'Gentle reassurance and sensitive support',   'preview_rate' => '0.94', 'preview_pitch' => '1.02' ),
+                        'Alnilam'       => array( 'label' => 'Alnilam',       'tone' => 'Firm',          'best_for' => 'High-confidence expert-style guidance',      'preview_rate' => '0.96', 'preview_pitch' => '0.93' ),
+                        'Schedar'       => array( 'label' => 'Schedar',       'tone' => 'Even',          'best_for' => 'Balanced all-purpose assistants',            'preview_rate' => '1.00', 'preview_pitch' => '1.00' ),
+                        'Gacrux'        => array( 'label' => 'Gacrux',        'tone' => 'Mature',        'best_for' => 'Calm authority and premium trust',           'preview_rate' => '0.95', 'preview_pitch' => '0.90' ),
+                        'Pulcherrima'   => array( 'label' => 'Pulcherrima',   'tone' => 'Forward',       'best_for' => 'Assertive CTAs and sales moments',           'preview_rate' => '1.03', 'preview_pitch' => '1.00' ),
+                        'Achird'        => array( 'label' => 'Achird',        'tone' => 'Friendly',      'best_for' => 'Approachable customer care',                 'preview_rate' => '1.01', 'preview_pitch' => '1.02' ),
+                        'Zubenelgenubi' => array( 'label' => 'Zubenelgenubi', 'tone' => 'Casual',        'best_for' => 'Relaxed, conversational brands',             'preview_rate' => '1.01', 'preview_pitch' => '1.01' ),
+                        'Vindemiatrix'  => array( 'label' => 'Vindemiatrix',  'tone' => 'Gentle',        'best_for' => 'Empathetic responses and softer support',    'preview_rate' => '0.95', 'preview_pitch' => '1.03' ),
+                        'Sadachbia'     => array( 'label' => 'Sadachbia',     'tone' => 'Lively',        'best_for' => 'Fast-paced engagement and promotions',       'preview_rate' => '1.06', 'preview_pitch' => '1.05' ),
+                        'Sadaltager'    => array( 'label' => 'Sadaltager',    'tone' => 'Knowledgeable', 'best_for' => 'Expert explainers and consultative flows',   'preview_rate' => '0.97', 'preview_pitch' => '0.96' ),
+                        'Sulafat'       => array( 'label' => 'Sulafat',       'tone' => 'Warm',          'best_for' => 'Welcoming, human-sounding introductions',    'preview_rate' => '0.98', 'preview_pitch' => '1.01' ),
+                    );
+                    $voice_gender = array(
+                        'Zephyr'=>'f','Kore'=>'f','Leda'=>'f','Aoede'=>'f','Callirrhoe'=>'f',
+                        'Autonoe'=>'f','Despina'=>'f','Erinome'=>'f','Laomedeia'=>'f','Achernar'=>'f',
+                        'Pulcherrima'=>'f','Vindemiatrix'=>'f','Gacrux'=>'f','Sulafat'=>'f',
+                        'Puck'=>'m','Charon'=>'m','Fenrir'=>'m','Orus'=>'m','Enceladus'=>'m',
+                        'Iapetus'=>'m','Umbriel'=>'m','Algieba'=>'m','Algenib'=>'m','Rasalgethi'=>'m',
+                        'Alnilam'=>'m','Schedar'=>'m','Sadachbia'=>'m','Achird'=>'m',
+                        'Zubenelgenubi'=>'m','Sadaltager'=>'m',
+                    );
+
+                    // The list above is now only the offline fallback. Which
+                    // voices are valid depends on the plan's engine, so the
+                    // backend is authoritative and a new voice no longer needs a
+                    // plugin release.
+                    $smva_catalog = $this->get_voice_catalog( false, false );
+                    if ( ! empty( $smva_catalog['voices'] ) ) {
+                        $voices       = array();
+                        $voice_gender = array();
+                        foreach ( $smva_catalog['voices'] as $smva_v ) {
+                            $voices[ $smva_v['id'] ] = array(
+                                'label'         => $smva_v['label'],
+                                'tone'          => $smva_v['tone'],
+                                'best_for'      => $smva_v['best_for'],
+                                'preview_rate'  => $smva_v['preview_rate'],
+                                'preview_pitch' => $smva_v['preview_pitch'],
+                            );
+                            $voice_gender[ $smva_v['id'] ] = $smva_v['gender'];
+                        }
+                    }
+
+                    // Prefer the backend's view of the current voice: on a tier
+                    // change it has already been remapped there, and the stored
+                    // value would name a voice this engine cannot speak.
+                    // ?: not ?? — the catalog returns '' rather than null for an
+                    // unset voice, which ?? would happily accept as the answer.
+                    $current_voice = ( $smva_catalog['current_voice'] ?? '' )
+                        ?: ( $agent['voice_id'] ?? '' )
+                        ?: ( $smva_catalog['default_voice'] ?? '' )
+                        ?: 'Aoede';
+                    $current_gender = $voice_gender[ $current_voice ] ?? 'f';
+                    ?>
+                    <?php if ( ! empty( $smva_catalog['remapped_from'] ) ) : ?>
+                    <p class="smva-hint">
+                        <strong><?php esc_html_e( 'Your plan changed.', 'studiometa-voice-ai' ); ?></strong>
+                        <?php
+                        printf(
+                            /* translators: 1: previous voice name, 2: new voice name */
+                            esc_html__( 'The %1$s voice is not available on your current engine, so the closest match (%2$s) was selected. Pick a different one below at any time.', 'studiometa-voice-ai' ),
+                            esc_html( $smva_catalog['remapped_from'] ),
+                            esc_html( $voices[ $current_voice ]['label'] ?? $current_voice )
+                        );
+                        ?>
+                    </p>
+                    <?php endif; ?>
+                    <div class="smva-gender-tabs" id="smva-gender-tabs">
+                        <button type="button" class="smva-gender-btn <?php echo $current_gender==='f'?'active':''; ?>" data-gender="f">
+                            <span>♀</span> <?php esc_html_e( 'Female', 'studiometa-voice-ai' ); ?>
+                        </button>
+                        <button type="button" class="smva-gender-btn <?php echo $current_gender==='m'?'active':''; ?>" data-gender="m">
+                            <span>♂</span> <?php esc_html_e( 'Male', 'studiometa-voice-ai' ); ?>
+                        </button>
+                    </div>
+                    <div class="smva-voice-accents" id="smva-voice-accents" data-all="<?php esc_attr_e( 'All', 'studiometa-voice-ai' ); ?>" data-classic="<?php esc_attr_e( 'Original', 'studiometa-voice-ai' ); ?>" hidden></div>
+                    <div class="smva-voice-grid" id="smva-voice-grid" data-listen="<?php esc_attr_e( 'Listen', 'studiometa-voice-ai' ); ?>" hidden></div>
+                    <select name="voice_id" class="smva-select" id="smva-voice-select">
+                        <?php
+                        // If the configured voice is not in this map (the backend added a
+                        // voice this release does not know), no option would match and the
+                        // browser would silently select the first one — showing the wrong
+                        // voice and overwriting the real one on save. Carry it explicitly.
+                        if ( $current_voice && ! isset( $voices[ $current_voice ] ) ) : ?>
+                        <option value="<?php echo esc_attr( $current_voice ); ?>" data-label="<?php echo esc_attr( $current_voice ); ?>" data-tone="" data-best-for="<?php esc_attr_e( 'No description available for this voice yet.', 'studiometa-voice-ai' ); ?>" data-preview-rate="1" data-preview-pitch="1" data-gender="<?php echo esc_attr( $current_gender ); ?>" selected>
+                            <?php echo esc_html( $current_voice ); ?>
+                        </option>
+                        <?php endif; ?>
+                        <?php foreach ( $voices as $val => $meta ) :
+                            $g = $voice_gender[$val] ?? 'f';
+                        ?>
+                        <option
+                            value="<?php echo esc_attr( $val ); ?>"
+                            data-label="<?php echo esc_attr( $meta['label'] ); ?>"
+                            data-tone="<?php echo esc_attr( $meta['tone'] ); ?>"
+                            data-best-for="<?php echo esc_attr( $meta['best_for'] ); ?>"
+                            data-preview-rate="<?php echo esc_attr( $meta['preview_rate'] ); ?>"
+                            data-preview-pitch="<?php echo esc_attr( $meta['preview_pitch'] ); ?>"
+                            data-gender="<?php echo esc_attr( $g ); ?>"
+                            <?php selected( $current_voice, $val ); ?>
+                        >
+                            <?php echo esc_html( $meta['label'] . ' — ' . $meta['tone'] ); ?>
+                        </option>
+                        <?php endforeach; ?>
+                    </select>
+                    
+                    
+                    <?php
+                    // Never name the underlying vendor here — this string comes
+                    // from the backend's engine registry, which is the only
+                    // place tier names exist.
+                    $smva_engine_label = ( $smva_catalog['engine_label'] ?? '' )
+                        ?: ( get_option( 'smva_engine_label', '' ) ?: 'StudioMeta AI Engine' );
+                    ?>
+                    <p class="smva-hint">
+                        <?php
+                        /* translators: %s: AI engine label, e.g. "StudioMeta AI Engine" */
+                        printf( esc_html__( 'Pick a face to choose that voice, and press its play button to hear it. Preview uses the %s — same as the live widget.', 'studiometa-voice-ai' ), esc_html( $smva_engine_label ) );
+                        ?>
+                        <?php esc_html_e( 'The faces are AI-generated and do not show real people.', 'studiometa-voice-ai' ); ?>
+                    </p>
+                    <p style="margin:8px 0">
+                        <button type="button" class="smva-btn" id="smva-voice-sample-btn">▶ <?php esc_html_e( 'Listen to this voice', 'studiometa-voice-ai' ); ?></button>
+                    </p>
+                    <div class="smva-voice-meta-card" id="smva-voice-meta-card">
+                        <div class="smva-voice-meta-top">
+                            <div>
+                                <?php
+                                // A voice the backend added but this map does not know yet
+                                // must not borrow Aoede's name and tone — show what is real.
+                                $smva_voice_meta = $voices[ $current_voice ] ?? array();
+                                ?>
+                                <div class="smva-voice-meta-name" id="smva-voice-meta-name"><?php echo esc_html( $smva_voice_meta['label'] ?? $current_voice ); ?></div>
+                                <div class="smva-voice-meta-tone" id="smva-voice-meta-tone"><?php echo esc_html( $smva_voice_meta['tone'] ?? '—' ); ?></div>
+                            </div>
+                            <span class="smva-voice-meta-badge"><?php esc_html_e( 'Voice profile', 'studiometa-voice-ai' ); ?></span>
+                        </div>
+                        <div class="smva-voice-meta-best" id="smva-voice-meta-best"><?php echo esc_html( $smva_voice_meta['best_for'] ?? __( 'No description available for this voice yet.', 'studiometa-voice-ai' ) ); ?></div>
+                        <div class="smva-voice-meta-note">
+                            <?php
+                            /* translators: %s: AI engine label, e.g. "StudioMeta AI Engine" */
+                            printf( esc_html__( 'Preview uses the %s with the selected voice — same as the live widget.', 'studiometa-voice-ai' ), esc_html( $smva_engine_label ) );
+                            ?>
+                        </div>
+                    </div>
+                    <div class="smva-voice-greeting-inline">
+                        <label><i class="smva-ico smva-ico-mic" aria-hidden="true"></i><?php esc_html_e( 'Voice Greeting', 'studiometa-voice-ai' ); ?> — <span style="color:#9ca3af;font-weight:400"><?php esc_html_e( 'what the agent says when the voice call starts', 'studiometa-voice-ai' ); ?></span></label>
+                        <div class="smva-greeting-row">
+                            <input type="text" id="smva-first-message" name="first_message" class="smva-input" placeholder="<?php esc_attr_e( 'Hello! How can I help you today?', 'studiometa-voice-ai' ); ?>" value="<?php echo esc_attr( $agent['first_message'] ?? '' ); ?>">
+                            <button type="button" class="smva-btn" id="smva-preview-greeting-btn">▶ <?php esc_html_e( 'Preview Greeting', 'studiometa-voice-ai' ); ?></button>
+                            <button type="button" class="smva-btn" id="smva-stop-preview-btn" style="display:none">■ <?php esc_html_e( 'Stop', 'studiometa-voice-ai' ); ?></button>
+                        </div>
+                        <p class="smva-hint"><?php esc_html_e( 'Preview the selected greeting right under the chosen voice to make comparison easier.', 'studiometa-voice-ai' ); ?></p>
+                        <div class="smva-preview-status" id="smva-preview-status" aria-live="polite"></div>
+                    </div>
+                    <div class="smva-voice-greeting-inline">
+                        <label><?php esc_html_e( 'Chat Greeting', 'studiometa-voice-ai' ); ?> — <span style="color:#9ca3af;font-weight:400"><?php esc_html_e( 'shown when chat widget opens', 'studiometa-voice-ai' ); ?></span></label>
+                        <input type="text" name="smva_greeting" class="smva-input" value="<?php echo esc_attr( get_option( 'smva_greeting', __( 'Hello! How can I help you?', 'studiometa-voice-ai' ) ) ); ?>">
+                    </div>
+                </div>
+            </div>
+            <div class="smva-card-footer">
+                <button type="button" id="smva-save-voice-btn" class="smva-btn smva-btn-primary"><?php esc_html_e( 'Save Voice', 'studiometa-voice-ai' ); ?></button>
+                <span id="smva-voice-msg" class="smva-save-msg" aria-live="polite"></span>
+            </div>
+        </div>
+
         <div class="smva-card">
             <div class="smva-card-header">
                 <h2 class="smva-card-title smva-tone-teal smva-ico-book"><?php esc_html_e( 'Knowledge Base', 'studiometa-voice-ai' ); ?></h2>
@@ -965,6 +988,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
             </div>
             <p class="smva-desc"><?php esc_html_e( 'Add your business information here. The more detail, the better your agent will perform. You can import it automatically from your website.', 'studiometa-voice-ai' ); ?></p>
 
+            <p class="smva-desc" id="smva-searchable-pages" style="display:none"><i class="smva-ico smva-ico-book" aria-hidden="true"></i><span></span> <button type="button" class="button-link button-link-delete"><?php esc_html_e( 'Remove', 'studiometa-voice-ai' ); ?></button></p>
             <p class="smva-desc" style="margin-top:-4px"><?php esc_html_e( 'To import from a website, use the Train My Agent wizard above — it lets you pick exactly which pages to use.', 'studiometa-voice-ai' ); ?></p>
             <div class="smva-field smva-field-full" style="margin-bottom:12px">
                 <label style="font-size:12px;color:#6b7280;margin-bottom:4px;display:block"><?php esc_html_e( 'Upload a file to add to knowledge base:', 'studiometa-voice-ai' ); ?></label>
@@ -1028,22 +1052,21 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
         <div class="smva-card">
             <div class="smva-card-header"><h2 class="smva-card-title smva-tone-teal smva-ico-compass"><?php esc_html_e( 'Smart Navigation', 'studiometa-voice-ai' ); ?></h2></div>
-            <p class="smva-desc"><?php esc_html_e( 'Lets the assistant take a visitor to one of your pages when that page is what answers them. The assistant still replies in words; the page opens alongside the reply.', 'studiometa-voice-ai' ); ?></p>
+            <p class="smva-desc"><?php esc_html_e( 'Lets the assistant take a visitor to one of your pages when that page is what answers them. The assistant still replies in words; the page opens once the visitor says yes.', 'studiometa-voice-ai' ); ?></p>
             <div class="smva-field smva-field-full">
                 <label><?php esc_html_e( 'Status', 'studiometa-voice-ai' ); ?></label>
                 <input type="hidden" name="smva_nav_enabled" value="0"><label class="smva-toggle-label"><input type="checkbox" name="smva_nav_enabled" id="smva-nav-enabled" value="1" <?php checked( get_option( 'smva_nav_enabled', '1' ), '1' ); ?>> <?php esc_html_e( 'Let the assistant open pages', 'studiometa-voice-ai' ); ?></label>
-                <p class="smva-hint"><?php esc_html_e( 'Matches the keywords you list below against what the visitor types, in the browser. Off means no page is ever opened. Your list is kept either way.', 'studiometa-voice-ai' ); ?></p>
+                <p class="smva-hint"><?php esc_html_e( 'Matches the keywords you list below against what the visitor types or says, in the browser. In a call, the page opens behind the widget and the call goes on. Off means no page is ever offered. Your list is kept either way.', 'studiometa-voice-ai' ); ?></p>
+                <p class="smva-hint"><?php esc_html_e( 'Visitors are always asked first: a small question in the conversation, with a Yes and a No button.', 'studiometa-voice-ai' ); ?></p>
+            </div>
+            <div class="smva-field smva-field-full">
+                <button type="button" id="smva-nav-discover-btn" class="smva-btn smva-btn-purple smva-btn-ico smva-ico-sparkles"><?php esc_html_e( 'Find my pages and keywords', 'studiometa-voice-ai' ); ?></button>
+                <p class="smva-hint"><?php esc_html_e( 'Adds your published pages to the list below, each with words visitors are likely to use, and saves it. Lines you already have are not changed.', 'studiometa-voice-ai' ); ?></p>
+                <input type="hidden" name="smva_nav_auto" value="0"><label class="smva-toggle-label"><input type="checkbox" name="smva_nav_auto" id="smva-nav-auto" value="1" <?php checked( get_option( 'smva_nav_auto', '0' ), '1' ); ?>> <?php esc_html_e( 'Keep the list up to date when I publish, rename or remove a page', 'studiometa-voice-ai' ); ?></label>
             </div>
             <div class="smva-field smva-field-full">
                 <label><?php esc_html_e( 'Pages', 'studiometa-voice-ai' ); ?> <span>— <?php esc_html_e( 'one per line: Label | keyword1, keyword2 | URL', 'studiometa-voice-ai' ); ?></span></label>
-                <textarea name="smva_nav_links" id="smva-nav-links" class="smva-textarea" rows="4" placeholder="<?php echo esc_attr( __( 'Contact Us | contact, reach you, get in touch | /contact', 'studiometa-voice-ai' ) . "\n" . __( 'Pricing | price, pricing, cost, how much | /pricing', 'studiometa-voice-ai' ) ); ?>"><?php
-                    $nav_links = json_decode( get_option( 'smva_nav_links', '[]' ), true );
-                    if ( is_array( $nav_links ) ) {
-                        echo esc_textarea( implode( "\n", array_map( function( $l ) {
-                            return ( $l['label'] ?? '' ) . ' | ' . implode( ', ', $l['keywords'] ?? array() ) . ' | ' . ( $l['url'] ?? '' );
-                        }, $nav_links ) ) );
-                    }
-                ?></textarea>
+                <textarea name="smva_nav_links" id="smva-nav-links" class="smva-textarea" rows="8" dir="ltr" placeholder="<?php echo esc_attr( __( 'Contact Us | contact, reach you, reach out, get in touch | /contact', 'studiometa-voice-ai' ) . "\n" . __( 'Pricing | price, pricing, cost, how much | /pricing', 'studiometa-voice-ai' ) ); ?>"><?php echo esc_textarea( $this->nav_links_text() ); ?></textarea>
             </div>
             <div class="smva-card-footer">
                 <button type="button" id="smva-save-nav-links-btn" class="smva-btn smva-btn-primary"><?php esc_html_e( 'Save Smart Navigation', 'studiometa-voice-ai' ); ?></button>
@@ -1119,6 +1142,32 @@ if ( ! defined( 'ABSPATH' ) ) exit;
                         <span id="smva-color-val" class="smva-color-val"><?php echo esc_html( $smva_ls_color ); ?></span>
                     </div>
                 </div>
+                <?php
+                foreach ( array(
+                    'smva_button_text_color' => __( 'Text on buttons', 'studiometa-voice-ai' ),
+                    'smva_bg_color'          => __( 'Widget background', 'studiometa-voice-ai' ),
+                    'smva_text_color'        => __( 'Widget text', 'studiometa-voice-ai' ),
+                ) as $smva_own_key => $smva_own_name ) :
+                    $smva_own_value = (string) get_option( $smva_own_key, '' );
+                    ?>
+                <div class="smva-field">
+                    <label for="<?php echo esc_attr( $smva_own_key ); ?>_pick"><?php echo esc_html( $smva_own_name ); ?></label>
+                    <div class="smva-color-row smva-own-color" data-for="<?php echo esc_attr( $smva_own_key ); ?>" data-auto="<?php esc_attr_e( 'Automatic', 'studiometa-voice-ai' ); ?>">
+                        <div class="smva-color-swatch"><input type="color" id="<?php echo esc_attr( $smva_own_key ); ?>_pick" value="<?php echo esc_attr( $smva_own_value ? $smva_own_value : '#ffffff' ); ?>"></div>
+                        <span class="smva-color-val"><?php echo esc_html( $smva_own_value ? $smva_own_value : __( 'Automatic', 'studiometa-voice-ai' ) ); ?></span>
+                        <button type="button" class="smva-own-reset"<?php echo $smva_own_value ? '' : ' hidden'; ?>><?php esc_html_e( 'Back to automatic', 'studiometa-voice-ai' ); ?></button>
+                        <input type="hidden" class="smva-own-value" name="<?php echo esc_attr( $smva_own_key ); ?>" value="<?php echo esc_attr( $smva_own_value ); ?>">
+                    </div>
+                </div>
+                <?php endforeach; ?>
+                <div class="smva-field smva-field-full">
+                    <div class="smva-own-demo" id="smva-own-demo" aria-hidden="true">
+                        <b><?php esc_html_e( 'Preview', 'studiometa-voice-ai' ); ?></b>
+                        <div><span><?php esc_html_e( 'Hello! How can I help you?', 'studiometa-voice-ai' ); ?></span><i><?php esc_html_e( 'Book an appointment', 'studiometa-voice-ai' ); ?></i></div>
+                    </div>
+                    <p class="smva-own-warn" id="smva-own-warn" role="status" hidden><?php esc_html_e( 'These colors are too close to each other. Some visitors will not be able to read the text.', 'studiometa-voice-ai' ); ?></p>
+                    <p class="smva-hint"><?php esc_html_e( 'Automatic follows the theme you chose. Pick a color only where you want your own.', 'studiometa-voice-ai' ); ?></p>
+                </div>
                 <div class="smva-field">
                     <label><?php esc_html_e( 'Widget Position', 'studiometa-voice-ai' ); ?></label>
                     <select name="smva_widget_position" class="smva-select" id="smva-position-select">
@@ -1165,8 +1214,85 @@ if ( ! defined( 'ABSPATH' ) ) exit;
                     <input type="hidden" name="smva_spoken_invite" value="0"><label class="smva-toggle-label"><input type="checkbox" name="smva_spoken_invite" value="1" <?php checked( get_option( 'smva_spoken_invite', '0' ), '1' ); ?>> <?php esc_html_e( 'Say a short invitation when the widget offers help', 'studiometa-voice-ai' ); ?></label>
                     <input type="text" name="smva_invite_text" class="smva-input" maxlength="300" style="margin-top:8px" value="<?php echo esc_attr( get_option( 'smva_invite_text', '' ) ); ?>" placeholder="<?php echo esc_attr( get_option( 'smva_greeting', '' ) ); ?>">
                     <?php $smva_invite_url = $this->invite_audio_url(); ?>
+                    <p class="smva-hint">
+                        <?php
+                        /* translators: %s: chosen voice name, e.g. "Aoede" */
+                        printf( esc_html__( 'Voice: %s', 'studiometa-voice-ai' ), '<strong>' . esc_html( $this->current_voice_label() ) . '</strong>' );
+                        ?>
+                        · <a href="?page=smva&tab=agent#smva-voice-card"><?php esc_html_e( 'Change voice', 'studiometa-voice-ai' ); ?></a>
+                    </p>
+                    <button type="button" class="smva-btn" id="smva-invite-play"><?php esc_html_e( 'Record and listen', 'studiometa-voice-ai' ); ?></button>
+                    <span id="smva-invite-status" class="smva-save-msg" aria-live="polite"><?php echo $smva_invite_url ? esc_html__( 'Recorded. Visitors will hear it.', 'studiometa-voice-ai' ) : ''; ?></span>
                     <audio id="smva-invite-audio" controls preload="none" style="margin-top:8px;height:32px;<?php echo $smva_invite_url ? '' : 'display:none'; ?>" src="<?php echo esc_url( $smva_invite_url ); ?>"></audio>
                     <p class="smva-hint"><?php esc_html_e( 'One or two short sentences; empty uses your greeting. It is recorded once in your agent voice and stored on your site, so playing it costs nothing. Said at most once per visit, and only after the visitor has clicked or tapped on the page, since browsers block sound before that.', 'studiometa-voice-ai' ); ?></p>
+                </div>
+            </div>
+        </div>
+
+        <?php
+        $smva_fx         = get_option( 'smva_call_effect', 'orb' );
+        $smva_fx_choices = array(
+            'none'  => array( __( 'No effect', 'studiometa-voice-ai' ), __( 'Only the timer and the call status.', 'studiometa-voice-ai' ) ),
+            'orb'   => array( __( 'Glass ball', 'studiometa-voice-ai' ), __( 'A ball in your color with the voice moving inside it.', 'studiometa-voice-ai' ) ),
+            'flame' => array( __( 'Soft flame', 'studiometa-voice-ai' ), __( 'Colored light rises from the bottom of the widget with the voice.', 'studiometa-voice-ai' ) ),
+        );
+        $smva_fx_sliders = array(
+            'smva_flame_height'   => array( __( 'Flame height', 'studiometa-voice-ai' ), 50, __( 'Short', 'studiometa-voice-ai' ), __( 'Tall', 'studiometa-voice-ai' ) ),
+            'smva_flame_strength' => array( __( 'Effect strength', 'studiometa-voice-ai' ), 70, __( 'Soft', 'studiometa-voice-ai' ), __( 'Strong', 'studiometa-voice-ai' ) ),
+        );
+        $smva_fx_colors  = array(
+            'multi' => __( 'Colorful', 'studiometa-voice-ai' ),
+            'brand' => __( 'Your primary color', 'studiometa-voice-ai' ),
+            'warm'  => __( 'Warm', 'studiometa-voice-ai' ),
+            'cool'  => __( 'Cool', 'studiometa-voice-ai' ),
+        );
+        ?>
+        <div class="smva-card" id="smva-fx-card" style="margin-bottom:16px">
+            <div class="smva-card-header">
+                <h2 class="smva-card-title smva-tone-violet smva-ico-layout"><?php esc_html_e( 'Call Effect', 'studiometa-voice-ai' ); ?></h2>
+                <span class="smva-hint-inline"><?php esc_html_e( 'what moves while your agent is talking', 'studiometa-voice-ai' ); ?></span>
+            </div>
+            <div class="smva-fx-cards" role="radiogroup" aria-label="<?php esc_attr_e( 'Call Effect', 'studiometa-voice-ai' ); ?>">
+                <?php foreach ( $smva_fx_choices as $smva_fx_key => $smva_fx_info ) : ?>
+                <label class="smva-ls-card smva-fx-card<?php echo $smva_fx_key === $smva_fx ? ' is-on' : ''; ?>">
+                    <input type="radio" name="smva_call_effect" value="<?php echo esc_attr( $smva_fx_key ); ?>" <?php checked( $smva_fx, $smva_fx_key ); ?>>
+                    <span class="smva-fx-pic smva-fx-<?php echo esc_attr( $smva_fx_key ); ?>" aria-hidden="true"></span>
+                    <span class="smva-ls-name"><?php echo esc_html( $smva_fx_info[0] ); ?></span>
+                    <span class="smva-ls-desc"><?php echo esc_html( $smva_fx_info[1] ); ?></span>
+                </label>
+                <?php endforeach; ?>
+            </div>
+            <?php $smva_fx_page = '1' === get_option( 'smva_flame_page', '0' ); ?>
+            <div class="smva-field" style="margin-top:14px">
+                <label class="smva-toggle-label"><input type="checkbox" name="smva_flame_page" value="1" <?php checked( $smva_fx_page ); ?>> <?php esc_html_e( 'Flame along the bottom of the page', 'studiometa-voice-ai' ); ?></label>
+                <p class="smva-hint"><?php esc_html_e( 'Works with any effect above, including no effect. Shows while a call is on. Clicks go through it.', 'studiometa-voice-ai' ); ?></p>
+            </div>
+            <div id="smva-fx-options" class="smva-fx-options"<?php echo 'flame' === $smva_fx || $smva_fx_page ? '' : ' hidden'; ?>>
+                <div>
+                    <?php foreach ( $smva_fx_sliders as $smva_fx_key => $smva_fx_info ) : ?>
+                    <div class="smva-field">
+                        <label for="<?php echo esc_attr( $smva_fx_key ); ?>"><?php echo esc_html( $smva_fx_info[0] ); ?> <output id="<?php echo esc_attr( $smva_fx_key ); ?>_out" for="<?php echo esc_attr( $smva_fx_key ); ?>"><?php echo intval( get_option( $smva_fx_key, $smva_fx_info[1] ) ); ?>%</output></label>
+                        <input type="range" id="<?php echo esc_attr( $smva_fx_key ); ?>" name="<?php echo esc_attr( $smva_fx_key ); ?>" min="20" max="100" step="5" value="<?php echo intval( get_option( $smva_fx_key, $smva_fx_info[1] ) ); ?>">
+                        <span class="smva-fx-ends" aria-hidden="true"><span><?php echo esc_html( $smva_fx_info[2] ); ?></span><span><?php echo esc_html( $smva_fx_info[3] ); ?></span></span>
+                    </div>
+                    <?php endforeach; ?>
+                    <div class="smva-field">
+                        <label for="smva_flame_colors"><?php esc_html_e( 'Flame colors', 'studiometa-voice-ai' ); ?></label>
+                        <select id="smva_flame_colors" name="smva_flame_colors" class="smva-select">
+                            <?php foreach ( $smva_fx_colors as $smva_fx_key => $smva_fx_name ) : ?>
+                            <option value="<?php echo esc_attr( $smva_fx_key ); ?>" <?php selected( get_option( 'smva_flame_colors', 'multi' ), $smva_fx_key ); ?>><?php echo esc_html( $smva_fx_name ); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="smva-field" id="smva-fx-dark"<?php echo 'flame' === $smva_fx ? '' : ' style="display:none"'; ?>>
+                        <label class="smva-toggle-label"><input type="checkbox" name="smva_flame_dark" value="1" <?php checked( get_option( 'smva_flame_dark', '1' ), '1' ); ?>> <?php esc_html_e( 'Dark widget during a call', 'studiometa-voice-ai' ); ?></label>
+                        <p class="smva-hint"><?php esc_html_e( 'The light shows best on dark. Your theme comes back when the call ends.', 'studiometa-voice-ai' ); ?></p>
+                    </div>
+                </div>
+                <div class="smva-fx-stage" id="smva-fx-stage" aria-hidden="true">
+                    <i></i><i></i><i></i><i></i>
+                    <canvas id="smva-fx-page"></canvas>
+                    <div class="smva-fx-mini"><canvas id="smva-fx-widget"></canvas><b><?php esc_html_e( 'Preview', 'studiometa-voice-ai' ); ?></b><span></span></div>
                 </div>
             </div>
         </div>
@@ -1344,8 +1470,9 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 
             <div class="smva-card-footer">
-                <button type="submit" class="smva-btn smva-btn-primary"><?php esc_html_e( 'Save Widget Settings', 'studiometa-voice-ai' ); ?></button>
-                <span id="smva-widget-save-msg" class="smva-save-msg"></span>
+                <span class="smva-hint"><?php esc_html_e( 'Changes are saved automatically.', 'studiometa-voice-ai' ); ?></span>
+                <button type="button" class="smva-btn smva-btn-primary" id="smva-widget-retry" style="display:none"><?php esc_html_e( 'Try again', 'studiometa-voice-ai' ); ?></button>
+                <span id="smva-widget-save-msg" class="smva-save-msg" role="status" aria-live="polite"></span>
             </div>
         </div>
 
@@ -1457,11 +1584,11 @@ if ( ! defined( 'ABSPATH' ) ) exit;
     </div>
 
     <?php
-    // Email &amp; Recall. Both controls save together through one endpoint, which
-    // is why they share a card rather than sitting on separate tabs — a save
-    // from one would clear the other.
+    // Email a Caller. "Recognise returning callers" used to sit in this card
+    // because the backend saves the two together; it is a phone setting, so it
+    // now lives on the Phone card (Integrations) and saves through
+    // ajax_caller_memory_save, which sends these documents back unchanged.
     $smva_info_docs_json = get_option( 'smva_info_documents', '[]' );
-    $smva_caller_memory  = get_option( 'smva_caller_memory_enabled', '0' ) === '1';
     $smva_info_docs_arr  = json_decode( $smva_info_docs_json, true );
     if ( ! is_array( $smva_info_docs_arr ) ) {
         $smva_info_docs_arr = array();
@@ -1498,16 +1625,6 @@ if ( ! defined( 'ABSPATH' ) ) exit;
                     <button type="button" id="smva-infodoc-modal-cancel" class="smva-btn" style="background:#f3f4f6;color:#374151"><?php esc_html_e( 'Cancel', 'studiometa-voice-ai' ); ?></button>
                 </div>
             </div>
-        </div>
-
-        <div style="margin-top:20px;padding-top:16px;border-top:1px solid #e5e7eb">
-            <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;margin:0">
-                <input type="checkbox" id="smva-caller-memory" style="margin-top:3px" <?php checked( $smva_caller_memory ); ?>>
-                <span>
-                    <span style="font-weight:600;display:block"><?php esc_html_e( 'Recognise returning callers', 'studiometa-voice-ai' ); ?> <span style="color:#9ca3af;font-weight:400">(<?php esc_html_e( 'phone calls only', 'studiometa-voice-ai' ); ?>)</span></span>
-                    <span style="font-size:12px;color:#6b7280"><?php esc_html_e( 'Matches the number they are calling from against past enquiries, so the agent has context. It will never greet someone by name before they say who they are — the person holding a phone today may not be who called last time. Leave this off if your callers share a line.', 'studiometa-voice-ai' ); ?></span>
-                </span>
-            </label>
         </div>
 
         <input type="hidden" id="smva-infodoc-json" value="<?php echo esc_attr( wp_json_encode( $smva_info_docs_arr ) ); ?>">
@@ -1687,8 +1804,8 @@ $smva_fb_diag = array(
         </div>
     </div>
     <table class="widefat striped" style="margin-top:12px">
-        <thead><tr><th><?php esc_html_e( 'Date', 'studiometa-voice-ai' ); ?></th><th><?php esc_html_e( 'Name', 'studiometa-voice-ai' ); ?></th><th><?php esc_html_e( 'Email', 'studiometa-voice-ai' ); ?></th><th><?php esc_html_e( 'Phone', 'studiometa-voice-ai' ); ?></th><th><?php esc_html_e( 'Source', 'studiometa-voice-ai' ); ?></th><th><?php esc_html_e( 'Notes', 'studiometa-voice-ai' ); ?></th><th></th></tr></thead>
-        <tbody id="smva-leads-tbody"><tr><td colspan="7" style="text-align:center;padding:24px;color:#9ca3af"><?php esc_html_e( 'Loading...', 'studiometa-voice-ai' ); ?></td></tr></tbody>
+        <thead><tr><th><?php esc_html_e( 'Date', 'studiometa-voice-ai' ); ?></th><th><?php esc_html_e( 'Name', 'studiometa-voice-ai' ); ?></th><th><?php esc_html_e( 'Email', 'studiometa-voice-ai' ); ?></th><th><?php esc_html_e( 'Phone', 'studiometa-voice-ai' ); ?></th><th><?php esc_html_e( 'Source', 'studiometa-voice-ai' ); ?></th><th><?php esc_html_e( 'Call', 'studiometa-voice-ai' ); ?></th><th><?php esc_html_e( 'Notes', 'studiometa-voice-ai' ); ?></th><th></th></tr></thead>
+        <tbody id="smva-leads-tbody"><tr><td colspan="8" style="text-align:center;padding:24px;color:#9ca3af"><?php esc_html_e( 'Loading...', 'studiometa-voice-ai' ); ?></td></tr></tbody>
     </table>
     <div id="smva-leads-pagination" style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end"></div>
 </div>

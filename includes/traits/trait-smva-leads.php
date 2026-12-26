@@ -14,33 +14,61 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 trait SMVA_Leads {
 
     /**
-     * Whether one more contact may go to HubSpot today. These pushes start
-     * from a public endpoint, so without a ceiling a script could fill the
-     * merchant's CRM with made-up contacts.
+     * Count one use against every allowance listed, or against none of them
+     * when any is used up. So a visitor who has spent their own share takes
+     * nothing more from the allowance everyone else depends on.
+     *
+     * @param array $limits Transient key => array( maximum, seconds to keep ).
      */
-    private function hubspot_push_allowed() {
-        $key  = 'smva_hs_push_' . gmdate( 'Ymd' );
-        $sent = (int) get_transient( $key );
-        if ( $sent >= (int) apply_filters( 'smva_hubspot_daily_push_limit', 200 ) ) {
-            return false;
+    private function take_allowances( $limits ) {
+        $used = array();
+        foreach ( $limits as $key => $limit ) {
+            $used[ $key ] = (int) get_transient( $key );
+            if ( $used[ $key ] >= (int) $limit[0] ) {
+                return false;
+            }
         }
-        set_transient( $key, $sent + 1, DAY_IN_SECONDS );
+        foreach ( $limits as $key => $limit ) {
+            set_transient( $key, $used[ $key ] + 1, $limit[1] );
+        }
         return true;
     }
 
     /**
-     * Whether a NEW local lead may be started this hour. Updates to a lead
-     * already stored always go through. Without this, a script could push
-     * every real lead out of the 200-lead list in a few minutes.
+     * Whether one more contact may go to HubSpot today. These pushes start
+     * from a public endpoint, so without a ceiling a script could fill the
+     * merchant's CRM with made-up contacts. Each visitor gets a small part of
+     * the site's ceiling, so one script cannot use it all up and stop real
+     * contacts from being sent.
      */
-    private function new_local_lead_allowed() {
-        $key   = 'smva_new_leads_' . gmdate( 'YmdH' );
-        $count = (int) get_transient( $key );
-        if ( $count >= (int) apply_filters( 'smva_new_local_leads_per_hour', 60 ) ) {
-            return false;
-        }
-        set_transient( $key, $count + 1, HOUR_IN_SECONDS );
-        return true;
+    private function hubspot_push_allowed() {
+        $key = 'smva_hs_push_' . gmdate( 'Ymd' );
+        return $this->take_allowances( array(
+            $key . '_' . md5( $this->client_ip() ) => array( apply_filters( 'smva_hubspot_daily_push_limit_per_visitor', 20 ), DAY_IN_SECONDS ),
+            $key                                   => array( apply_filters( 'smva_hubspot_daily_push_limit', 200 ), DAY_IN_SECONDS ),
+        ) );
+    }
+
+    /**
+     * Whether a NEW local lead may be started. Updates to a lead already
+     * stored always go through. Without this, a script could push every real
+     * lead out of the 200-lead list in a few minutes.
+     *
+     * Each visitor has an hourly and a daily share, so one script cannot use
+     * up the site's hourly ceiling and have real leads refused. Half-typed
+     * leads and complete ones are counted apart, so a flood of the first
+     * never blocks the second.
+     *
+     * @param string $kind 'fragment' or 'complete'.
+     */
+    private function new_local_lead_allowed( $kind ) {
+        $hour    = gmdate( 'YmdH' );
+        $visitor = md5( $this->client_ip() );
+        return $this->take_allowances( array(
+            'smva_new_leads_' . $hour . '_' . $visitor         => array( apply_filters( 'smva_new_local_leads_per_visitor_hour', 10 ), HOUR_IN_SECONDS ),
+            'smva_new_leads_' . gmdate( 'Ymd' ) . '_' . $visitor => array( apply_filters( 'smva_new_local_leads_per_visitor_day', 30 ), DAY_IN_SECONDS ),
+            'smva_new_leads_' . $kind . '_' . $hour            => array( apply_filters( 'smva_new_local_leads_per_hour', 60 ), HOUR_IN_SECONDS ),
+        ) );
     }
 
     private function get_local_leads() {
@@ -113,7 +141,7 @@ trait SMVA_Leads {
         unset( $lead );
 
         if ( ! $found ) {
-            if ( ! $this->new_local_lead_allowed() ) {
+            if ( ! $this->new_local_lead_allowed( 'fragment' ) ) {
                 return false;
             }
             $leads[] = array(
@@ -173,7 +201,7 @@ trait SMVA_Leads {
         unset( $lead );
 
         if ( ! $found ) {
-            if ( ! $this->new_local_lead_allowed() ) {
+            if ( ! $this->new_local_lead_allowed( 'complete' ) ) {
                 return false;
             }
             $leads[] = array(
@@ -224,6 +252,7 @@ trait SMVA_Leads {
             '<p>' . esc_html__( 'If a visitor asks for something the agent cannot decide, the agent can pass the request to the site\'s staff. The request and the contact details given with it are stored on this site until the site owner deletes them, and are used only to answer it.', 'studiometa-voice-ai' ) . '</p>' .
             '<p>' . esc_html__( 'If a chat visitor asks to talk to a person and the site owner has connected a Telegram group, the request, the visitor\'s contact details and the conversation so far are sent to that group through Telegram, and the visitor\'s messages are relayed there while a staff member is chatting with them. Telegram\'s own privacy policy applies to messages in that group, and they stay there until the site owner deletes them.', 'studiometa-voice-ai' ) . '</p>' .
             '<p>' . esc_html__( 'If the site owner has turned on urgent alerts and a visitor or caller reports something urgent, their name and contact details, and on most sites a short description of the request, are sent to the owner\'s Telegram group and by text message through Twilio, and the owner\'s phone is called with the caller\'s number. Telegram\'s and Twilio\'s own privacy policies apply to those messages.', 'studiometa-voice-ai' ) . '</p>' .
+            '<p>' . esc_html__( 'If the site owner has turned on "Call me now", a visitor who asks for a call gives a phone number and an optional name and agrees to the call. A code is texted to that number through the owner\'s Twilio account to confirm it, and the owner\'s voice assistant then phones it. StudioMeta stores the number, the name, the wording the visitor agreed to, the time, the page the request came from, and a one-way hash of the visitor\'s IP address as proof of consent. A visitor who asks not to be called again is not called again from that site.', 'studiometa-voice-ai' ) . '</p>' .
             '<p>' . esc_html__( 'Visitor IP addresses, WordPress account names and passwords are not sent to StudioMeta.', 'studiometa-voice-ai' ) . '</p>';
 
         wp_add_privacy_policy_content( __( 'StudioMeta Voice AI', 'studiometa-voice-ai' ), $content );

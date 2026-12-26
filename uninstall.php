@@ -50,7 +50,9 @@ if ( $license_key && $internal_token ) {
 //
 // A prefix sweep rather than a hand-maintained list, so an option added in a
 // future version cannot be forgotten here.
-$smva_keep = array( 'smva_license_key' );
+// The install secret stays too, with whether it is bound: it is what lets a
+// reinstall of this same site get its own trial back (see install_secret()).
+$smva_keep = array( 'smva_license_key', 'smva_install_secret', 'smva_install_bound' );
 
 if ( ! function_exists( 'smva_purge_options' ) ) {
     function smva_purge_options( $keep ) {

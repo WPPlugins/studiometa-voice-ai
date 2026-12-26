@@ -151,6 +151,37 @@ $smva_appt_has_phone = '' !== (string) get_option( 'smva_phone_number', '' );
 	</div>
 
 	<div class="smva-section">
+		<div class="smva-section-title"><?php esc_html_e( 'Call me now', 'studiometa-voice-ai' ); ?></div>
+		<p class="smva-section-desc">
+			<?php esc_html_e( 'Visitors can leave a US or Canadian phone number in the widget and get a call from your voice assistant within seconds. Each visitor agrees to the call and confirms the number with a texted code first. Calls go out between 9 am and 8 pm from your own Twilio number, and the assistant says it is an AI.', 'studiometa-voice-ai' ); ?>
+		</p>
+
+		<div class="smva-card">
+			<?php if ( ! $smva_appt_has_phone ) : ?>
+				<p class="smva-field-hint smva-field-warn">
+					<?php
+					printf(
+						/* translators: %s: link to the Integrations tab */
+						esc_html__( 'Connect your Twilio number under %s to use this.', 'studiometa-voice-ai' ),
+						'<a href="?page=smva&amp;tab=integrations">' . esc_html__( 'Integrations', 'studiometa-voice-ai' ) . '</a>'
+					);
+					?>
+				</p>
+			<?php endif; ?>
+			<div class="smva-appt-toggle-row">
+				<label class="smva-switch">
+					<input type="checkbox" id="smva-appt-callback" <?php disabled( ! $smva_appt_has_phone ); ?>>
+					<span class="smva-switch-slider"></span>
+				</label>
+				<div>
+					<div class="smva-appt-toggle-label"><?php esc_html_e( 'Let visitors ask for a call', 'studiometa-voice-ai' ); ?></div>
+					<div class="smva-appt-toggle-hint"><?php esc_html_e( 'Uses your voice minutes plus Twilio charges for the call and the code text. Needs a plan with voice minutes. Each answered call shows up as a lead.', 'studiometa-voice-ai' ); ?></div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div class="smva-section">
 		<div class="smva-section-title"><?php esc_html_e( 'Appointment Rules', 'studiometa-voice-ai' ); ?></div>
 
 		<div class="smva-card">

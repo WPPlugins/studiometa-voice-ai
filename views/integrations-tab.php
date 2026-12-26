@@ -544,6 +544,29 @@ $smva_woo_enabled = get_option( 'smva_woo_enabled', '0' ) === '1';
             <input type="hidden" id="smva-transfer-json" value="<?php echo esc_attr( $smva_transfer_json ); ?>">
         </div>
 
+        <?php // Caller memory. Phone calls only, so it waits for a connected number like the transfer card. ?>
+        <div class="smva-integration-card <?php echo $smva_phone_connected ? '' : 'smva-hidden'; ?>" id="smva-callmem-card">
+            <div class="smva-int-header">
+                <div class="smva-int-grow">
+                    <div class="smva-int-name"><?php esc_html_e( 'Recognise returning callers', 'studiometa-voice-ai' ); ?></div>
+                    <div class="smva-int-sub"><?php esc_html_e( 'Let the agent remember who called before, by the number they call from', 'studiometa-voice-ai' ); ?></div>
+                </div>
+            </div>
+
+            <label class="smva-transfer-toggle">
+                <input type="checkbox" id="smva-caller-memory" <?php checked( get_option( 'smva_caller_memory_enabled', '0' ) === '1' ); ?>>
+                <span><?php esc_html_e( 'Greet returning callers as someone the business knows', 'studiometa-voice-ai' ); ?></span>
+            </label>
+
+            <div class="smva-int-hint">
+                <?php esc_html_e( 'When a caller says their name, the agent saves it as a lead. Next time that number calls, the agent greets them by name. If they said they call for a company, several people may use that line, so the agent names nobody and only says it is good to hear from the company again. If someone else answers to the name, the agent apologises and starts fresh. Past requests are never read back unless the caller brings them up. Leave this off if your customers often share phones.', 'studiometa-voice-ai' ); ?>
+            </div>
+
+            <div class="smva-transfer-footer">
+                <span id="smva-callmem-msg" class="smva-int-msg"></span>
+            </div>
+        </div>
+
         <?php // Urgent alerts. Always shown: a Telegram group can carry them with no phone number connected. ?>
         <div class="smva-integration-card" id="smva-urgent-card">
             <div class="smva-int-header">

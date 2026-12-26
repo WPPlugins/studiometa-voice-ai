@@ -149,6 +149,12 @@ trait SMVA_Agent {
         if ( get_option( 'smva_synced_from_backend', '0' ) !== '1' && ( $force || ! $this->backend_backing_off() ) ) {
             $this->sync_settings_from_backend();
         }
+        // Once per install: tie the trial to this site's secret, for a site
+        // that was already licensed before it got this version. Does nothing
+        // once bound, and binding twice with the same secret is harmless.
+        if ( ! $this->backend_backing_off() ) {
+            $this->maybe_bind_install();
+        }
 
         if ( 'agent' === $kind ) {
             $hash = $this->refresh_agent_config( $force );
@@ -239,6 +245,7 @@ trait SMVA_Agent {
                 'best_for'      => sanitize_text_field( $voice['best_for'] ?? '' ),
                 'preview_rate'  => sanitize_text_field( $voice['preview_rate'] ?? '1.00' ),
                 'preview_pitch' => sanitize_text_field( $voice['preview_pitch'] ?? '1.00' ),
+                'sample'        => sanitize_text_field( $voice['sample'] ?? '' ),
             );
         }
         if ( empty( $voices ) ) {
@@ -256,6 +263,18 @@ trait SMVA_Agent {
 
         set_transient( $cache_key, $catalog, self::VOICE_CACHE_TTL );
         return $catalog;
+    }
+
+    /** The name owners know the current voice by; the id itself when the list is not at hand. */
+    public function current_voice_label() {
+        $catalog = $this->get_voice_catalog( false, false );
+        $id      = ( $catalog['current_voice'] ?? '' ) ?: (string) get_option( 'smva_voice_id', '' ) ?: 'Aoede';
+        foreach ( $catalog['voices'] ?? array() as $voice ) {
+            if ( $voice['id'] === $id ) {
+                return $voice['label'];
+            }
+        }
+        return $id;
     }
 
     /**
@@ -560,6 +579,16 @@ trait SMVA_Agent {
             if ( ! empty( $payload['voice_id'] ) ) {
                 $this->remember_current_voice( $payload['voice_id'] );
             }
+            // The chat greeting sits beside the voice greeting but stays on
+            // this site: the backend never needs it.
+            if ( isset( $_POST['smva_greeting'] ) ) {
+                $greeting = sanitize_text_field( wp_unslash( $_POST['smva_greeting'] ) );
+                if ( get_option( 'smva_greeting' ) !== $greeting ) {
+                    update_option( 'smva_greeting', $greeting );
+                    // The invitation may say these words.
+                    $this->refresh_invite_audio();
+                }
+            }
             if ( isset( $_POST['smva_suggested_questions'] ) ) {
                 // Multi-line input — each line sanitized via array_map( 'sanitize_text_field', ... ) below.
                 // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
@@ -572,17 +601,6 @@ trait SMVA_Agent {
             wp_send_json_error( array( 'message' => $data['error'] ?? 'Failed to save.' ) );
         }
     }
-
-    // ── (the old blind "crawl entire site automatically, no page picking"
-    //    endpoint that used to live here was removed — ajax_discover_urls +
-    //    ajax_build_kb_from_urls below now always let the admin pick which
-    //    pages to use, whether it's a quick pass or a curated one.)
-
-    // ── (the old local-DB "list content" / "build KB from post IDs" pickers
-    //    that used to live here were replaced by ajax_discover_urls and
-    //    ajax_build_kb_from_urls below — both page pickers now discover real
-    //    live URLs instead of reading local post rows, so the flow is
-    //    identical whether the admin is training from this site or another.) ──
 
     /**
      * Read a sitemap index URL and return every URL found in its sub-sitemaps,
@@ -622,7 +640,7 @@ trait SMVA_Agent {
             foreach ( $sub_xml->url as $entry ) {
                 $urls[ (string) $entry->loc ] = $type;
             }
-            if ( count( $urls ) >= self::KB_PICKER_MAX_LISTED ) {
+            if ( count( $urls ) > self::KB_PICKER_MAX_LISTED ) {
                 break;
             }
         }
@@ -686,6 +704,7 @@ trait SMVA_Agent {
             }
         }
 
+        $more = count( $urls ) > self::KB_PICKER_MAX_LISTED;
         $urls = array_slice( $urls, 0, self::KB_PICKER_MAX_LISTED, true );
         if ( empty( $urls ) ) {
             wp_send_json_error( array( 'message' => __( 'No pages found at that URL.', 'studiometa-voice-ai' ) ) );
@@ -701,7 +720,7 @@ trait SMVA_Agent {
             );
         }
 
-        wp_send_json_success( array( 'items' => $items ) );
+        wp_send_json_success( array( 'items' => $items, 'more' => $more ) );
     }
 
     /** Resolve a possibly-relative href against a base URL. */
@@ -725,73 +744,143 @@ trait SMVA_Agent {
         return $scheme . '://' . $host . $base_path . $href;
     }
 
-    // ── AJAX: Build knowledge base from discovered URLs ──────────────────────
+    // ── AJAX: Train on pages ─────────────────────────────────────────────────
+    // assets/train.js sends the chosen pages a few at a time, then asks for the
+    // result, then puts it into use once the owner has accepted it.
 
     /**
-     * Fetch specific live URLs (picked from ajax_discover_urls) and turn their
-     * rendered HTML into knowledge-base text — for training from a URL that
-     * isn't necessarily this WordPress install's own post content.
+     * Cloudflare replaces every email address on a page with "[email protected]"
+     * and a coded copy that its script turns back in the browser. Read from
+     * here that script never runs, so an agent trained on such a site said the
+     * business had no email. Also writes out the address behind a link that
+     * shows only words or an icon.
      */
-    public function ajax_build_kb_from_urls() {
+    private function reveal_emails( $html ) {
+        $decode = static function ( $hex ) {
+            $bytes = strlen( $hex ) % 2 ? '' : (string) hex2bin( $hex );
+            $email = '' === $bytes ? '' : substr( $bytes, 1 ) ^ str_repeat( $bytes[0], strlen( $bytes ) - 1 );
+            return is_email( $email ) ? $email : '';
+        };
+        $html = preg_replace_callback( '/<(a|span)\b[^>]*\bdata-cfemail="([0-9a-f]+)"[^>]*>.*?<\/\1>/is', static function ( $m ) use ( $decode ) {
+            return $decode( $m[2] ) ?: $m[0];
+        }, (string) $html );
+        return preg_replace_callback( '/<a\b[^>]*\bhref=["\'](?:mailto:([^"\'?]+)|[^"\']*\/cdn-cgi\/l\/email-protection#([0-9a-f]+))[^>]*>(.*?)<\/a>/is', static function ( $m ) use ( $decode ) {
+            $email = '' !== $m[2] ? $decode( $m[2] ) : rawurldecode( html_entity_decode( $m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+            return is_email( $email ) && false === stripos( $m[3], $email ) ? $m[3] . ' ' . $email . ' ' : $m[3];
+        }, (string) $html );
+    }
+
+    /**
+     * The words on a page, one block per line, so the backend can tell a menu
+     * or footer that repeats on every page from the page's own text.
+     */
+    private function page_text( $html ) {
+        $html = preg_replace( '/<!--.*?-->|<(script|style|noscript|svg|template)\b[^>]*>.*?<\/\1>/is', ' ', $html );
+        $html = $this->reveal_emails( $html );
+        $html = preg_replace( '/\s+/u', ' ', wp_check_invalid_utf8( (string) $html, true ) );
+        $html = preg_replace( '/<br\s*\/?>|<\/(p|div|section|article|header|footer|nav|aside|main|li|ul|ol|tr|td|th|table|h[1-6]|blockquote|figcaption|dd|dt)\s*>/i', "\n", (string) $html );
+        $text = html_entity_decode( wp_strip_all_tags( (string) $html ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+        $text = array_filter( array_map( 'trim', explode( "\n", (string) preg_replace( '/[^\S\n]+/u', ' ', $text ) ) ), 'strlen' );
+        return mb_substr( implode( "\n", $text ), 0, self::TRAIN_MAX_CHARS_PER_PAGE );
+    }
+
+    /** POST one training step to the backend; ends the request with a message when it fails. */
+    private function train_step( $step, $fields, $timeout ) {
+        $response = $this->api_post_json( '/plugin/knowledge/' . $step, array_merge( $this->get_api_credentials(), $fields ), $timeout );
+        if ( is_wp_error( $response ) ) {
+            wp_send_json_error( array( 'message' => __( 'Could not reach StudioMeta. Try again in a minute.', 'studiometa-voice-ai' ) ) );
+        }
+        $status = (int) wp_remote_retrieve_response_code( $response );
+        $data   = json_decode( wp_remote_retrieve_body( $response ), true );
+        if ( 200 !== $status || ! is_array( $data ) ) {
+            wp_send_json_error( array(
+                'message' => is_array( $data ) && ! empty( $data['error'] )
+                    ? sanitize_text_field( $data['error'] )
+                    : __( 'StudioMeta could not do that right now. Try again in a minute.', 'studiometa-voice-ai' ),
+                // A refusal will be the same for every page that follows.
+                'stop'    => $status >= 400 && $status < 500,
+            ) );
+        }
+        return $data;
+    }
+
+    private function train_run_id() {
         check_ajax_referer( 'smva_nonce', 'nonce' );
         $this->require_admin_capability();
+        return isset( $_POST['run_id'] ) ? sanitize_text_field( wp_unslash( $_POST['run_id'] ) ) : '';
+    }
 
-        $urls = array();
-        if ( isset( $_POST['urls'] ) ) {
-            $decoded = $this->sanitize_json_recursive(
-                json_decode( sanitize_textarea_field( wp_unslash( $_POST['urls'] ) ), true )
-            );
-            if ( is_array( $decoded ) ) {
-                foreach ( $decoded as $u ) {
-                    $u = esc_url_raw( $u );
-                    if ( $u && preg_match( '/^https?:\/\//i', $u ) ) {
-                        $urls[] = $u;
-                    }
-                }
+    public function ajax_train_pages() {
+        $run_id = $this->train_run_id();
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in train_run_id().
+        $urls = json_decode( isset( $_POST['urls'] ) ? sanitize_textarea_field( wp_unslash( $_POST['urls'] ) ) : '[]', true );
+        $urls = array_values( array_filter( array_map( 'esc_url_raw', array_filter( (array) $urls, 'is_string' ) ), static function ( $u ) {
+            return (bool) preg_match( '/^https?:\/\//i', $u );
+        } ) );
+        $urls = array_slice( $urls, 0, 10 );
+
+        $started = microtime( true );
+        $pages   = array();
+        $failed  = array();
+        $left    = array();
+        foreach ( $urls as $i => $url ) {
+            // Web hosts often end a request at 60 seconds. What was not reached
+            // goes back to be asked for again.
+            if ( $i > 0 && microtime( true ) - $started > 20 ) {
+                $left = array_slice( $urls, $i );
+                break;
             }
-        }
-        $urls = array_slice( array_unique( $urls ), 0, self::KB_PICKER_MAX_SELECTED );
-
-        if ( empty( $urls ) ) {
-            wp_send_json_error( array( 'message' => __( 'No pages selected.', 'studiometa-voice-ai' ) ) );
-        }
-
-        $blocks = array();
-        foreach ( $urls as $url ) {
-            $response = wp_remote_get( $url, array( 'timeout' => 15, 'redirection' => 3 ) );
+            $response = wp_remote_get( $url, array( 'timeout' => 15, 'redirection' => 3, 'limit_response_size' => 4 * MB_IN_BYTES ) );
             if ( is_wp_error( $response ) || 200 !== wp_remote_retrieve_response_code( $response ) ) {
+                $failed[] = $url;
                 continue;
             }
             $html = wp_remote_retrieve_body( $response );
-
-            $title = '';
-            if ( preg_match( '/<title[^>]*>(.*?)<\/title>/is', $html, $m ) ) {
-                $title = sanitize_text_field( html_entity_decode( trim( $m[1] ), ENT_QUOTES ) );
-            }
-
-            // Drop non-content chrome before stripping tags, so nav/menu/footer
-            // boilerplate doesn't repeat in every single page's block.
-            $body = preg_replace( '/<(script|style|nav|header|footer)\b[^>]*>.*?<\/\1>/is', ' ', $html );
-            $text = trim( preg_replace( '/\n{3,}/', "\n\n", wp_strip_all_tags( $body ) ) );
-
+            $text = $this->page_text( $html );
             if ( '' === $text ) {
+                $failed[] = $url;
                 continue;
             }
-            if ( strlen( $text ) > self::KB_PICKER_MAX_CHARS_PER_PAGE ) {
-                $text = substr( $text, 0, self::KB_PICKER_MAX_CHARS_PER_PAGE ) . '…';
+            $title = '';
+            if ( preg_match( '/<title[^>]*>(.*?)<\/title>/is', $html, $m ) ) {
+                $title = sanitize_text_field( html_entity_decode( trim( $m[1] ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
             }
-
-            $blocks[] = '## ' . ( $title ?: $url ) . "\n" . $url . "\n\n" . $text;
+            $pages[] = array( 'url' => $url, 'title' => $title, 'text' => $text );
         }
 
-        if ( empty( $blocks ) ) {
-            wp_send_json_error( array( 'message' => __( 'Could not read any content from the selected pages.', 'studiometa-voice-ai' ) ) );
+        if ( $pages ) {
+            $this->train_step( 'pages', array( 'run_id' => $run_id, 'pages' => $pages ), 15 );
         }
+        wp_send_json_success( array( 'stored' => count( $pages ), 'failed' => $failed, 'left' => $left ) );
+    }
 
+    public function ajax_train_build() {
+        $run_id = $this->train_run_id();
+        @ini_set( 'max_execution_time', '100' ); // phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged -- the answer can take longer than PHP's default 30 seconds; a no-op where the host forbids it.
+        wp_send_json_success( $this->train_step( 'build', array(
+            'run_id'        => $run_id,
+            'system_prompt' => sanitize_textarea_field( $this->decode_b64_field( 'system_prompt' ) ?? '' ),
+        ), 90 ) );
+    }
+
+    public function ajax_train_activate() {
+        $run_id = $this->train_run_id();
+        wp_send_json_success( $this->train_step( 'activate', array( 'run_id' => $run_id ), 20 ) );
+    }
+
+    public function ajax_train_status() {
+        $this->train_run_id();
+        $data = $this->train_step( 'status', array(), 10 );
+        $time = strtotime( (string) ( $data['trained_at'] ?? '' ) );
         wp_send_json_success( array(
-            'knowledge_base' => implode( "\n\n", $blocks ),
-            'pages_used'     => count( $blocks ),
+            'pages' => (int) ( $data['pages'] ?? 0 ),
+            'date'  => $time ? wp_date( get_option( 'date_format' ), $time ) : '',
         ) );
+    }
+
+    public function ajax_train_clear() {
+        $this->train_run_id();
+        wp_send_json_success( $this->train_step( 'clear', array(), 15 ) );
     }
 
     // ── AJAX: Optimize Agent ────────────────────────────────────────────────
@@ -835,58 +924,6 @@ trait SMVA_Agent {
         } else {
             wp_send_json_error( array( 'message' => $data['error'] ?? 'Failed to optimize.' ) );
         }
-    }
-
-    // ── (the old "auto-train" endpoint — blind crawl + optimize + suggest
-    //    questions in one backend call, no page picking — was removed along
-    //    with the "Crawl entire site instead" fallback UI that called it.
-    //    ajax_discover_urls + ajax_build_kb_from_urls + ajax_optimize_agent
-    //    now cover the same ground, always with the admin picking pages.) ───
-
-    // ── AJAX: Suggest Questions ──────────────────────────────────────────────
-
-    /**
-     * The backend has no endpoint that generates suggested questions from a
-     * pre-built knowledge base — only /plugin/license/auto-train does, and it
-     * always crawls the site itself (ignoring any knowledge_base we pass),
-     * discarding whatever page selection the admin made. So this calls that
-     * same endpoint but keeps only its suggested_questions — the system
-     * prompt and knowledge base it also returns are thrown away in favor of
-     * the curated ones ajax_build_kb_from_urls + ajax_optimize_agent produce.
-     * The wizard fires this in parallel with those two, not after, so the
-     * extra backend round trip doesn't add to the wait.
-     */
-    public function ajax_suggest_questions() {
-        check_ajax_referer( 'smva_nonce', 'nonce' );
-        $this->require_admin_capability();
-        $license_key    = get_option( 'smva_license_key', '' );
-        $internal_token = get_option( 'smva_internal_token', '' );
-        $site_url_raw   = sanitize_text_field( $this->decode_b64_field( 'site_url' ) ?? get_site_url() );
-        if ( ! empty( $site_url_raw ) && ! preg_match( '/^https?:\/\//i', $site_url_raw ) ) {
-            $site_url_raw = 'https://' . $site_url_raw;
-        }
-
-        $response = wp_remote_post( SMVA_API_V1 . '/plugin/license/auto-train', array(
-            'headers' => array( 'Content-Type' => 'application/json' ),
-            'body'    => wp_json_encode( array(
-                'license_key'    => $license_key,
-                'internal_token' => $internal_token,
-                'site_url'       => $site_url_raw,
-            ) ),
-            'timeout' => 90,
-        ) );
-
-        if ( is_wp_error( $response ) ) {
-            wp_send_json_error( array( 'message' => __( 'Connection error.', 'studiometa-voice-ai' ) ) );
-        }
-        $data   = json_decode( wp_remote_retrieve_body( $response ), true );
-        $status = wp_remote_retrieve_response_code( $response );
-        if ( $status === 200 && is_array( $data ) && ! empty( $data['suggested_questions'] ) ) {
-            wp_send_json_success( array(
-                'suggested_questions' => is_array( $data['suggested_questions'] ) ? $data['suggested_questions'] : array(),
-            ) );
-        }
-        wp_send_json_error( array( 'message' => $data['error'] ?? 'Could not generate suggested questions.' ) );
     }
 
     // ── Spoken invitation ───────────────────────────────────────────────────
@@ -937,7 +974,11 @@ trait SMVA_Agent {
         if ( '' === $text ) {
             return __( 'Write an invitation, or a greeting, for the widget to say.', 'studiometa-voice-ai' );
         }
-        if ( '' !== $this->invite_audio_url() ) {
+        // Recordings from before 1.20.0 are in the text-to-speech voice, which
+        // sounds higher than a call. They play on until one replaces them here.
+        $current = $this->invite_audio_url();
+        $saved   = get_option( 'smva_invite_audio', array() );
+        if ( '' !== $current && ! empty( $saved['call_voice'] ) ) {
             return '';
         }
 
@@ -963,7 +1004,7 @@ trait SMVA_Agent {
         $wav = is_wp_error( $response ) ? '' : wp_remote_retrieve_body( $response );
         if ( is_wp_error( $response ) || 200 !== wp_remote_retrieve_response_code( $response )
             || strlen( $wav ) < 12 || 'RIFF' !== substr( $wav, 0, 4 ) || 'WAVE' !== substr( $wav, 8, 4 ) ) {
-            return __( 'The invitation could not be recorded just now. Save again in a minute.', 'studiometa-voice-ai' );
+            return '' !== $current ? '' : __( 'The invitation could not be recorded just now. Save again in a minute.', 'studiometa-voice-ai' );
         }
 
         $uploads = wp_upload_dir();
@@ -972,7 +1013,7 @@ trait SMVA_Agent {
         }
         $dir  = trailingslashit( $uploads['basedir'] ) . 'smva';
         $hash = $this->invite_hash();
-        $name = 'invite-' . substr( $hash, 0, 12 ) . '.wav';
+        $name = 'invite-' . substr( $hash, 0, 12 ) . '-call.wav';
         global $wp_filesystem;
         if ( empty( $wp_filesystem ) ) {
             require_once ABSPATH . 'wp-admin/includes/file.php';
@@ -987,14 +1028,55 @@ trait SMVA_Agent {
             wp_delete_file( $old['file'] );
         }
         update_option( 'smva_invite_audio', array(
-            'hash' => $hash,
-            'file' => $dir . '/' . $name,
-            'url'  => trailingslashit( $uploads['baseurl'] ) . 'smva/' . $name,
+            'hash'       => $hash,
+            'file'       => $dir . '/' . $name,
+            'url'        => trailingslashit( $uploads['baseurl'] ) . 'smva/' . $name,
+            'call_voice' => true,
         ), false );
         return '';
     }
 
     // ── AJAX: TTS Preview ───────────────────────────────────────────────────
+
+    /** The path of a voice's recorded sample on the StudioMeta server, or ''. */
+    private function voice_sample_path( $voice_id ) {
+        foreach ( $this->get_voice_catalog( false, false )['voices'] ?? array() as $voice ) {
+            if ( $voice['id'] === $voice_id ) {
+                $path = $voice['sample'] ?? '';
+                return preg_match( '#^/voice-samples/[A-Za-z0-9/-]+\.mp3$#', $path ) ? $path : '';
+            }
+        }
+        return '';
+    }
+
+    /**
+     * Send a voice's recorded sample and stop; returns when there is none.
+     * Passed through this site because its Content-Security-Policy may refuse
+     * sound from anywhere else.
+     */
+    private function send_voice_sample( $voice_id ) {
+        $path = $this->voice_sample_path( $voice_id );
+        if ( '' === $path ) {
+            return;
+        }
+        $response = wp_remote_get( SMVA_API_URL . $path, array( 'timeout' => 10 ) );
+        $mp3      = wp_remote_retrieve_body( $response );
+        if ( 200 !== wp_remote_retrieve_response_code( $response ) || '' === $mp3
+            || 0 !== strpos( (string) wp_remote_retrieve_header( $response, 'content-type' ), 'audio/' ) ) {
+            return;
+        }
+        while ( ob_get_level() ) {
+            ob_end_clean();
+        }
+        status_header( 200 );
+        header( 'Content-Type: audio/mpeg' );
+        header( 'Content-Length: ' . strlen( $mp3 ) );
+        header_remove( 'Expires' );
+        header_remove( 'Pragma' );
+        header( 'Cache-Control: private, max-age=86400' );
+        echo $mp3; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- binary audio, sent as audio/mpeg.
+        exit;
+    }
 
     public function ajax_tts_preview() {
         check_ajax_referer( 'smva_nonce', 'nonce' );
@@ -1011,6 +1093,13 @@ trait SMVA_Agent {
         $text           = sanitize_text_field( wp_unslash( $_REQUEST['text']     ?? '' ) );
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- check_ajax_referer above
         $voice_id       = sanitize_text_field( wp_unslash( $_REQUEST['voice_id'] ?? 'Aoede' ) );
+
+        // Only listening to a voice: play its recording. The words are spoken
+        // live below when there is none, or when it cannot be fetched.
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- check_ajax_referer above
+        if ( ! empty( $_REQUEST['sample'] ) ) {
+            $this->send_voice_sample( $voice_id );
+        }
 
         if ( empty( $license_key ) || empty( $internal_token ) || empty( $text ) ) {
             wp_send_json_error( array( 'message' => __( 'Missing parameters.', 'studiometa-voice-ai' ) ) );

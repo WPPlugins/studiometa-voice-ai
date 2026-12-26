@@ -53,6 +53,62 @@ trait SMVA_License {
     }
 
     /**
+     * A random secret that only this installation knows.
+     *
+     * The fingerprint above is built from public data, so it cannot be what
+     * proves to the backend that a returning site is the one that started its
+     * trial. This can: it is generated here once, never shown, kept across an
+     * uninstall (so a reinstall gets its own trial back), and the backend keeps
+     * only its hash.
+     */
+    private function install_secret() {
+        $secret = (string) get_option( 'smva_install_secret', '' );
+        if ( ! preg_match( '/^[a-f0-9]{64}$/', $secret ) ) {
+            $secret = bin2hex( random_bytes( 32 ) );
+            update_option( 'smva_install_secret', $secret, false );
+            delete_option( 'smva_install_bound' );
+        }
+        return $secret;
+    }
+
+    /**
+     * Record this install's secret against the current licence (once).
+     *
+     * Trials started before the secret existed have none on the backend, and
+     * only a site holding the licence token can add one, which is why this
+     * uses the token rather than the trial request. Runs from the post-paint
+     * backend sync, never while a page is rendering. An older backend without
+     * the endpoint answers 404; that is retried a day later.
+     */
+    public function maybe_bind_install() {
+        if ( '1' === get_option( 'smva_install_bound', '' ) || get_transient( 'smva_install_bind_wait' ) ) {
+            return;
+        }
+        $license_key    = get_option( 'smva_license_key', '' );
+        $internal_token = get_option( 'smva_internal_token', '' );
+        if ( ! $license_key || ! $internal_token ) {
+            return;
+        }
+        $response = wp_remote_post( SMVA_API_V1 . '/plugin/license/bind-install', array(
+            'headers' => array( 'Content-Type' => 'application/json' ),
+            'body'    => wp_json_encode( array(
+                'license_key'    => $license_key,
+                'internal_token' => $internal_token,
+                'install_secret' => $this->install_secret(),
+            ) ),
+            'timeout' => 5,
+        ) );
+        $code = is_wp_error( $response ) ? 0 : (int) wp_remote_retrieve_response_code( $response );
+        if ( 200 === $code ) {
+            update_option( 'smva_install_bound', '1', false );
+            return;
+        }
+        // 409: the licence is already bound to another install, which only
+        // support can change; asking again daily costs nothing.
+        set_transient( 'smva_install_bind_wait', 1, DAY_IN_SECONDS );
+    }
+
+    /**
      * Call backend /plugin/license/trial-activate. Safe to call multiple times.
      * Backend is expected to return the SAME trial license for the same fingerprint.
      */
@@ -106,6 +162,7 @@ trait SMVA_License {
                 'wp_version'       => get_bloginfo( 'version' ),
                 'plugin_version'   => SMVA_VERSION,
                 'language'         => get_option( 'smva_lang', 'en' ),
+                'install_secret'   => $this->install_secret(),
             ) ),
             'timeout' => 15,
         ) );
@@ -122,6 +179,13 @@ trait SMVA_License {
         $data = json_decode( wp_remote_retrieve_body( $response ), true );
 
         if ( $code !== 200 || empty( $data['internal_token'] ) ) {
+            if ( 409 === $code && 'install_mismatch' === ( $data['error'] ?? '' ) ) {
+                return array(
+                    'success' => false,
+                    'error'   => 'install_mismatch',
+                    'message' => __( 'This site already has a free trial, linked to another installation of the plugin. If you reinstalled WordPress or moved the site, contact support@studiometa.io and we will move it for you.', 'studiometa-voice-ai' ),
+                );
+            }
             return array(
                 'success' => false,
                 'error'   => $data['error'] ?? 'activation_failed',
@@ -134,6 +198,16 @@ trait SMVA_License {
         delete_option( 'smva_uninstalled_at' );
         update_option( 'smva_plan',           $data['plan'] ?? 'trial' );
         update_option( 'smva_trial_attempted', '1' );
+        // A new trial is bound on creation. A trial from before install
+        // secrets is not: bind it now, while the admin is waiting on this
+        // click anyway, with the token that just came back.
+        if ( ! empty( $data['install_bound'] ) ) {
+            update_option( 'smva_install_bound', '1', false );
+        } else {
+            delete_option( 'smva_install_bound' );
+            delete_transient( 'smva_install_bind_wait' );
+            $this->maybe_bind_install();
+        }
 
         // Seed quota cache from response if provided
         if ( ! empty( $data['quota'] ) ) {
@@ -215,8 +289,11 @@ trait SMVA_License {
             }
         }
 
-        // Restore greeting
-        if ( ! empty( $agent['first_message'] ) && is_scalar( $agent['first_message'] ) ) {
+        // Restore greeting, unless this site already has its own chat greeting:
+        // the backend only holds the voice one.
+        $chat_greeting = (string) get_option( 'smva_greeting', '' );
+        $unset         = in_array( $chat_greeting, array( '', 'Hello! How can I help you?', __( 'Hello! How can I help you?', 'studiometa-voice-ai' ) ), true );
+        if ( $unset && ! empty( $agent['first_message'] ) && is_scalar( $agent['first_message'] ) ) {
             update_option( 'smva_greeting', sanitize_textarea_field( (string) $agent['first_message'] ) );
         }
 

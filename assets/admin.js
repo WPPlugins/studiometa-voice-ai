@@ -234,7 +234,7 @@ jQuery(function($) {
     }
 
     $('#smva-deactivate-btn').on('click', function() {
-        if (!confirm(smvaS('Remove license from this site?\n\nThis will disconnect the AI widget. Your license key will be removed from this site — you can re-enter it anytime or use it on a different site.\n\nYour agent settings (KB, prompts, voice) are saved in the cloud and will be restored when you re-activate.'))) return;
+        if (!confirm(smvaS('Remove license from this site?\n\nThis does not cancel your subscription, so you will still be billed. To cancel it, use Manage Subscription before you deactivate.\n\nThis will disconnect the AI widget. Your license key will be removed from this site — you can re-enter it anytime or use it on a different site.\n\nYour agent settings (KB, prompts, voice) are saved in the cloud and will be restored when you re-activate.'))) return;
         $.post(ajaxUrl, {action:'smva_deactivate_license', nonce:nonce}).done(function(res) { if(res.success && res.data.reload) location.reload(); });
     });
 
@@ -323,6 +323,87 @@ jQuery(function($) {
         var single = this.value === 'pill' || this.value === 'orb';
         $('.smva-ls-single-only').prop('hidden', !single);
     });
+    // Text and background colours. Each is automatic until one is picked.
+    (function () {
+        var demo = document.getElementById('smva-own-demo');
+        if (!demo) return;
+        function rgb(hex) { var v = parseInt(hex.slice(1), 16); return [v >> 16, (v >> 8) & 255, v & 255]; }
+        function lum(hex) {
+            var p = rgb(hex).map(function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
+            return 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2];
+        }
+        function contrast(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+        function draw() {
+            var theme = $('#smva_widget_theme').val();
+            var night = theme === 'dark' || theme === 'aurora';
+            var pick = function (k) { return $('[name=' + k + ']').val(); };
+            var c = pick('smva_widget_color');
+            var bg = pick('smva_bg_color') || (night ? '#0f172a' : '#ffffff');
+            var text = pick('smva_text_color') || (contrast('#111827', bg) > contrast('#f8fafc', bg) ? '#111827' : '#f8fafc');
+            var on = pick('smva_button_text_color') || '#ffffff';
+            var auto = { smva_button_text_color: on, smva_bg_color: bg, smva_text_color: text };
+            $('.smva-own-color').each(function () {
+                var k = $(this).data('for'), v = pick(k);
+                $(this).find('input[type=color]').val(v || auto[k]);
+                $(this).find('.smva-color-val').text(v || $(this).data('auto'));
+                $(this).find('.smva-own-reset').prop('hidden', !v);
+            });
+            var painted = theme === 'classic' || theme === 'gradient' || !theme;
+            demo.style.cssText = '--c:' + c + ';--bg:' + bg + ';--text:' + text + ';--on:' + on + ';--hdr:' + (painted ? c : bg) + ';--hdrt:' + (painted ? on : text);
+            $('#smva-own-warn').prop('hidden', contrast(text, bg) >= 4.5 && contrast(on, c) >= 3);
+        }
+        $(document).on('input', '.smva-own-color input[type=color]', function () {
+            $('[name=' + $(this).closest('.smva-own-color').data('for') + ']').val(this.value).trigger('change');
+        });
+        $(document).on('click', '.smva-own-reset', function () {
+            var box = $(this).closest('.smva-own-color');
+            $('[name=' + box.data('for') + ']').val('').trigger('change');
+            box.find('input[type=color]').trigger('focus');
+        });
+        $(document).on('input change', '.smva-own-value,#smva-color-input,[name=smva_widget_theme]', draw);
+        draw();
+    })();
+    // The effect while the agent talks, shown live with a made-up voice: the
+    // sliders are only useful if their result is on screen while they move.
+    (function () {
+        var box = document.getElementById('smva-fx-options');
+        if (!box) return;
+        var stage = document.getElementById('smva-fx-stage');
+        var inWidget = null, onPage = null, last = 0, seen = true;
+        var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        function val(name) { return $('[name=' + name + ']').val(); }
+        function on(name) { return $('[name=' + name + ']').is(':checked'); }
+        function look() {
+            var flame = $('[name=smva_call_effect]:checked').val() === 'flame';
+            $('.smva-fx-card').each(function () { $(this).toggleClass('is-on', $(this).find('input').is(':checked')); });
+            var page = on('smva_flame_page');
+            box.hidden = !(flame || page);
+            $('#smva-fx-dark').toggle(flame);
+            $(stage).find('.smva-fx-mini').toggle(flame);
+            ['smva_flame_height', 'smva_flame_strength'].forEach(function (k) { $('#' + k + '_out').text(val(k) + '%'); });
+            stage.classList.toggle('is-night', flame && on('smva_flame_dark'));
+            stage.classList.toggle('is-page', on('smva_flame_page'));
+            if (!(flame || page)) return;
+            if (!inWidget && window.smvaFlame) {
+                inWidget = window.smvaFlame.make(document.getElementById('smva-fx-widget'), {});
+                onPage = window.smvaFlame.make(document.getElementById('smva-fx-page'), { dim: 0.7 });
+                if (window.IntersectionObserver) new IntersectionObserver(function (es) { seen = es[es.length - 1].isIntersecting; }).observe(stage);
+                if (!still) requestAnimationFrame(frame);
+            }
+            var o = { colors: val('smva_flame_colors'), brand: $('#smva-color-input').val(), height: +val('smva_flame_height'), strength: +val('smva_flame_strength') };
+            [inWidget, onPage].forEach(function (f) { if (f) { f.set(o); if (still) f.draw(0.1, 1); } });
+        }
+        function frame(now) {
+            requestAnimationFrame(frame);
+            if (box.hidden || !seen || now - last < 30) return;
+            var dt = (now - last) / 1000, s = now / 1000; last = now;
+            var voice = Math.sin(s * 0.8) > -0.8 ? Math.max(0.12, 0.5 + 0.3 * Math.sin(s * 5.3) * Math.sin(s * 2.1) + 0.18 * Math.sin(s * 8.7)) : 0;
+            if (inWidget) inWidget.draw(dt, voice);
+            if (onPage && on('smva_flame_page')) onPage.draw(dt, voice);
+        }
+        $(document).on('input change', '[name=smva_call_effect],[name^=smva_flame_],#smva-color-input', look);
+        look();
+    })();
     $(document).on('change', '#smva-position-select', function() {
         $('#smva-ls-grid').attr('data-pos', $(this).val());
     });
@@ -514,6 +595,67 @@ jQuery(function($) {
         });
     }
 
+    // The voices as cards with a face each. The select stays the field that
+    // is saved and that everything else reads; the cards only drive it.
+    var smvaAccent = '';
+    function voiceAccent(option) {
+        var found = /\(([^)]+)\)\s*$/.exec($(option).data('label') || '');
+        return found ? found[1] : '';
+    }
+    function renderVoiceGrid() {
+        var $grid = $('#smva-voice-grid'), $select = $('#smva-voice-select');
+        if (!$grid.length || !window.smvaFaces) return;
+        var gender = $('.smva-gender-btn.active').data('gender') || $select.find('option:selected').data('gender') || 'f';
+        var $mine = $select.find('option').filter(function() { return $(this).data('gender') === gender; });
+        var accents = [];
+        $mine.each(function() { var a = voiceAccent(this); if (a && accents.indexOf(a) === -1) accents.push(a); });
+        if (accents.indexOf(smvaAccent) === -1 && smvaAccent !== '-') smvaAccent = '';
+
+        var $chips = $('#smva-voice-accents').empty().prop('hidden', !accents.length);
+        if (accents.length) {
+            [['', $chips.data('all')], ['-', $chips.data('classic')]].concat(accents.map(function(a) { return [a, a]; })).forEach(function(chip) {
+                $('<button type="button" class="smva-voice-chip"></button>').text(chip[1])
+                    .attr({ 'data-accent': chip[0], 'aria-pressed': chip[0] === smvaAccent }).appendTo($chips);
+            });
+        }
+
+        $grid.empty().prop('hidden', false);
+        $mine.each(function() {
+            var accent = voiceAccent(this);
+            if (smvaAccent && (smvaAccent === '-' ? accent !== '' : accent !== smvaAccent)) return;
+            var id = this.value, name = String($(this).data('label') || id).replace(/\s*\([^)]*\)\s*$/, '');
+            var $card = $('<div class="smva-voice-card"></div>').attr('data-voice', id).toggleClass('is-on', id === $select.val());
+            $('<button type="button" class="smva-voice-pick"></button>').attr('aria-pressed', id === $select.val())
+                .html(window.smvaFaces.html(id, gender))
+                .append($('<strong></strong>').text(name), $('<small></small>').text(accent || $(this).data('tone') || ''))
+                .appendTo($card);
+            $('<button type="button" class="smva-voice-hear">▶</button>').attr('aria-label', $grid.data('listen') + ' ' + name).appendTo($card);
+            $grid.append($card);
+        });
+        $select.addClass('smva-visually-hidden').attr('tabindex', '-1');
+    }
+    function chooseVoice(id) {
+        $('#smva-voice-select').val(id).trigger('change');
+        $('#smva-voice-grid .smva-voice-card').each(function() {
+            var on = $(this).attr('data-voice') === id;
+            $(this).toggleClass('is-on', on).find('.smva-voice-pick').attr('aria-pressed', on);
+        });
+    }
+    $('#smva-voice-grid').on('click', '.smva-voice-pick', function() {
+        chooseVoice($(this).parent().attr('data-voice'));
+    }).on('click', '.smva-voice-hear', function() {
+        // Hearing a voice selects it: what is heard is what Save would keep.
+        chooseVoice($(this).parent().attr('data-voice'));
+        $('#smva-voice-sample-btn').trigger('click');
+    });
+    $('#smva-voice-accents').on('click', '.smva-voice-chip', function() {
+        smvaAccent = String($(this).data('accent'));
+        renderVoiceGrid();
+    });
+    // After the gender tabs have moved the choice to their side.
+    $(document).on('click', '.smva-gender-btn', function() { setTimeout(renderVoiceGrid, 0); });
+    $(renderVoiceGrid);
+
     if ($('#smva-voice-select').length) {
         updateVoiceMetaCard();
         $('#smva-voice-select').on('change', function() {
@@ -521,6 +663,22 @@ jQuery(function($) {
             setPreviewStatus('', false);
         });
     }
+    // Listen to a voice: its recorded sample, so going through the whole list
+    // costs nothing. Preview Greeting below speaks the owner's own words.
+    $('#smva-voice-sample-btn').on('click', function() {
+        stopGreetingPreview();
+        var sample = smvaPreviewAudio = new Audio(window.smvaAdmin.ajaxUrl +
+            (window.smvaAdmin.ajaxUrl.indexOf('?') === -1 ? '?' : '&') +
+            'action=smva_tts_preview&sample=1&ver=' + encodeURIComponent(window.smvaAdmin.voicePhotos.ver) +
+            '&nonce=' + encodeURIComponent(window.smvaAdmin.nonce) +
+            '&voice_id=' + encodeURIComponent($('#smva-voice-select').val() || 'Aoede') +
+            '&text=' + encodeURIComponent('Hi, thanks for calling! How can I help you today?'));
+        setPreviewStatus(smvaS('Loading preview...'), false);
+        sample.onplaying = function() { if (smvaPreviewAudio === sample) setPreviewStatus(smvaS('Playing...'), false); };
+        sample.onended = function() { if (smvaPreviewAudio === sample) { smvaPreviewAudio = null; setPreviewStatus('', false); } };
+        sample.onerror = function() { if (smvaPreviewAudio === sample) { smvaPreviewAudio = null; setPreviewStatus(smvaS('Error'), true); } };
+        sample.play().catch(function() {});
+    });
     $(window).on('beforeunload', stopGreetingPreview);
     $('#smva-preview-greeting-btn').on('click', startGreetingPreview);
     $('#smva-stop-preview-btn').on('click', function() {
@@ -551,6 +709,7 @@ jQuery(function($) {
             nonce: window.smvaAdmin.nonce,
             agent_name: $('[name=agent_name]').val(),
             first_message: $('[name=first_message]').val(),
+            smva_greeting: $('[name=smva_greeting]').val(),
             system_prompt_b64: btoa(unescape(encodeURIComponent($('[name=system_prompt]').val()||''))),
             knowledge_base_b64: btoa(unescape(encodeURIComponent($('[name=knowledge_base]').val()||''))),
             language: $('[name=language]').val(),
@@ -562,7 +721,33 @@ jQuery(function($) {
             if (res.success) $msg.text(res.data && res.data.message ? res.data.message : smvaS('Saved')).css('color', '#059669');
             else $msg.text(res.data && res.data.message ? res.data.message : smvaS('Error')).css('color', '#dc2626');
         }).fail(function() { $msg.text(smvaAdmin.i18n.connectionError).css('color', '#dc2626'); })
-        .always(function() { $btn.prop('disabled', false).text('Save & Sync Agent'); setTimeout(function() { $msg.text('').css('color', ''); }, 4000); });
+        .always(function() {
+            $btn.prop('disabled', false).text('Save & Sync Agent');
+            setTimeout(function() { $msg.text('').css('color', ''); }, 4000);
+            // The lists on this form are stored by WordPress, not by the agent.
+            // Afterwards, not alongside: both may record the spoken invitation.
+            if ($('#smva-nav-links').length) smvaSaveNav();
+            if ($('#smva-workflow-buttons').length) {
+                $.post(window.smvaAdmin.ajaxUrl, {action: 'smva_save_settings', nonce: window.smvaAdmin.nonce, smva_workflow_buttons: $('#smva-workflow-buttons').val()});
+            }
+        });
+    });
+
+    // Save Voice: only the voice and its greeting, so trying another voice does
+    // not send the knowledge base along.
+    $('#smva-save-voice-btn').on('click', function() {
+        var $btn = $(this).prop('disabled', true);
+        var $msg = $('#smva-voice-msg').text(smvaAdmin.i18n.saving).css('color', '');
+        $.post(window.smvaAdmin.ajaxUrl, {
+            action: 'smva_save_agent',
+            nonce: window.smvaAdmin.nonce,
+            voice_id: $('[name=voice_id]').val(),
+            first_message: $('[name=first_message]').val(),
+            smva_greeting: $('[name=smva_greeting]').val()
+        }).done(function(res) {
+            $msg.text(res.success ? smvaS('Saved!') : ((res.data && res.data.message) || smvaS('Error'))).css('color', res.success ? '#059669' : '#dc2626');
+        }).fail(function() { $msg.text(smvaAdmin.i18n.connectionError).css('color', '#dc2626'); })
+        .always(function() { $btn.prop('disabled', false); });
     });
 
     // Save General Settings — never sends agent_tools
@@ -577,15 +762,15 @@ jQuery(function($) {
             extraLangs.push($(this).val());
         });
 
-        // Save agent identity fields (no agent_tools)
-        $.post(window.smvaAdmin.ajaxUrl, {
+        // Save agent identity fields (no agent_tools). The voice is saved on My
+        // Agent: sent from here, side by side with the request below, the two
+        // could each record the invitation and keep the one in the old voice.
+        var agentSave = $.post(window.smvaAdmin.ajaxUrl, {
             action: 'smva_save_agent',
             nonce: window.smvaAdmin.nonce,
             agent_name: $('[name=agent_name]').val(),
-            voice_id: $('[name=voice_id]').val(),
             agent_timezone: $('[name=agent_timezone]').val(),
             response_style: $('[name=response_style]:checked').val(),
-            first_message: $('[name=first_message]').val(),
             extra_langs: JSON.stringify(extraLangs),
         });
 
@@ -597,61 +782,162 @@ jQuery(function($) {
             smva_business_name: $('[name=smva_business_name]').val(),
             smva_business_phone: $('[name=smva_business_phone]').val(),
             smva_business_type: $('[name=smva_business_type]').val(),
-            smva_greeting: $('[name=smva_greeting]').val(),
             smva_extra_langs: JSON.stringify(extraLangs),
+        }).then(function(res) {
+            // Both halves have to land before this says Saved.
+            return res && res.success ? agentSave : res;
         }).done(function(res) {
             $msg.text(res.success ? smvaS('Saved!') : ((res.data && res.data.message) || smvaS('Error'))).css('color', res.success ? '#059669' : '#dc2626');
         }).fail(function() { $msg.text(smvaAdmin.i18n.connectionError).css('color', '#dc2626'); })
         .always(function(res) { $btn.prop('disabled', false).text(smvaAdmin.i18n.saveGeneralSettings); setTimeout(function() { $msg.text(''); }, res && res.success === false ? 10000 : 3000); });
     });
 
-    // Save Widget Settings
-    $('#smva-widget-form').on('submit', function(e) {
-        e.preventDefault();
-        var $btn = $(this).find('button[type=submit]').prop('disabled', true).text(smvaAdmin.i18n.saving);
-        var $msg = $('#smva-widget-save-msg').text('').css('color', '');
-        $.post(window.smvaAdmin.ajaxUrl, {
-            action: 'smva_save_settings',
-            nonce: window.smvaAdmin.nonce,
-            smva_widget_color: $('[name=smva_widget_color]').val(),
-            smva_widget_style: $('[name=smva_widget_style]:checked').val(),
-            smva_widget_position: $('[name=smva_widget_position]').val(),
-            smva_default_tab: $('[name=smva_default_tab]').val(),
-            smva_pill_text: $('[name=smva_pill_text]').val(),
-            smva_display_mode: $('[name=smva_display_mode]').val(),
-            smva_tease_sound: $('input[type=checkbox][name=smva_tease_sound]').is(':checked') ? '1' : '0',
-            smva_chat_speech: $('input[type=checkbox][name=smva_chat_speech]').is(':checked') ? '1' : '0',
-            smva_chat_speech_default: $('input[type=checkbox][name=smva_chat_speech_default]').is(':checked') ? '1' : '0',
-            smva_spoken_invite: $('input[type=checkbox][name=smva_spoken_invite]').is(':checked') ? '1' : '0',
-            smva_invite_text: $('[name=smva_invite_text]').val(),
-            smva_voice_enabled: $('[name=smva_voice_enabled]').is(':checked') ? '1' : '0',
-            smva_chat_enabled: $('[name=smva_chat_enabled]').is(':checked') ? '1' : '0',
-            smva_max_call_duration: $('[name=smva_max_call_duration]').val(),
-            smva_silence_timeout: $('[name=smva_silence_timeout]').val(),
-            smva_call_cooldown: $('[name=smva_call_cooldown]').val(),
-            smva_widget_theme: $('#smva_widget_theme').val(),
-            smva_agent_logo: $('[name=smva_agent_logo]').val(),
-            smva_lazy_load_widget: $('[name=smva_lazy_load_widget]').is(':checked') ? '1' : '0',
-            smva_debug_events: $('[name=smva_debug_events]').is(':checked') ? '1' : '0',
-            // Neither was posted before, so the Recording Notice switch never
-            // saved — the server side had been ready for it all along.
-            smva_record_audio: $('[name=smva_record_audio]').is(':checked') ? '1' : '0',
-            smva_recording_notice: $('[name=smva_recording_notice]').is(':checked') ? '1' : '0',
-            smva_workflow_buttons: $('[name=smva_workflow_buttons]').val()
-        }).done(function(res) {
-            $msg.text(res.success ? smvaS('Saved!') : ((res.data && res.data.message) || smvaS('Error'))).css('color', res.success ? '#059669' : '#dc2626');
-            // The settings are saved either way; a failed recording only means
-            // the invitation is not said until the next save records it.
-            var invite = res.success && res.data && res.data.invite;
-            if (invite) {
-                var $audio = $('#smva-invite-audio');
-                if (invite.url) { if ($audio.attr('src') !== invite.url) $audio.attr('src', invite.url); $audio.show(); }
-                else { $audio.hide(); }
-                if (invite.error) $msg.text(smvaS('Saved!') + ' ' + invite.error).css('color', '#b45309');
-            }
-        }).fail(function() { $msg.text(smvaAdmin.i18n.connectionError).css('color', '#dc2626'); })
-        .always(function(res) { $btn.prop('disabled', false).text(smvaAdmin.i18n.saveWidgetSettings); setTimeout(function() { $msg.text(''); }, res && res.success === false ? 10000 : 3000); });
-    });
+    // Widget settings save themselves. There is no Save button: a change is sent
+    // once it has stopped changing for a moment. The form is compared as a whole
+    // rather than listening to each field, because several are filled in by
+    // scripts (theme cards, the logo picker, the +/- steppers) and a script
+    // setting a value fires no event.
+    (function () {
+        var $form = $('#smva-widget-form');
+        if (!$form.length) return;
+        var $msg = $('#smva-widget-save-msg');
+        var $retry = $('#smva-widget-retry');
+        var lastSaved, lastSeen, settleTimer = null, hideTimer = null, inFlight = false, again = false;
+        var $inviteOn = $('input[type=checkbox][name=smva_spoken_invite]'), $inviteText = $('[name=smva_invite_text]');
+        var $inviteBtn = $('#smva-invite-play'), $inviteStatus = $('#smva-invite-status'), playInvite = false;
+
+        function sayInvite(text, color) { $inviteStatus.text(text).css('color', color || ''); }
+
+        function payload() {
+            return {
+                action: 'smva_save_settings',
+                nonce: window.smvaAdmin.nonce,
+                smva_widget_color: $('[name=smva_widget_color]').val(),
+                smva_button_text_color: $('[name=smva_button_text_color]').val(),
+                smva_bg_color: $('[name=smva_bg_color]').val(),
+                smva_text_color: $('[name=smva_text_color]').val(),
+                smva_widget_style: $('[name=smva_widget_style]:checked').val(),
+                smva_widget_position: $('[name=smva_widget_position]').val(),
+                smva_default_tab: $('[name=smva_default_tab]').val(),
+                smva_pill_text: $('[name=smva_pill_text]').val(),
+                smva_display_mode: $('[name=smva_display_mode]').val(),
+                smva_tease_sound: $('input[type=checkbox][name=smva_tease_sound]').is(':checked') ? '1' : '0',
+                smva_call_effect: $('[name=smva_call_effect]:checked').val(),
+                smva_flame_height: $('[name=smva_flame_height]').val(),
+                smva_flame_strength: $('[name=smva_flame_strength]').val(),
+                smva_flame_colors: $('[name=smva_flame_colors]').val(),
+                smva_flame_dark: $('[name=smva_flame_dark]').is(':checked') ? '1' : '0',
+                smva_flame_page: $('[name=smva_flame_page]').is(':checked') ? '1' : '0',
+                smva_chat_speech: $('input[type=checkbox][name=smva_chat_speech]').is(':checked') ? '1' : '0',
+                smva_chat_speech_default: $('input[type=checkbox][name=smva_chat_speech_default]').is(':checked') ? '1' : '0',
+                smva_spoken_invite: $('input[type=checkbox][name=smva_spoken_invite]').is(':checked') ? '1' : '0',
+                smva_invite_text: $('[name=smva_invite_text]').val(),
+                smva_voice_enabled: $('[name=smva_voice_enabled]').is(':checked') ? '1' : '0',
+                smva_chat_enabled: $('[name=smva_chat_enabled]').is(':checked') ? '1' : '0',
+                smva_max_call_duration: $('[name=smva_max_call_duration]').val(),
+                smva_silence_timeout: $('[name=smva_silence_timeout]').val(),
+                smva_call_cooldown: $('[name=smva_call_cooldown]').val(),
+                smva_widget_theme: $('#smva_widget_theme').val(),
+                smva_agent_logo: $('[name=smva_agent_logo]').val(),
+                smva_lazy_load_widget: $('[name=smva_lazy_load_widget]').is(':checked') ? '1' : '0',
+                smva_debug_events: $('[name=smva_debug_events]').is(':checked') ? '1' : '0',
+                // Neither was posted before, so the Recording Notice switch never
+                // saved — the server side had been ready for it all along.
+                smva_record_audio: $('[name=smva_record_audio]').is(':checked') ? '1' : '0',
+                smva_recording_notice: $('[name=smva_recording_notice]').is(':checked') ? '1' : '0',
+                smva_workflow_buttons: $('[name=smva_workflow_buttons]').val()
+            };
+        }
+        function snapshot() { return JSON.stringify(payload()); }
+        function unsaved() { return inFlight || snapshot() !== lastSaved; }
+
+        function say(text, color, keepMs) {
+            clearTimeout(hideTimer);
+            $msg.text(text).css('color', color || '');
+            if (keepMs) hideTimer = setTimeout(function () { $msg.text('').css('color', ''); }, keepMs);
+        }
+
+        function save() {
+            clearTimeout(settleTimer);
+            if (inFlight) { again = true; return; }
+            var sent = snapshot();
+            if (sent === lastSaved) return;
+            inFlight = true;
+            $retry.hide();
+            say(smvaAdmin.i18n.saving);
+            if (playInvite) sayInvite(smvaS('Recording…'));
+            $.post(window.smvaAdmin.ajaxUrl, JSON.parse(sent)).done(function (res) {
+                if (!res || !res.success) {
+                    say((res && res.data && res.data.message) || smvaS('Error'), '#dc2626');
+                    $retry.show();
+                    return;
+                }
+                lastSaved = sent;
+                say(smvaS('Saved!'), '#059669', 3000);
+                // The settings are saved either way; a failed recording only means
+                // the invitation is not said until the next save records it.
+                var invite = res.data && res.data.invite;
+                if (invite) {
+                    var $audio = $('#smva-invite-audio');
+                    if (invite.url) { if ($audio.attr('src') !== invite.url) $audio.attr('src', invite.url); $audio.show(); }
+                    else { $audio.hide(); }
+                    if (invite.error) sayInvite(invite.error, '#b45309');
+                    else sayInvite(invite.url ? smvaS('Recorded. Visitors will hear it.') : '', '#059669');
+                    if (playInvite && invite.url && !again) { playInvite = false; $audio[0].play().catch(function () {}); }
+                    if (invite.error) say(smvaS('Saved!') + ' ' + invite.error, '#b45309', 10000);
+                }
+            }).fail(function () {
+                say(smvaAdmin.i18n.connectionError, '#dc2626');
+                if (playInvite) sayInvite(smvaAdmin.i18n.connectionError, '#dc2626');
+                $retry.show();
+            }).always(function () {
+                inFlight = false;
+                if (again) { again = false; save(); }
+                else playInvite = false;
+            });
+        }
+
+        lastSaved = lastSeen = snapshot();
+        // Fields that must be valid before they are worth sending: half-typed
+        // JSON in the quick buttons box is waited out rather than saved.
+        function sendable() {
+            var raw = $('[name=smva_workflow_buttons]').val();
+            if (raw) { try { JSON.parse(raw); } catch (e) { return false; } }
+            return true;
+        }
+        setInterval(function () {
+            var now = snapshot();
+            if (now === lastSeen) return;
+            lastSeen = now;
+            clearTimeout(settleTimer);
+            if (now === lastSaved) return;
+            settleTimer = setTimeout(function () { if (sendable()) save(); }, 900);
+        }, 500);
+
+        // Recording happens by itself on every save that needs it. The button is
+        // for hearing it: it saves what is typed first, so what plays is what
+        // visitors will get, and it retries a recording that failed.
+        $inviteBtn.on('click', function () {
+            playInvite = true;
+            lastSaved = null;
+            save();
+        });
+        function inviteReady() { $inviteBtn.prop('disabled', !$inviteOn.is(':checked')); }
+        $inviteOn.on('change', inviteReady);
+        inviteReady();
+        // What was recorded is not what is typed any more.
+        $inviteText.on('input', function () { sayInvite(''); });
+
+        $retry.on('click', save);
+        // Enter in a text field submits the form: save now instead of waiting.
+        $form.on('submit', function (e) { e.preventDefault(); save(); });
+        // Leaving with a change not yet sent is the one way this could lose data.
+        window.addEventListener('beforeunload', function (e) {
+            if (!unsaved()) return;
+            e.preventDefault();
+            e.returnValue = '';
+        });
+    })();
 
     // (the old "Crawl automatically, no page picking" button was removed —
     // "Select Pages to Train From" below now covers both cases: it asks for
@@ -705,12 +991,25 @@ jQuery(function($) {
         $('#smva-train-step' + step).show();
     }
 
+    function smvaFmt(text) {
+        var args = Array.prototype.slice.call(arguments, 1), i = 0;
+        return text.replace(/%d|%s/g, function() { return args[i++]; });
+    }
+
     function smvaTrainUpdatePagesCount() {
         var n = $('#smva-train-pages-list input[type=checkbox]:checked').length;
-        $('#smva-train-pages-count').text(n + ' selected');
-        $('#smva-train-pages-continue').prop('disabled', n === 0)
-            .html((n ? 'Train from Selected Pages (' + n + ')' : 'Train from Selected Pages'));
+        var max = window.smvaAdmin.trainMaxPages, over = n > max;
+        $('#smva-train-pages-count').css('color', over ? '#dc2626' : '#6b7280')
+            .text(over ? smvaFmt(smvaS('%d ticked. Up to %d pages can be used.'), n, max) : smvaFmt(smvaS('%d ticked'), n));
+        $('#smva-train-pages-continue').prop('disabled', n === 0 || over);
+        $('#smva-train-tick-all').toggle($('.smva-train-page-item').length > 1);
     }
+
+    $('#smva-train-tick-all').on('click', function() {
+        var $boxes = $('.smva-train-page-item');
+        $boxes.prop('checked', $boxes.filter(':checked').length < $boxes.length);
+        smvaTrainUpdatePagesCount();
+    });
 
     var smvaTrainDiscoveredUrls = [];
 
@@ -747,6 +1046,7 @@ jQuery(function($) {
         $('#smva-train-pages-error').hide();
         $('#smva-train-pages-list').empty();
         $('#smva-train-pages-count').text('');
+        $('#smva-train-tick-all').hide();
         smvaTrainDiscoveredUrls = [];
         $('#smva-train-pages-continue').prop('disabled', true);
     });
@@ -766,6 +1066,7 @@ jQuery(function($) {
             if (res.success && res.data && res.data.items) {
                 smvaTrainDiscoveredUrls = res.data.items;
                 smvaTrainRenderPagesList(smvaTrainDiscoveredUrls);
+                if (res.data.more) $('#smva-train-pages-error').text(smvaFmt(smvaS('This site has more pages than can be listed. The first %d are shown.'), res.data.items.length)).show();
             } else {
                 smvaTrainDiscoveredUrls = [];
                 $('#smva-train-pages-error').text(res.data && res.data.message ? res.data.message : smvaS('Could not find pages at that URL.')).show();
@@ -775,92 +1076,52 @@ jQuery(function($) {
         .always(function() { $('#smva-train-pages-loading').hide(); $btn.prop('disabled', false).text(smvaS('Find Pages')); });
     });
 
-    // Build the KB from the picked live pages, then let the AI write a
-    // matching system prompt from that same content — and, in parallel (not
-    // after, so it doesn't add to the wait), asks the backend's full-crawl
-    // endpoint for suggested questions, keeping only that field from it since
-    // its own system_prompt/knowledge_base would ignore the page selection.
+    // Read the ticked pages (see assets/train.js), then show what was written
+    // from them. Nothing the agent uses changes until Apply.
     $('#smva-train-pages-continue').on('click', function() {
         var urls = $('#smva-train-pages-list input.smva-train-page-item:checked').map(function() {
             var item = smvaTrainDiscoveredUrls[parseInt($(this).val(), 10)];
             return item ? item.url : null;
         }).get().filter(Boolean);
         if (!urls.length) return;
-        var siteUrl = $('#smva-train-pages-url').val().trim();
 
         smvaShowTrainStep(2);
-        $('#smva-train-progress-bar').css('width', '20%');
-        $('#smva-train-progress-text').text('Reading selected pages...');
-
-        $.post(window.smvaAdmin.ajaxUrl, {action: 'smva_build_kb_from_urls', nonce: window.smvaAdmin.nonce, urls: JSON.stringify(urls)})
-        .done(function(kbRes) {
-            if (!kbRes.success || !kbRes.data.knowledge_base) {
-                smvaShowTrainStep(0);
-                alert(smvaS('Error: ') + (kbRes.data && kbRes.data.message ? kbRes.data.message : smvaS('Could not build knowledge base from those pages.')));
-                return;
-            }
-            var kb = kbRes.data.knowledge_base;
-            $('#smva-train-progress-bar').css('width', '55%');
-            $('#smva-train-progress-text').text('Writing system prompt & suggesting questions...');
-
+        $('#smva-train-pages-error').hide();
+        window.smvaTrain(urls, {
             // The owner's current prompt is not sent: training replaces it, and
             // a stale one would drag old wording along. The business type's
             // starter is, so the result keeps that industry's framing.
-            var optimizeCall = $.post(window.smvaAdmin.ajaxUrl, {
-                action: 'smva_optimize_agent',
-                nonce: window.smvaAdmin.nonce,
-                system_prompt_b64: btoa(unescape(encodeURIComponent(window.smvaAdmin.starterPrompt || ''))),
-                knowledge_base_b64: btoa(unescape(encodeURIComponent(kb)))
+            starter: window.smvaAdmin.starterPrompt,
+            onProgress: function(done, total) {
+                $('#smva-train-progress-bar').css('width', (5 + 85 * done / total) + '%');
+                $('#smva-train-progress-text').text(done < total
+                    ? smvaFmt(smvaS('Read %d of %d pages'), done, total)
+                    : smvaS('Writing the summary and preparing the pages for search...'));
+            }
+        }).then(function(result) {
+            trainResult = result;
+            $('#smva-train-result-prompt').val(result.system_prompt);
+            $('#smva-train-result-kb').val(result.knowledge_base);
+            $('#smva-train-pages-info').text(smvaFmt(smvaS('Learned from %d pages.'), result.pages));
+
+            var $failed = $('#smva-train-failed').toggle(result.failed.length > 0).empty();
+            if (result.failed.length) {
+                $failed.append($('<div>').text(smvaFmt(smvaS('Pages that could not be read and were left out: %d'), result.failed.length)));
+                result.failed.forEach(function(u) { $failed.append($('<div dir="ltr" style="word-break:break-all">').text(u)); });
+            }
+
+            var html = '';
+            result.suggested_questions.forEach(function(q, i) {
+                html += '<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#374151;cursor:pointer;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px">';
+                html += '<input type="checkbox" checked data-q="' + i + '" style="width:16px;height:16px;cursor:pointer"> ';
+                html += '<span>' + $('<div>').text(q).html() + '</span></label>';
             });
-            // Suggested questions are a bonus. This call re-crawls the site on the
-            // backend, so it is the likeliest to hit a gateway timeout, and a
-            // failed HTTP request here used to abort the whole run even though
-            // the prompt was written fine. Turned into an empty answer instead:
-            // the review step already says to write the questions by hand.
-            var questionsCall = $.post(window.smvaAdmin.ajaxUrl, {
-                action: 'smva_suggest_questions',
-                nonce: window.smvaAdmin.nonce,
-                site_url_b64: btoa(unescape(encodeURIComponent(siteUrl)))
-            }).then(null, function() {
-                return $.Deferred().resolve({success: false}, 'error');
-            });
-
-            $.when(optimizeCall, questionsCall).done(function(optResArr, qResArr) {
-                $('#smva-train-progress-bar').css('width', '100%');
-                var optRes = optResArr[0], qRes = qResArr[0];
-
-                if (!optRes.success || !optRes.data) {
-                    smvaShowTrainStep(0);
-                    alert(smvaS('Error: ') + (optRes.data && optRes.data.message ? optRes.data.message : smvaS('Could not write a system prompt for those pages.')));
-                    return;
-                }
-
-                var questions = (qRes.success && qRes.data && qRes.data.suggested_questions) ? qRes.data.suggested_questions : [];
-                trainResult = { system_prompt: optRes.data.system_prompt || '', knowledge_base: optRes.data.knowledge_base || kb, suggested_questions: questions };
-
-                setTimeout(function() {
-                    $('#smva-train-result-prompt').val(trainResult.system_prompt);
-                    $('#smva-train-result-kb').val(trainResult.knowledge_base);
-                    $('#smva-train-pages-info').text(smvaS('Built from ') + (kbRes.data.pages_used || urls.length) + ' selected page(s).');
-
-                    var html = '';
-                    questions.forEach(function(q, i) {
-                        html += '<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#374151;cursor:pointer;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px">';
-                        html += '<input type="checkbox" checked data-q="' + i + '" style="width:16px;height:16px;cursor:pointer"> ';
-                        html += '<span>' + $('<div>').text(q).html() + '</span></label>';
-                    });
-                    $('#smva-train-result-questions').html(html || '<p style="font-size:13px;color:#9ca3af">' + smvaS('Could not generate suggestions — edit them by hand below.') + '</p>');
-                    $('#smva-train-error').hide();
-                    smvaShowTrainStep(3);
-                }, 300);
-            }).fail(function() {
-                smvaShowTrainStep(0);
-                alert(smvaAdmin.i18n.connectionError);
-            });
-        })
-        .fail(function() {
+            $('#smva-train-result-questions').html(html || '<p style="font-size:13px;color:#9ca3af">' + smvaS('Could not generate suggestions — edit them by hand below.') + '</p>');
+            $('#smva-train-error').hide();
+            smvaShowTrainStep(3);
+        }).catch(function(e) {
             smvaShowTrainStep(0);
-            alert(smvaAdmin.i18n.connectionError);
+            $('#smva-train-pages-error').text(e.message).show();
         });
     });
 
@@ -872,30 +1133,40 @@ jQuery(function($) {
         if ($(e.target).is('#smva-train-modal')) $(this).hide();
     });
 
-    // (the old "Crawl entire site instead" fallback that used to live here —
-    // a blind crawl via smva_auto_train, no page picking — was removed; Step
-    // 0's URL+picker above is now the only training path.)
-
     $('#smva-train-apply').on('click', function() {
         var $btn = $(this).prop('disabled', true).text(smvaAdmin.i18n.saving);
-        // Apply to form fields
-        var sp = $('#smva-train-result-prompt').val();
-        var kb = $('#smva-train-result-kb').val();
-        $('[name=system_prompt]').val(sp);
-        $('[name=knowledge_base]').val(kb);
-        // Apply selected suggested questions
-        var qs = [];
-        $('#smva-train-result-questions input[type=checkbox]:checked').each(function() {
-            var idx = parseInt($(this).data('q'));
-            if (trainResult.suggested_questions && trainResult.suggested_questions[idx]) {
-                qs.push(trainResult.suggested_questions[idx]);
-            }
+        window.smvaTrain.activate(trainResult.run_id).then(function() {
+            $('[name=system_prompt]').val($('#smva-train-result-prompt').val());
+            $('[name=knowledge_base]').val($('#smva-train-result-kb').val());
+            var qs = $('#smva-train-result-questions input[type=checkbox]:checked').map(function() {
+                return trainResult.suggested_questions[$(this).data('q')];
+            }).get();
+            if (qs.length) $('[name=smva_suggested_questions]').val(qs.join('\n'));
+            $('#smva-agent-form').trigger('submit');
+            $('#smva-train-modal').hide();
+            smvaShowSearchablePages();
+        }).catch(function(e) {
+            $('#smva-train-error').text(e.message).show();
+        }).then(function() { $btn.prop('disabled', false).text(smvaS('✓ Apply & Save')); });
+    });
+
+    // The pages the agent can search, under the knowledge base.
+    function smvaShowSearchablePages() {
+        var $box = $('#smva-searchable-pages');
+        if (!$box.length) return;
+        $.post(window.smvaAdmin.ajaxUrl, { action: 'smva_train_status', nonce: window.smvaAdmin.nonce }).done(function(res) {
+            var n = res.success ? res.data.pages : 0;
+            $box.toggle(n > 0).find('span').text(smvaFmt(smvaS('Your agent also searches %d pages of your website for details (trained %s).'), n, n ? res.data.date : ''));
         });
-        if (qs.length) $('[name=smva_suggested_questions]').val(qs.join('\n'));
-        // Auto-save
-        $('#smva-agent-form').trigger('submit');
-        $('#smva-train-modal').hide();
-        $btn.prop('disabled', false).text(smvaS('✓ Apply & Save'));
+    }
+    smvaShowSearchablePages();
+    $('#smva-searchable-pages button').on('click', function() {
+        if (!confirm(smvaS('Stop using these pages? The agent will only know what is in the knowledge base below, until you train it again.'))) return;
+        var $b = $(this).prop('disabled', true);
+        $.post(window.smvaAdmin.ajaxUrl, { action: 'smva_train_clear', nonce: window.smvaAdmin.nonce }).done(function(res) {
+            if (res.success) $('#smva-searchable-pages').hide();
+            else alert(res.data.message);
+        }).fail(function() { alert(smvaAdmin.i18n.connectionError); }).always(function() { $b.prop('disabled', false); });
     });
 
     // Webhook
@@ -1087,13 +1358,52 @@ jQuery(function($) {
     })();
 
     // Smart Navigation links
+    function smvaNavMessage(text, colour) {
+        $('#smva-nav-links-msg').text(text).css('color', colour || '');
+    }
+
+    // Shows the list as it was stored. A line that could not be saved stays in
+    // the box, named, until the owner has mended it.
+    function smvaNavShow(text, warning, done) {
+        if (warning) return smvaNavMessage(warning, '#dc2626');
+        $('#smva-nav-links').val(text);
+        smvaNavMessage(done, '#059669');
+        setTimeout(function () { smvaNavMessage(''); }, 4000);
+    }
+
+    function smvaSaveNav() {
+        var sent = $('#smva-nav-links').val();
+        return $.post(window.smvaAdmin.ajaxUrl, {
+            action: 'smva_save_settings',
+            nonce: window.smvaAdmin.nonce,
+            smva_nav_links: sent,
+            smva_nav_enabled: $('#smva-nav-enabled').is(':checked') ? '1' : '0',
+            smva_nav_auto: $('#smva-nav-auto').is(':checked') ? '1' : '0'
+        }).done(function (res) {
+            if (!res.success || !res.data.nav) return smvaNavMessage(smvaS('Error'), '#dc2626');
+            // Typed on while it was saving: leave the box alone.
+            if ($('#smva-nav-links').val() !== sent) return smvaNavMessage(smvaS('Saved!'), '#059669');
+            smvaNavShow(res.data.nav.text, res.data.nav.warning, smvaS('Saved!'));
+        }).fail(function () { smvaNavMessage(smvaAdmin.i18n.connectionError, '#dc2626'); });
+    }
+
     $('#smva-save-nav-links-btn').on('click', function() {
         var $btn = $(this).prop('disabled', true).text(smvaAdmin.i18n.saving);
-        var $msg = $('#smva-nav-links-msg').text('').css('color', '');
-        $.post(window.smvaAdmin.ajaxUrl, {action:'smva_save_settings', nonce:window.smvaAdmin.nonce, smva_nav_links:$('#smva-nav-links').val(), smva_nav_enabled:$('#smva-nav-enabled').is(':checked')?'1':'0'})
-        .done(function(res) { $msg.text(res.success ? smvaS('Saved!') : smvaS('Error')).css('color', res.success ? '#059669' : '#dc2626'); })
-        .fail(function() { $msg.text(smvaAdmin.i18n.connectionError).css('color', '#dc2626'); })
-        .always(function() { $btn.prop('disabled', false).text(smvaAdmin.i18n.saveNavLinks); setTimeout(function() { $msg.text(''); }, 3000); });
+        smvaNavMessage('');
+        smvaSaveNav().always(function() { $btn.prop('disabled', false).text(smvaAdmin.i18n.saveNavLinks); });
+    });
+
+    $('#smva-nav-discover-btn').on('click', function() {
+        var $btn = $(this).prop('disabled', true);
+        smvaNavMessage(smvaAdmin.i18n.saving);
+        $.post(window.smvaAdmin.ajaxUrl, {action: 'smva_nav_discover', nonce: window.smvaAdmin.nonce, smva_nav_links: $('#smva-nav-links').val()})
+        .done(function (res) {
+            if (!res.success) return smvaNavMessage((res.data && res.data.message) || smvaS('Error'), '#dc2626');
+            $('#smva-nav-links').val(res.data.text);
+            smvaNavMessage(res.data.warning || res.data.message, res.data.warning ? '#dc2626' : '#059669');
+        })
+        .fail(function () { smvaNavMessage(smvaAdmin.i18n.connectionError, '#dc2626'); })
+        .always(function () { $btn.prop('disabled', false); });
     });
 
     // Tools
@@ -1302,7 +1612,7 @@ jQuery(function($) {
     // Theme card selection
     jQuery(document).on('click', '.smva-theme-card', function() {
         var theme = jQuery(this).data('theme');
-        jQuery('#smva_widget_theme').val(theme);
+        jQuery('#smva_widget_theme').val(theme).trigger('change');
         jQuery('.smva-theme-card').each(function() {
             jQuery(this)[0].style.setProperty('border', '1.5px solid #e2e8f0', 'important');
             jQuery(this)[0].style.setProperty('background', '#fff', 'important');
@@ -1665,7 +1975,7 @@ function tr(key, fallback) {
           var radius = isUser ? '12px 12px 0 12px' : '12px 12px 12px 0';
           html += '<div style="display:flex;flex-direction:column;align-items:' + align + ';max-width:85%;">';
           html += '<span style="font-size:11px;font-weight:600;color:#888;margin-bottom:3px;">' + (isUser ? smvaS('User') : smvaS('Assistant')) + '</span>';
-          html += '<p style="margin:0;padding:8px 12px;background:' + bg + ';border-radius:' + radius + ';font-size:13px;line-height:1.5;">' + escHtml(t.text) + '</p></div>';
+          html += '<p style="margin:0;padding:8px 12px;background:' + bg + ';border-radius:' + radius + ';font-size:13px;line-height:1.5;overflow-wrap:anywhere;">' + linkHtml(t.text) + '</p></div>';
         });
         html += '</div>';
         $('#smva-vs-transcript-body').html(html);
@@ -1841,6 +2151,15 @@ function tr(key, fallback) {
   function escHtml(str) {
     return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
+  // Transcript text with its web addresses as links. Escaped first, so nothing
+  // said in a call can put markup on the page.
+  function linkHtml(str) {
+    return escHtml(str).replace(/https?:\/\/(?:(?!&quot;|&lt;|&gt;)\S)+/g, function (found) {
+      var url = found.replace(/[.,;:!?)\u060C\u061B\u061F]+$/, '');
+      return '<a href="' + url + '" target="_blank" rel="noopener noreferrer" dir="ltr">' + url + '</a>' + found.slice(url.length);
+    });
+  }
+
   function escAttr(str) {
     return String(str).replace(/"/g,'&quot;').replace(/'/g,'&#39;');
   }
@@ -2994,7 +3313,6 @@ function tr(key, fallback) {
     var bodyEl   = document.getElementById('smva-infodoc-body');
     var msgEl    = document.getElementById('smva-infodoc-msg');
     var saveBtn  = document.getElementById('smva-infodoc-save');
-    var memoryEl = document.getElementById('smva-caller-memory');
 
     var docs = [];
     var editing = -1; // -1 means "adding", otherwise the index being edited.
@@ -3118,9 +3436,10 @@ function tr(key, fallback) {
     saveBtn.addEventListener('click', function () {
       saveBtn.disabled = true;
       setMsg(true, tr('savingEllipsis', 'Saving…'));
+      // No caller_memory_enabled: that switch is on the Phone card now, and
+      // the server keeps whatever the backend already has.
       post('smva_info_docs_save', {
         info_documents: JSON.stringify(docs),
-        caller_memory_enabled: memoryEl.checked ? '1' : '0',
       }).then(function (res) {
         saveBtn.disabled = false;
         if (res.success) {
@@ -3141,13 +3460,64 @@ function tr(key, fallback) {
     post('smva_info_docs_get').then(function (res) {
       if (!res.success) return; // No license yet — leave what the mirror gave us.
       if (Array.isArray(res.data.info_documents)) { docs = res.data.info_documents; render(); }
-      memoryEl.checked = !!res.data.caller_memory_enabled;
       if (!res.data.email_delivery_available) {
         setMsg(false, smvaS('Email delivery is not configured for this account yet — contact support.'));
       }
     });
 
     render();
+  })();
+
+
+  // ── Recognise returning callers (Phone card, Integrations tab) ────────────
+  // Saves as soon as it is ticked: one switch, nothing to fill in first. The
+  // server sends the Email a Caller documents back unchanged with it, because
+  // the backend stores the two together.
+  (function () {
+    var box = document.getElementById('smva-caller-memory');
+    var card = document.getElementById('smva-callmem-card');
+    if (!box || !card) return; // Not on the Integrations tab.
+    var msg = document.getElementById('smva-callmem-msg');
+
+    function setMsg(kind, text) {
+      msg.className = kind ? 'smva-int-msg ' + kind : 'smva-int-msg';
+      msg.textContent = text || '';
+    }
+
+    function post(action, data) {
+      return fetch(smvaAdmin.ajaxUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams(Object.assign({ action: action, nonce: smvaAdmin.nonce }, data || {})),
+      }).then(function (r) { return r.json(); });
+    }
+
+    box.addEventListener('change', function () {
+      var wanted = box.checked;
+      box.disabled = true;
+      setMsg('', tr('savingEllipsis', 'Saving…'));
+      post('smva_caller_memory_save', { caller_memory_enabled: wanted ? '1' : '0' }).then(function (res) {
+        box.disabled = false;
+        if (res.success) {
+          box.checked = !!res.data.caller_memory_enabled;
+          setMsg('ok', smvaS('Saved.'));
+        } else {
+          box.checked = !wanted;
+          setMsg('err', (res.data && res.data.message) || smvaS('Could not save.'));
+        }
+      }).catch(function () {
+        box.disabled = false;
+        box.checked = !wanted;
+        setMsg('err', smvaS('Network error. Please try again.'));
+      });
+    });
+
+    // The page was drawn from the local copy; the backend is what the agent uses.
+    if (!card.classList.contains('smva-hidden')) {
+      post('smva_info_docs_get').then(function (res) {
+        if (res && res.success && !box.disabled) box.checked = !!res.data.caller_memory_enabled;
+      }).catch(function () {});
+    }
   })();
 
 
@@ -3389,6 +3759,7 @@ function tr(key, fallback) {
         addons: readList('addons'),
         sms_reminders: !!(document.getElementById('smva-appt-sms') || {}).checked,
         confirm_calls: !!(document.getElementById('smva-appt-calls') || {}).checked,
+        callback_enabled: !!(document.getElementById('smva-appt-callback') || {}).checked,
       };
     }
 
@@ -3417,6 +3788,8 @@ function tr(key, fallback) {
       var callsEl = document.getElementById('smva-appt-calls');
       if (smsEl) smsEl.checked = !!config.sms_reminders;
       if (callsEl) callsEl.checked = !!config.confirm_calls;
+      var callbackEl = document.getElementById('smva-appt-callback');
+      if (callbackEl) callbackEl.checked = !!config.callback_enabled;
       applyMeetingType();
     }
 
@@ -3828,16 +4201,6 @@ function tr(key, fallback) {
                         });
                     })();
 
-document.addEventListener('DOMContentLoaded', function(){
-        var quick = document.getElementById('smva-preview-greeting-btn-quick');
-        if (quick) {
-            quick.addEventListener('click', function(){
-                var preview = document.getElementById('smva-preview-greeting-btn');
-                if (preview) { preview.click(); }
-            });
-        }
-    });
-
 function smvaSelectStyle(val) {
         document.querySelectorAll('[name=response_style]').forEach(function(r) {
             r.checked = r.value === val;
@@ -3955,7 +4318,7 @@ jQuery(function($){
           jQuery.post(smvaLeadsAjaxUrl,{action:'smva_get_leads',nonce:smvaLeadsNonce,page:page,limit:limit},function(r){
               if(!r || !r.success){
                   var tb=document.getElementById('smva-leads-tbody');
-                  if(tb){ tb.innerHTML='<tr><td colspan="7" style="text-align:center;padding:24px;color:#b91c1c">' + smvaS('Could not load leads.') + '</td></tr>'; }
+                  if(tb){ tb.innerHTML='<tr><td colspan="8" style="text-align:center;padding:24px;color:#b91c1c">' + smvaS('Could not load leads.') + '</td></tr>'; }
                   return;
               }
               allLeads=(r.data&&r.data.leads)?r.data.leads:[];total=(r.data&&r.data.total)?r.data.total:0;
@@ -3963,15 +4326,29 @@ jQuery(function($){
               document.getElementById('smva-leads-count').textContent=total+' leads total';
           }).fail(function(){
               var tb=document.getElementById('smva-leads-tbody');
-              if(tb){ tb.innerHTML='<tr><td colspan="7" style="text-align:center;padding:24px;color:#b91c1c">' + smvaS('Could not load leads.') + '</td></tr>'; }
+              if(tb){ tb.innerHTML='<tr><td colspan="8" style="text-align:center;padding:24px;color:#b91c1c">' + smvaS('Could not load leads.') + '</td></tr>'; }
           });
       }
       function esc(v){
           return String(v == null ? '' : v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c];});
       }
+      // How a "call me now" callback ended. Only leads that came from one have a status.
+      var CALL_LABELS={answered:['callAnswered','Answered','#ecfdf5','#047857'],calling:['callInProgress','Calling','#eff6ff','#1d4ed8'],verified:['callInProgress','Calling','#eff6ff','#1d4ed8'],voicemail:['callVoicemail','Voicemail','#fffbeb','#92400e'],no_answer:['callNoAnswer','No answer','#fffbeb','#92400e'],failed:['callFailed','Call failed','#fef2f2','#b91c1c'],declined:['callDeclined','Asked not to be called','#fef2f2','#b91c1c']};
+      function callText(l){
+          var c=l&&CALL_LABELS[l.call_status];
+          if(!c)return '';
+          var t=tr(c[0],c[1]), s=parseInt(l.call_seconds,10);
+          if(l.call_status==='answered'&&s>0)t+=' · '+Math.floor(s/60)+':'+('0'+(s%60)).slice(-2);
+          return t;
+      }
+      function callBadge(l){
+          var c=l&&CALL_LABELS[l.call_status];
+          if(!c)return '<span style="color:#9ca3af">—</span>';
+          return '<span style="font-size:11px;padding:2px 8px;background:'+c[2]+';color:'+c[3]+';border-radius:10px;white-space:nowrap">'+esc(callText(l))+'</span>';
+      }
       function render(leads){
           var tb=document.getElementById('smva-leads-tbody');
-          if(!leads||!leads.length){tb.innerHTML='<tr><td colspan="7" style="text-align:center;padding:24px;color:#9ca3af">' + smvaS('No leads yet.') + '</td></tr>';return;}
+          if(!leads||!leads.length){tb.innerHTML='<tr><td colspan="8" style="text-align:center;padding:24px;color:#9ca3af">' + smvaS('No leads yet.') + '</td></tr>';return;}
           tb.innerHTML=leads.map(function(l){
               var created = l.created_at ? new Date(l.created_at).toLocaleString() : '—';
               var email = l.email ? String(l.email) : '';
@@ -3985,10 +4362,12 @@ jQuery(function($){
                   alertBadge = ' <span title="'+esc(tr('leadAlertFailedHelp','This lead was marked urgent, but no alert could be confirmed. Call them back as soon as you can.'))+'" style="font-size:11px;padding:2px 8px;background:#fef2f2;color:#b91c1c;border-radius:10px;white-space:nowrap">'+esc(tr('leadAlertFailed','Alert failed'))+'</span>';
               }
               return '<tr><td style="font-size:12px;white-space:nowrap">'+esc(created)+'</td>'+
-              '<td>'+esc(l.name||'—')+'</td>'+ 
+              // caller_company: a phone caller who said they call for a company.
+              '<td>'+esc(l.name||'—')+(l.caller_company?'<div style="font-size:11px;color:#6b7280">'+esc(l.caller_company)+'</div>':'')+'</td>'+
               '<td>'+(email?'<a href="mailto:'+esc(email)+'">'+esc(email)+'</a>':'—')+'</td>'+ 
               '<td>'+(phone?'<a href="tel:'+esc(phone)+'">'+esc(phone)+'</a>':'—')+'</td>'+ 
               '<td><span style="font-size:11px;padding:2px 8px;background:#eff6ff;color:#1d4ed8;border-radius:10px">'+esc(l.source||'—')+'</span>'+alertBadge+'</td>'+
+              '<td>'+callBadge(l)+'</td>'+
               '<td style="font-size:12px;color:#6b7280;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(l.notes||'—')+'</td>'+ 
               '<td><button class="button button-small smva-lead-del" data-id="'+esc(l.id||'')+'">' + smvaS('Delete') + '</button></td></tr>';
           }).join('');
@@ -4010,8 +4389,8 @@ jQuery(function($){
       var exportBtn=document.getElementById('smva-leads-export-btn');
       if(exportBtn)exportBtn.addEventListener('click',function(){
           if(!allLeads.length){alert(smvaS('No leads to export'));return;}
-          var csv=['Date,Name,Email,Phone,Source,Notes'];
-          allLeads.forEach(function(l){csv.push(['"'+(l.created_at||'')+'"','"'+(l.name||'')+'"','"'+(l.email||'')+'"','"'+(l.phone||'')+'"','"'+(l.source||'')+'"','"'+(l.notes||'').replace(/"/g,"'")+'"'].join(','));});
+          var csv=['Date,Name,Company,Email,Phone,Source,Call,Notes'];
+          allLeads.forEach(function(l){csv.push(['"'+(l.created_at||'')+'"','"'+(l.name||'')+'"','"'+String(l.caller_company||'').replace(/"/g,"'")+'"','"'+(l.email||'')+'"','"'+(l.phone||'')+'"','"'+(l.source||'')+'"','"'+callText(l)+'"','"'+(l.notes||'').replace(/"/g,"'")+'"'].join(','));});
           var a=document.createElement('a');
           a.href=URL.createObjectURL(new Blob([csv.join('\n')],{type:'text/csv'}));
           a.download='leads-'+new Date().toISOString().slice(0,10)+'.csv';

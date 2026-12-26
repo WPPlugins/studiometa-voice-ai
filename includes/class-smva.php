@@ -10,6 +10,7 @@ require_once SMVA_PATH . 'includes/traits/trait-smva-agent.php';
 require_once SMVA_PATH . 'includes/traits/trait-smva-conversations.php';
 require_once SMVA_PATH . 'includes/traits/trait-smva-integrations.php';
 require_once SMVA_PATH . 'includes/traits/trait-smva-admin.php';
+require_once SMVA_PATH . 'includes/traits/trait-smva-navigation.php';
 
 class SMVA_Plugin {
 
@@ -21,6 +22,7 @@ class SMVA_Plugin {
     use SMVA_Conversations;
     use SMVA_Integrations;
     use SMVA_Admin;
+    use SMVA_Navigation;
 
     const QUOTA_CACHE_KEY = 'smva_quota_cache';
     const QUOTA_CACHE_KEY_PREFIX = 'smva_quota_cache_v2_';
@@ -36,10 +38,10 @@ class SMVA_Plugin {
     const AGENT_CONFIG_OPTION = 'smva_agent_config_copy';
     const DASHBOARD_OPTION    = 'smva_dashboard_copy';
 
-    // Knowledge base page picker limits.
-    const KB_PICKER_MAX_LISTED = 300;          // per post type, keeps the picker payload sane
-    const KB_PICKER_MAX_SELECTED = 60;         // pages that can feed one knowledge base
-    const KB_PICKER_MAX_CHARS_PER_PAGE = 4000; // per-page truncation
+    // Training on pages. The last two are the backend's own limits.
+    const KB_PICKER_MAX_LISTED     = 500;
+    const TRAIN_MAX_PAGES          = 200;
+    const TRAIN_MAX_CHARS_PER_PAGE = 20000;
 
     private static $instance = null;
 
@@ -217,11 +219,21 @@ class SMVA_Plugin {
         add_action( 'wp_ajax_smva_activate_license',   array( $this, 'ajax_activate' ) );
         add_action( 'wp_ajax_smva_deactivate_license', array( $this, 'ajax_deactivate' ) );
         add_action( 'wp_ajax_smva_save_settings',      array( $this, 'ajax_save_settings' ) );
+        add_action( 'wp_ajax_smva_nav_discover',       array( $this, 'ajax_nav_discover' ) );
+        // Smart Navigation's list follows the site's pages, when the owner asks.
+        add_action( 'transition_post_status',        array( $this, 'nav_on_status_change' ), 10, 3 );
+        add_action( 'wp_trash_post',                 array( $this, 'nav_on_page_leaving' ) );
+        add_action( 'before_delete_post',            array( $this, 'nav_on_page_leaving' ) );
+        add_action( 'pre_post_update',               array( $this, 'nav_on_pre_update' ), 10, 2 );
+        add_action( 'post_updated',                  array( $this, 'nav_on_post_updated' ), 10, 3 );
         add_action( 'wp_ajax_smva_save_agent',         array( $this, 'ajax_save_agent' ) );
         add_action( 'wp_ajax_smva_discover_urls',      array( $this, 'ajax_discover_urls' ) );
-        add_action( 'wp_ajax_smva_build_kb_from_urls', array( $this, 'ajax_build_kb_from_urls' ) );
+        add_action( 'wp_ajax_smva_train_pages',     array( $this, 'ajax_train_pages' ) );
+        add_action( 'wp_ajax_smva_train_build',     array( $this, 'ajax_train_build' ) );
+        add_action( 'wp_ajax_smva_train_activate',  array( $this, 'ajax_train_activate' ) );
+        add_action( 'wp_ajax_smva_train_status',    array( $this, 'ajax_train_status' ) );
+        add_action( 'wp_ajax_smva_train_clear',     array( $this, 'ajax_train_clear' ) );
         add_action( 'wp_ajax_smva_optimize_agent',     array( $this, 'ajax_optimize_agent' ) );
-        add_action( 'wp_ajax_smva_suggest_questions',  array( $this, 'ajax_suggest_questions' ) );
         add_action( 'wp_ajax_smva_refresh_quota',      array( $this, 'ajax_refresh_quota' ) );
         add_action( 'wp_ajax_smva_backend_sync',       array( $this, 'ajax_backend_sync' ) );
         add_action( 'wp_ajax_smva_tts_preview',        array( $this, 'ajax_tts_preview' ) );
@@ -298,6 +310,7 @@ class SMVA_Plugin {
         add_action( 'wp_ajax_smva_booking_save_config',     array( $this, 'ajax_booking_save_config' ) );
         add_action( 'wp_ajax_smva_info_docs_get',           array( $this, 'ajax_info_docs_get' ) );
         add_action( 'wp_ajax_smva_info_docs_save',          array( $this, 'ajax_info_docs_save' ) );
+        add_action( 'wp_ajax_smva_caller_memory_save',      array( $this, 'ajax_caller_memory_save' ) );
         add_action( 'wp_ajax_smva_booking_slots',           array( $this, 'ajax_booking_slots' ) );
         add_action( 'wp_ajax_smva_results',                 array( $this, 'ajax_results' ) );
         add_action( 'wp_ajax_smva_booking_appointments',    array( $this, 'ajax_booking_appointments' ) );
@@ -318,12 +331,20 @@ class SMVA_Plugin {
 
     public static function activate() {
         // Defaults
+        $new_site = false === get_option( 'smva_license_key' );
         add_option( 'smva_license_key', '' );
         add_option( 'smva_internal_token', '' );
         add_option( 'smva_plan', '' );
         add_option( 'smva_widget_color', '#2563eb' );
         add_option( 'smva_widget_position', 'bottom-right' );
         add_option( 'smva_widget_style', 'fab' );
+        // A site from before this setting keeps the ball it has always had.
+        add_option( 'smva_call_effect', $new_site ? 'none' : 'orb' );
+        add_option( 'smva_flame_height', 50 );
+        add_option( 'smva_flame_strength', 70 );
+        add_option( 'smva_flame_colors', 'multi' );
+        add_option( 'smva_flame_dark', '1' );
+        add_option( 'smva_flame_page', '0' );
         add_option( 'smva_default_tab', 'voice' );
         add_option( 'smva_lang', 'en' );
         add_option( 'smva_extra_langs', '[]' );

@@ -3,8 +3,8 @@ Contributors: studiometa, stdmeta
 Donate link: https://studiometa.io/
 Tags: voice ai, ai receptionist, woocommerce chatbot, voice assistant, appointment booking
 Requires at least: 6.0
-Tested up to: 7.1
-Stable tag: 1.18.0
+Tested up to: 7.2
+Stable tag: 1.22.2
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -21,39 +21,39 @@ Voice AI agent and chat receptionist for WordPress. Answers 24/7, books appointm
 
 * **Answers by real-time voice, not just text** — visitors talk to it like a phone call, right in the browser
 * **Books real appointments** — checks your working hours, books open calendar slots on the spot, and lets visitors move or cancel later
-* **Trained on your own content** — point it at your site, docs or PDFs and it builds a knowledge base in one click
+* **Trained on your own content** — your site, docs or PDFs
 * **No API key to manage** — the AI runs on our hosted infrastructure
 * **No coding required** — install, click Start Free Trial, and the widget is live
 
 = Key features =
 
-* **AI voice agent** — visitors talk to your AI agent, the agent talks back, like a phone call to your front desk
-* **AI live chat** — the same agent in a classic chat widget, for visitors who prefer typing
+* **AI voice agent** — visitors talk to it and it talks back, like a call to your front desk
+* **AI live chat** — the same agent, for visitors who prefer typing
 * **Appointment booking** — books real calendar slots during the conversation, with your own services, staff and add-ons
 * **Google Calendar sync** — connect in one click, no API key; busy times are never offered
-* **Move or cancel by voice, chat or phone** — visitors change their own appointment, confirmed by an emailed code, and you get an email for every change
-* **Confirmation and reminder emails** — each booking gets a confirmation with add-to-calendar and cancel links, and a reminder the day before
+* **Move or cancel by voice, chat or phone** — visitors change their own appointment with an emailed code; you get an email for each change
+* **Confirmation and reminder emails** — each booking gets a confirmation with calendar and cancel links, and a reminder the day before
 * **Text reminders and confirmation calls** — optional, from your own Twilio number, only to visitors who say yes
 * **Multi-language** — English, Persian (فارسی), Arabic, French, Spanish, and more, auto-detected per visitor
-* **Knowledge base import** — auto-crawl your site to train the agent
+* **Learns your site** — trains on up to 200 pages and looks up details in them
 * **Customizable widget** — color, position, style (FAB or pill), six ready themes
-* **Gutenberg block** — place the widget inline in any page or post, no shortcode needed
-* **Agent customization** — name, voice, response style, instructions, timezone and suggested-question chips
+* **Gutenberg block** — place the widget in any page or post
+* **Agent customization** — name, voice, style, instructions and suggested questions
 * **WooCommerce store assistant** — answers order and product questions from your own store: order status, live prices, stock, specifications and a one-click checkout link
-* **Answers your phone too** — connect your own Twilio number, or forward your existing number to it, and the same agent answers real calls and, if you turn it on, remembers returning callers
-* **Urgent alerts** — optional Telegram post, phone call and text when a request is urgent, at any hour
+* **Answers your phone too** — connect your Twilio number, or forward yours to it, and the same agent answers real calls and can remember returning callers
+* **Urgent alerts** — optional Telegram, call and text alerts for urgent requests, at any hour
 * **Smart Navigation** — opens the page a visitor asks for, such as pricing or contact, mid-conversation
-* **Live chat with your team** — visitors who ask for a person reach your team via Telegram, on your site
+* **Live chat with your team** — visitors who ask for a person reach your team via Telegram
 * **CRM integration** — connect your own HubSpot account and every call and chat logs as a contact with notes
 * **Custom tools & automation** — connect your agent to any automation platform (n8n, Make, Zapier) via a webhook you provide
-* **Results dashboard** — bookings, cancellations saved by a move, no-shows, conversations, leads, and remaining quota
+* **Results dashboard** — bookings, no-shows, conversations, leads and remaining quota
 
 = Built for =
 
 * Healthcare & dental clinics — books appointments, screens intake questions
 * Real estate agencies — qualifies leads, schedules showings
 * Law firms — takes after-hours intake through the site
-* Ecommerce stores — answers "where is my order" and product questions straight from WooCommerce
+* Ecommerce stores — answers order and product questions from WooCommerce
 
 = How the trial works =
 
@@ -67,7 +67,7 @@ If you want unlimited or higher quotas, visit [studiometa.io/pricing](https://st
 
 == External services ==
 
-**This plugin connects to external services provided by StudioMeta to function.** This is required because the plugin is an interface to a hosted AI assistant.
+**This plugin connects to external services provided by StudioMeta to function.**
 
 = 1. StudioMeta Voice AI API (api2.studiometa.io) =
 
@@ -75,21 +75,22 @@ If you want unlimited or higher quotas, visit [studiometa.io/pricing](https://st
 
 **When it is contacted:**
 
-* On plugin activation: to issue a free trial license (sends site URL, admin email, business name, site fingerprint, WordPress version, plugin version, language preference)
+* On plugin activation: to issue a free trial license (sends site URL, admin email, business name, site fingerprint, a random install ID generated by the plugin, WordPress version, plugin version, language preference)
 * When you save settings or agent configuration: to sync your changes to the hosted agent
-* When you click "Import KB from Website": to crawl your public pages and build a knowledge base
+* When you use Train My Agent: your site sends the text of the pages you ticked, for the knowledge base and for the agent to search
 * When you click "Optimize with AI": to improve your system prompt
+* When you listen to a voice in the settings: to fetch its recorded sample
 * When the admin Dashboard loads: to fetch usage statistics
 * Every 5 minutes (cached): to check current quota status (decides whether the widget shows voice, chat, both, or an upgrade button)
 * When a visitor uses the voice or chat widget: a WebSocket connection is opened to `wss://api2.studiometa.io/voice` to stream audio and messages
 
 **Data sent:** site URL, admin email, business name, business phone number (only if you enter one), your custom agent configuration (name, voice, system prompt, knowledge base text, suggested questions, custom tools), and during sessions: visitor audio and chat messages.
 
-**What is kept, and for how long:** a written transcript of each voice conversation (both what the visitor said and what the agent replied) is stored on our servers and deleted automatically 90 days after the call. Call audio is kept only if you turn on Save call audio under Voice AI &rarr; Widget &rarr; Privacy. It is off by default; when it is on, recordings are stored so that you can play them back under Voice AI &rarr; Voice Summary, and are deleted automatically 30 days after the call. The short AI summary of a call is kept after that, so the Voice Summary screen still shows what older sessions were about once the word-for-word text is gone; summaries are removed when your account is deleted, or sooner on request. Because conversations are transcribed &mdash; and recorded, if you turn that on &mdash; you should say so on your site; some jurisdictions require everyone in a conversation to be told before recording begins.
+**What is kept, and for how long:** a written transcript of each voice conversation (both what the visitor said and what the agent replied) is stored on our servers and deleted automatically 90 days after the call. Call audio is kept only if you turn on Save call audio under Voice AI &rarr; Widget &rarr; Privacy. Off by default; when on, recordings are stored so that you can play them back under Voice AI &rarr; Voice Summary, and are deleted automatically 30 days after the call. The short AI summary of a call is kept after that, so the Voice Summary screen still shows what older sessions were about once the word-for-word text is gone; summaries are removed when your account is deleted, or sooner on request. Because conversations are transcribed &mdash; and recorded, if you turn that on &mdash; you should say so on your site; some jurisdictions require everyone in a conversation to be told before recording begins.
 
 **If you enable the WooCommerce Store Assistant:** when a visitor asks about a product or an order during a conversation, the agent requests that record from your own site and the answer passes through api2.studiometa.io so it can be spoken or written back. That means the product details, or the status, items and total of the order the visitor asked about, are sent for the duration of that reply. Nothing is copied to us in advance: your catalog and orders are read live from your site at the moment of the question, and only the record asked about is involved. The feature is off until you turn it on under Voice AI &rarr; Integrations.
 
-**Data NOT sent:** WordPress user accounts or passwords, post content (unless you explicitly import it via "Import KB"), visitor IP addresses.
+**Data NOT sent:** WordPress user accounts or passwords, post content (except the pages you choose in Train My Agent), visitor IP addresses.
 
 * Service homepage: [https://studiometa.io](https://studiometa.io)
 * Terms of Service: [https://studiometa.io/terms/](https://studiometa.io/terms/)
@@ -168,9 +169,10 @@ You can disconnect at any time from **Voice AI → Appointments**, or by revokin
 
 * When you connect, list your numbers or verify your business number: your Account SID and Auth Token are checked with Twilio, the number's voice webhook is set to StudioMeta, and a business number is called once to confirm it
 * When someone calls your connected number: Twilio sends the call to StudioMeta's servers, and the caller's audio and the agent's replies are streamed for the duration of the call
-* If you turn on text reminders or confirmation calls under **Appointments**: the day before, StudioMeta's servers text or call, from your number, visitors who said yes when booking
+* When your agent texts a link to a phone caller: StudioMeta's servers send it from your number to the number they called from
+* If you turn on text reminders or confirmation calls under **Appointments**: the day before, StudioMeta's servers text or call, from your number, visitors who said yes when booking; with **Let visitors ask for a call**, a visitor who asks is texted a code, then called
 
-**Data sent:** your Twilio Account SID and Auth Token (stored encrypted on StudioMeta's servers, never in your WordPress database), the phone numbers you connected, during calls the caller's audio, for reminders the visitor's phone number, the appointment time and your business name, and for urgent alerts your on-call number and the person's details and request. Phone calls are transcribed on our servers exactly as widget calls are, and recorded only if you turn on Save call audio, with the same 30-day retention for the audio.
+**Data sent:** your Twilio Account SID and Auth Token (stored encrypted on StudioMeta's servers, never in your WordPress database), the phone numbers you connected, during calls the caller's audio, for reminders the visitor's phone number, the appointment time and your business name, for a requested call the visitor's number, and for urgent alerts your on-call number and the person's details and request. Phone calls are transcribed on our servers exactly as widget calls are, and recorded only if you turn on Save call audio, with the same 30-day retention for the audio.
 
 **Data NOT sent:** your Twilio billing details, call recordings held in your Twilio account, or any other data from your Twilio account.
 
@@ -188,7 +190,7 @@ Lets your team take over a chat from your own Telegram group, connected under **
 
 = How to opt out =
 
-If you do not want the plugin to contact these services, simply deactivate and uninstall the plugin. The plugin cannot function without the hosted services because the AI assistant runs on our infrastructure (similar to how an Akismet plugin needs the Akismet service, or a Mailchimp plugin needs Mailchimp).
+If you do not want the plugin to contact these services, simply deactivate and uninstall the plugin. The plugin cannot function without the hosted services because the AI assistant runs on our infrastructure.
 
 == Installation ==
 
@@ -298,44 +300,71 @@ qrcode-generator 1.4.4 (MIT, Kazuhiko Arase) draws the QR codes. Source and lice
 
 == Changelog ==
 
-= 1.18.0 =
-* New: a speaker button in the chat. A visitor who turns it on hears each reply read aloud in your agent's voice, the same one your calls use. It stops the moment they type again or turn it off, and their choice is remembered. Needs a plan with voice minutes; you can remove the button under Voice AI → Widget.
-* New: under Widget you can have the speaker start on, so visitors hear replies until they turn it off.
-* New: a spoken invitation. The widget's offer can say a short line in your agent's voice. It is recorded once and kept on your site, so playing it costs nothing, and it plays at most once a visit, only after the visitor has clicked or tapped on the page.
-* Voice Summary: table headers and hints are easier to read, and the leftover raw date line under each date is gone.
+= 1.22.2 =
+* New: Call Effect, under Voice AI > Widget: a soft colored flame that moves with your agent's voice, the glass ball, or no effect. The flame can also run along the bottom of the page. Sites already using the plugin keep the ball.
+* New: pick your own widget background, text and button text colors.
+* Chat Greeting now sits beside Voice Greeting under My Agent, and re-activating a license no longer overwrites the one you wrote.
+* Smart Navigation now asks with a Yes and a No button before it opens a page.
+* Improved: smoother voice playback in calls.
 
-= 1.17.0 =
-* New: use your business number. A new card under Voice AI → Integrations walks you through forwarding the number your customers already call to your agent. Choose when the agent answers (when you don't pick up, or every call), get the exact codes for your phone company, tap Dial or scan a code's QR code with your phone, and test it with a real call.
-* New: after typing your Twilio Account SID and Auth Token, Find my Twilio numbers lists your numbers so you pick one instead of typing it. Connecting now sets the number's webhook for you, and asks first if the number already answers somewhere else.
-* New: optionally verify your business number so confirmation calls show it instead of your Twilio number.
-* A number that forwards to your agent can no longer be a transfer department or the urgent on-call number, which would send the call straight back to the agent.
+= 1.21.0 =
+* New: "Find my pages and keywords" fills Smart Navigation from your published pages, and can keep the list up to date.
+* New: links given in a call are kept in its transcript and are clickable. On phone calls your agent can text a link to the caller.
+* Fixed: the Save & Sync Agent button did not save Smart Navigation or Quick Action Buttons.
+* Fixed: pages could be dropped without a message, and Persian or Arabic page addresses were damaged when saved.
 
-= 1.16.2 =
-* Fixed: after you chose a new voice under General → Agent Identity or in the guided setup and saved, the page showed the previous voice again, for up to six hours. Your choice was saved and the agent used it, but it looked as if nothing had changed. The page now shows the voice you picked straight away.
-* Fixed: the "Choose a voice" step on the dashboard always said Aoede, whatever voice you had chosen.
+= 1.20.1 =
+* Fixed: the welcome card could cover part of the call panel when a visitor opened the panel just as the card appeared, for example with a button on your page. Opening the panel now puts the card away.
 
-= 1.16.1 =
-* Fixed: on a phone, the assistant's greeting could be cut off after its first word, and the call then stayed silent until the visitor spoke. The widget mistook the greeting's own echo for the visitor talking. The greeting now plays in full, and talking over the assistant works as before afterwards.
+= 1.20.0 =
+* New: your agent can look things up. Train My Agent now reads up to 200 pages, a few at a time with real progress. A short summary goes into every conversation, and the agent searches the full pages when a visitor asks for a detail. Run Train My Agent again to turn this on.
+* New: choose a voice from picture cards under My Agent, with a recorded sample of each. English sites get many more voices. The faces are AI-generated.
+* New: Smart Navigation works in voice calls. Mention a page and a button for it appears; the page opens behind the call, in the same tab, and the call goes on.
+* New: Record and listen, to hear the spoken invitation before visitors do. On most plans, the invitation and the greeting preview now sound just like a call.
+* The panel closes when a call ends. If the call ran out of time, it first says so for a few seconds.
+* Fixed: training missed email addresses that Cloudflare hides, so the agent said there was none.
 
-= 1.16.0 =
-* New: choose how your widget looks under Voice AI → Widget → Launcher: floating buttons, a pill, a capsule with Talk and Chat, or an orb. On a call the orb glows and moves with your agent's voice.
-* New: two widget themes, Aurora and Minimal.
-* Fixed: the pill button started a call the moment it was clicked, and there was no way to end it. It now only opens the panel, and an End Call bar appears whenever a call is running behind a closed panel.
-* New: set the pill and orb text, choose which side they open on, and choose whether the widget shows on every page or only where you add the shortcode.
-* The soft chime that played with the call offer is now off by default, with a switch under Widget.
-* Widget style, color and position moved from General to the Widget tab.
-* Settings pages use icons instead of emoji, and each section card is colored by the kind of setting it holds.
+= 1.19.3 =
+* Recognise returning callers moved to Voice AI → Integrations → Phone, next to your other phone settings, and saves as soon as you tick it. It no longer sits under Email a Caller.
+* Its description now matches what the agent does: a caller who gave their name is greeted by it next time, and a line someone said belongs to a company is greeted by the company, never by a person's name.
+* The Leads tab shows the company a phone caller gave, under their name, and in the CSV export.
 
-= 1.15.0 =
-* Fixed: leads are no longer lost on sites that use page caching. A lead captured from a page the cache had kept for more than a day was silently refused; it is now saved, and you get the email.
-* Fixed: when StudioMeta could not be reached, a settings tab could open as an empty form, and saving it erased your agent's prompt and knowledge base. Settings pages now open at once, and saving stays off until your settings have loaded.
-* A StudioMeta outage no longer slows down your WordPress admin.
-* "Load the widget after the page" under Voice AI → Widget now does what it says: the widget is fetched once your page has finished loading, so it never slows the page. It is on by default; turn it off to load the widget with the page.
-* The widget's script is half the size it was.
-* The chat panel closes with the Escape key and can be used from the keyboard.
-* The Persian translation now covers the whole admin.
+= 1.19.2 =
+* The spoken invitation is now said on a visitor's first click instead of a few seconds later. It stays quiet while someone is filling in a form, and on clicks that leave the page.
+
+= 1.19.1 =
+* Voice AI now sits under the StudioMeta menu, together with any other StudioMeta plugin you use. Page addresses are unchanged.
+* The Deactivate confirmation now says that your subscription keeps billing, and points to Manage Subscription.
+
+= 1.19.0 =
+* New: "Call me now". Turn on Let visitors ask for a call under Appointments (needs a Twilio number). A visitor who prefers the phone enters their name and number, confirms with a texted code, and the assistant calls them. Only an answered call becomes a lead, and the Leads tab shows how each call ended.
+* New: the call option also appears in the chat tab and says when you will call outside business hours. The visitor's language and what they were asking about are passed on.
+* The Widget tab now saves by itself a moment after each change, with no Save button. If a save fails you see why and can try again.
+* Includes the 1.18.2 security fixes.
+
+= 1.18.2 =
+* Security: a free trial is now tied to a random ID kept by the plugin on your site, so nobody else can take over your trial just by knowing your site address and admin email. Existing trials are tied automatically the next time you open the plugin's settings.
+* Fixed: one visitor could use up the daily lead and HubSpot limits for everyone. Each visitor now has their own share.
+
+= 1.18.1 =
+* Fixed: the call or chat offer, with its ring and spoken invitation, appeared only on the first page of a visit. It now comes back on later pages until the visitor takes it up, dismisses it or sends a message.
 
 == Upgrade Notice ==
+
+= 1.22.2 =
+Smoother calls, a new flame call effect, your own widget colors, and Smart Navigation that finds your pages and asks before opening one.
+
+= 1.20.0 =
+Your agent can search your site for details, with new voices to choose from. Run Train My Agent again after updating to turn on the search.
+
+= 1.19.0 =
+Adds optional Call me now for visitors, and the Widget tab now saves automatically. Includes the 1.18.2 security update.
+
+= 1.18.2 =
+Security update: ties your free trial to this site and gives each visitor their own share of the lead limits.
+
+= 1.18.1 =
+Fixes the call offer and spoken invitation not appearing after the first page of a visit.
 
 = 1.18.0 =
 Adds spoken replies in the chat and an optional spoken invitation, both in your agent's voice.

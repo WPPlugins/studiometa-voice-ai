@@ -187,15 +187,7 @@ JS;
     // ── Admin Menu ──────────────────────────────────────────────────────────
 
     public function admin_menu() {
-        add_menu_page(
-            'Voice AI',
-            'Voice AI',
-            'manage_options',
-            'smva',
-            array( $this, 'page_main' ),
-            'dashicons-microphone',
-            58
-        );
+        SMVA_Suite_Menu::add( 'Voice AI', 'smva', array( $this, 'page_main' ) );
     }
 
     public function admin_assets( $hook ) {
@@ -210,12 +202,15 @@ JS;
         wp_enqueue_style( 'smva-admin',  $this->asset_url( 'admin.css' ), array( 'smva-schedule' ), SMVA_VERSION );
         // Hide WP footer and adjust layout on plugin page
         $screen = get_current_screen();
-        if ( $screen && $screen->id === 'toplevel_page_smva' ) {
+        if ( $screen && $screen->id === 'studiometa_page_smva' ) {
             wp_add_inline_style( 'smva-admin', '#wpfooter{display:none!important}#wpcontent{padding-bottom:0!important}' );
         }
         // The business-number card draws a QR code for each forwarding code.
         // Only that tab needs the library, and admin.js copes without it.
-        $smva_admin_deps = array( 'jquery', 'smva-schedule' );
+        wp_enqueue_script( 'smva-flame', $this->asset_url( 'flame.js' ), array(), SMVA_VERSION, true );
+        wp_enqueue_script( 'smva-voice-faces', $this->asset_url( 'voice-faces.js' ), array(), SMVA_VERSION, true );
+        wp_enqueue_script( 'smva-train', $this->asset_url( 'train.js' ), array( 'jquery' ), SMVA_VERSION, true );
+        $smva_admin_deps = array( 'jquery', 'smva-schedule', 'smva-voice-faces', 'smva-train' );
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- choosing which tab's scripts to load; nothing is changed.
         if ( 'integrations' === sanitize_key( wp_unslash( $_GET['tab'] ?? '' ) ) ) {
             wp_enqueue_script( 'smva-qrcode', $this->asset_url( 'vendor/qrcode.js' ), array(), SMVA_VERSION, true );
@@ -236,6 +231,7 @@ JS;
             'siteUrl'       => get_site_url(),
             'timezone'      => $smva_admin_timezone ?: 'UTC',
             'dateRangeDays' => 30,
+            'trainMaxPages' => self::TRAIN_MAX_PAGES,
             // The quota poller compares these to decide whether an upgrade has
             // landed and the page needs reloading. It guarded on window.smvaPlan
             // before, which was never assigned, so the check never fired.
@@ -251,7 +247,14 @@ JS;
             // The messages admin.js writes itself, keyed by their English
             // text. See smvaS() in admin.js.
             'strings'       => require SMVA_PATH . 'includes/admin-js-strings.php',
+            // Which voices have a portrait; the rest are drawn. See voice-faces.js.
+            'voicePhotos'   => array(
+                'base' => plugins_url( 'assets/voices/', SMVA_PATH . 'studiometa-voice-ai.php' ),
+                'ver'  => SMVA_VERSION,
+                'ids'  => array_map( static function ( $file ) { return basename( $file, '.webp' ); }, glob( SMVA_PATH . 'assets/voices/*.webp' ) ?: array() ),
+            ),
             'i18n'          => array(
+                'trainNothingRead'         => __( 'Could not read any content from the selected pages.', 'studiometa-voice-ai' ),
                 'connectionError'          => __( 'Connection error.', 'studiometa-voice-ai' ),
                 'saving'                   => __( 'Saving...', 'studiometa-voice-ai' ),
                 'activate'                 => __( 'Activate', 'studiometa-voice-ai' ),
@@ -417,6 +420,12 @@ JS;
                 'urgentChannelCall'        => __( 'Call', 'studiometa-voice-ai' ),
                 'urgentChannelText'        => __( 'Text', 'studiometa-voice-ai' ),
                 'urgentCouldNotLoad'       => __( 'Could not load these settings. Reload the page to try again.', 'studiometa-voice-ai' ),
+                'callAnswered'             => __( 'Answered', 'studiometa-voice-ai' ),
+                'callInProgress'           => __( 'Calling', 'studiometa-voice-ai' ),
+                'callVoicemail'            => __( 'Voicemail', 'studiometa-voice-ai' ),
+                'callNoAnswer'             => __( 'No answer', 'studiometa-voice-ai' ),
+                'callFailed'               => __( 'Call failed', 'studiometa-voice-ai' ),
+                'callDeclined'             => __( 'Asked not to be called', 'studiometa-voice-ai' ),
                 'leadAlertSent'            => __( 'Alert sent', 'studiometa-voice-ai' ),
                 'leadAlertFailed'          => __( 'Alert failed', 'studiometa-voice-ai' ),
                 'leadAlertFailedHelp'      => __( 'This lead was marked urgent, but no alert could be confirmed. Call them back as soon as you can.', 'studiometa-voice-ai' ),
@@ -580,6 +589,7 @@ JS;
             update_option( 'smva_business_type', $business_type );
         }
 
+        $lang_before         = get_option( 'smva_lang', 'en' );
         $record_audio        = null;
         $record_audio_before = get_option( 'smva_record_audio', '0' );
         if ( isset( $_POST['smva_record_audio'] ) ) {
@@ -622,10 +632,30 @@ JS;
             }
         }
 
+        // Six digits only, as the widget mixes shades from them. Empty is automatic.
+        foreach ( array( 'smva_button_text_color', 'smva_bg_color', 'smva_text_color' ) as $key ) {
+            $value = isset( $_POST[ $key ] ) ? sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) : null;
+            if ( '' === $value || ( $value && preg_match( '/^#[0-9a-f]{6}$/i', $value ) ) ) update_option( $key, $value );
+        }
         if ( isset( $_POST['smva_pill_text'] ) ) {
             // One short line on a button: tags stripped, length capped.
             $pill_text = sanitize_text_field( wp_unslash( $_POST['smva_pill_text'] ) );
             update_option( 'smva_pill_text', function_exists( 'mb_substr' ) ? mb_substr( $pill_text, 0, 40 ) : substr( $pill_text, 0, 40 ) );
+        }
+        // The effect while the agent talks. Anything unknown is ignored rather
+        // than stored, so the widget never receives a value it cannot draw.
+        foreach ( array(
+            'smva_call_effect'  => array( 'none', 'orb', 'flame' ),
+            'smva_flame_colors' => array( 'multi', 'brand', 'warm', 'cool' ),
+        ) as $key => $allowed ) {
+            $value = isset( $_POST[ $key ] ) ? sanitize_key( wp_unslash( $_POST[ $key ] ) ) : '';
+            if ( in_array( $value, $allowed, true ) ) update_option( $key, $value );
+        }
+        foreach ( array( 'smva_flame_height', 'smva_flame_strength' ) as $key ) {
+            if ( isset( $_POST[ $key ] ) ) update_option( $key, max( 20, min( 100, absint( $_POST[ $key ] ) ) ) );
+        }
+        foreach ( array( 'smva_flame_dark', 'smva_flame_page' ) as $key ) {
+            if ( isset( $_POST[ $key ] ) ) update_option( $key, '1' === $_POST[ $key ] ? '1' : '0' );
         }
         if ( isset( $_POST['smva_tease_sound'] ) ) update_option( 'smva_tease_sound', $_POST['smva_tease_sound'] === '1' ? '1' : '0' );
         if ( isset( $_POST['smva_chat_speech'] ) ) update_option( 'smva_chat_speech', $_POST['smva_chat_speech'] === '1' ? '1' : '0' );
@@ -693,6 +723,11 @@ JS;
                     'message' => __( 'Your other settings were saved, but the business type and call audio settings could not reach the StudioMeta server. Please try again.', 'studiometa-voice-ai' ),
                 ) );
             }
+            // Which voices there are depends on the site's language, and the
+            // list is kept for hours: fetch the new language's now.
+            if ( isset( $sync['language'] ) && $sync['language'] !== $lang_before && 200 === $code ) {
+                $this->get_voice_catalog( true );
+            }
         }
         if ( isset( $_POST['smva_greeting'] ) ) {
             update_option( 'smva_greeting', sanitize_text_field( wp_unslash( $_POST['smva_greeting'] ) ) );
@@ -729,23 +764,19 @@ JS;
             update_option( 'smva_nav_enabled', $_POST['smva_nav_enabled'] === '1' ? '1' : '0' );
         }
 
+        if ( isset( $_POST['smva_nav_auto'] ) ) {
+            update_option( 'smva_nav_auto', $_POST['smva_nav_auto'] === '1' ? '1' : '0' );
+        }
+
+        $nav_saved = null;
         if ( isset( $_POST['smva_nav_links'] ) ) {
-            $raw_nav = sanitize_textarea_field( wp_unslash( $_POST['smva_nav_links'] ) );
-            $nav_links = array();
-            foreach ( preg_split( '/\r?\n/', $raw_nav ) as $line ) {
-                $line = trim( $line );
-                if ( '' === $line ) { continue; }
-                $parts = array_map( 'trim', explode( '|', $line, 3 ) );
-                if ( empty( $parts[2] ) ) { continue; }
-                $keywords = array_filter( array_map( 'trim', explode( ',', $parts[1] ?? '' ) ) );
-                $nav_links[] = array(
-                    'label'    => sanitize_text_field( $parts[0] ),
-                    'keywords' => array_map( 'sanitize_text_field', array_map( 'mb_strtolower', $keywords ) ),
-                    'url'      => esc_url_raw( $parts[2] ),
-                );
-                if ( count( $nav_links ) >= 10 ) { break; }
-            }
-            update_option( 'smva_nav_links', wp_json_encode( $nav_links ) );
+            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- parse_nav_lines() sanitises each part.
+            $parsed = $this->parse_nav_lines( wp_unslash( $_POST['smva_nav_links'] ) );
+            $this->store_nav_links( $parsed['links'] );
+            $nav_saved = array(
+                'text'    => $this->nav_links_text( $parsed['links'] ),
+                'warning' => $this->nav_rejected_message( $parsed['rejected'] ),
+            );
         }
 
         $this->add_event_log( 'settings_saved', 'Plugin settings saved.' );
@@ -756,6 +787,7 @@ JS;
         wp_send_json_success( array(
             'message' => __( 'Settings saved.', 'studiometa-voice-ai' ),
             'invite'  => array( 'url' => $this->invite_audio_url(), 'error' => $invite_error ),
+            'nav'     => $nav_saved,
         ) );
     }
 

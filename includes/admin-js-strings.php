@@ -20,7 +20,7 @@ return array(
 	'This license is currently active on:' => __( 'This license is currently active on:', 'studiometa-voice-ai' ),
 	'The agent settings on this site will start blank.' => __( 'The agent settings on this site will start blank.', 'studiometa-voice-ai' ),
 	'If you need the widget on multiple sites, please purchase additional licenses at ' => __( 'If you need the widget on multiple sites, please purchase additional licenses at ', 'studiometa-voice-ai' ),
-	"Remove license from this site?\n\nThis will disconnect the AI widget. Your license key will be removed from this site — you can re-enter it anytime or use it on a different site.\n\nYour agent settings (KB, prompts, voice) are saved in the cloud and will be restored when you re-activate." => __( "Remove license from this site?\n\nThis will disconnect the AI widget. Your license key will be removed from this site — you can re-enter it anytime or use it on a different site.\n\nYour agent settings (KB, prompts, voice) are saved in the cloud and will be restored when you re-activate.", 'studiometa-voice-ai' ),
+	"Remove license from this site?\n\nThis does not cancel your subscription, so you will still be billed. To cancel it, use Manage Subscription before you deactivate.\n\nThis will disconnect the AI widget. Your license key will be removed from this site — you can re-enter it anytime or use it on a different site.\n\nYour agent settings (KB, prompts, voice) are saved in the cloud and will be restored when you re-activate." => __( "Remove license from this site?\n\nThis does not cancel your subscription, so you will still be billed. To cancel it, use Manage Subscription before you deactivate.\n\nThis will disconnect the AI widget. Your license key will be removed from this site — you can re-enter it anytime or use it on a different site.\n\nYour agent settings (KB, prompts, voice) are saved in the cloud and will be restored when you re-activate.", 'studiometa-voice-ai' ),
 	'Refreshing…' => __( 'Refreshing…', 'studiometa-voice-ai' ),
 	'▶ Preview Greeting' => __( '▶ Preview Greeting', 'studiometa-voice-ai' ),
 	'Enter a Voice Greeting first.' => __( 'Enter a Voice Greeting first.', 'studiometa-voice-ai' ),
@@ -33,6 +33,8 @@ return array(
 	'Preview failed: ' => __( 'Preview failed: ', 'studiometa-voice-ai' ),
 	"Preview could not be played. If this site sets a Content-Security-Policy, it needs \"media-src 'self'\"." => __( "Preview could not be played. If this site sets a Content-Security-Policy, it needs \"media-src 'self'\".", 'studiometa-voice-ai' ),
 	'Playback blocked by browser: ' => __( 'Playback blocked by browser: ', 'studiometa-voice-ai' ),
+	'Recording…' => __( 'Recording…', 'studiometa-voice-ai' ),
+	'Recorded. Visitors will hear it.' => __( 'Recorded. Visitors will hear it.', 'studiometa-voice-ai' ),
 	'Preview stopped.' => __( 'Preview stopped.', 'studiometa-voice-ai' ),
 	'Saved' => __( 'Saved', 'studiometa-voice-ai' ),
 	'Error' => __( 'Error', 'studiometa-voice-ai' ),
@@ -48,9 +50,22 @@ return array(
 	'Finding...' => __( 'Finding...', 'studiometa-voice-ai' ),
 	'Could not find pages at that URL.' => __( 'Could not find pages at that URL.', 'studiometa-voice-ai' ),
 	'Find Pages' => __( 'Find Pages', 'studiometa-voice-ai' ),
-	'Could not build knowledge base from those pages.' => __( 'Could not build knowledge base from those pages.', 'studiometa-voice-ai' ),
-	'Could not write a system prompt for those pages.' => __( 'Could not write a system prompt for those pages.', 'studiometa-voice-ai' ),
-	'Built from ' => __( 'Built from ', 'studiometa-voice-ai' ),
+	/* translators: number of pages, highest number allowed. Keep the placeholders in this order. */
+	'%d ticked. Up to %d pages can be used.' => __( '%d ticked. Up to %d pages can be used.', 'studiometa-voice-ai' ), // phpcs:ignore WordPress.WP.I18n.UnorderedPlaceholdersText -- filled in by admin.js, in order.
+	/* translators: number of pages. Keep the placeholders in this order. */
+	'%d ticked' => __( '%d ticked', 'studiometa-voice-ai' ),
+	/* translators: number of pages shown. Keep the placeholders in this order. */
+	'This site has more pages than can be listed. The first %d are shown.' => __( 'This site has more pages than can be listed. The first %d are shown.', 'studiometa-voice-ai' ),
+	/* translators: pages read so far, pages in all. Keep the placeholders in this order. */
+	'Read %d of %d pages' => __( 'Read %d of %d pages', 'studiometa-voice-ai' ), // phpcs:ignore WordPress.WP.I18n.UnorderedPlaceholdersText -- filled in by admin.js, in order.
+	'Writing the summary and preparing the pages for search...' => __( 'Writing the summary and preparing the pages for search...', 'studiometa-voice-ai' ),
+	/* translators: number of pages. Keep the placeholders in this order. */
+	'Learned from %d pages.' => __( 'Learned from %d pages.', 'studiometa-voice-ai' ),
+	/* translators: number of pages; their addresses follow. Keep the placeholders in this order. */
+	'Pages that could not be read and were left out: %d' => __( 'Pages that could not be read and were left out: %d', 'studiometa-voice-ai' ),
+	/* translators: number of pages, then a date. Keep the placeholders in this order. */
+	'Your agent also searches %d pages of your website for details (trained %s).' => __( 'Your agent also searches %d pages of your website for details (trained %s).', 'studiometa-voice-ai' ), // phpcs:ignore WordPress.WP.I18n.UnorderedPlaceholdersText -- filled in by admin.js, in order.
+	'Stop using these pages? The agent will only know what is in the knowledge base below, until you train it again.' => __( 'Stop using these pages? The agent will only know what is in the knowledge base below, until you train it again.', 'studiometa-voice-ai' ),
 	'✓ Apply & Save' => __( '✓ Apply & Save', 'studiometa-voice-ai' ),
 	'Tool name required' => __( 'Tool name required', 'studiometa-voice-ai' ),
 	'Could not start checkout. Please try again.' => __( 'Could not start checkout. Please try again.', 'studiometa-voice-ai' ),

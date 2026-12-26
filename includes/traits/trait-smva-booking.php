@@ -417,7 +417,18 @@ trait SMVA_Booking {
             wp_send_json_error( array( 'message' => __( 'Invalid documents.', 'studiometa-voice-ai' ) ) );
         }
 
-        $memory = isset( $_POST['caller_memory_enabled'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['caller_memory_enabled'] ) );
+        // The caller-memory switch now lives on the Phone card and no longer
+        // comes with this form. The backend stores both in one save, so keep
+        // whatever it has now rather than switching memory off by omission.
+        if ( isset( $_POST['caller_memory_enabled'] ) ) {
+            $memory = '1' === sanitize_text_field( wp_unslash( $_POST['caller_memory_enabled'] ) );
+        } else {
+            $current = $this->fetch_info_docs_state( $creds );
+            if ( is_wp_error( $current ) ) {
+                wp_send_json_error( array( 'message' => $current->get_error_message() ) );
+            }
+            $memory = $current['caller_memory_enabled'];
+        }
 
         $response = $this->api_post_json( '/plugin/info-documents/save', array_merge( $creds, array(
             'info_documents'        => $docs,
@@ -442,6 +453,69 @@ trait SMVA_Booking {
             'info_documents'        => $saved,
             'caller_memory_enabled' => $memory,
         ) );
+    }
+
+    /**
+     * What the backend holds for "Email a Caller" and caller memory right now.
+     *
+     * The backend saves the two together, so changing one means sending the
+     * other back unchanged. Read from the backend, not from the local mirror:
+     * a mirror that missed a save made on another screen would otherwise
+     * delete documents or flip the switch back.
+     *
+     * @param array $creds License key and internal token.
+     * @return array|WP_Error { info_documents: array, caller_memory_enabled: bool }
+     */
+    private function fetch_info_docs_state( array $creds ) {
+        $response = $this->api_post_json( '/plugin/info-documents', $creds, 10 );
+        if ( is_wp_error( $response ) ) {
+            return new WP_Error( 'smva_connection', __( 'Connection error.', 'studiometa-voice-ai' ) );
+        }
+        $data = json_decode( wp_remote_retrieve_body( $response ), true );
+        if ( wp_remote_retrieve_response_code( $response ) !== 200 || ! is_array( $data ) || ! is_array( $data['info_documents'] ?? null ) ) {
+            return new WP_Error( 'smva_load', __( 'Could not load your settings. Nothing was changed.', 'studiometa-voice-ai' ) );
+        }
+        return array(
+            'info_documents'        => $data['info_documents'],
+            'caller_memory_enabled' => ! empty( $data['caller_memory_enabled'] ),
+        );
+    }
+
+    /**
+     * Turn "Recognise returning callers" on or off, from the Phone card.
+     *
+     * Sends the site's current documents back exactly as the backend has
+     * them, so this switch can never change what the agent may email.
+     */
+    public function ajax_caller_memory_save() {
+        check_ajax_referer( 'smva_nonce', 'nonce' );
+        $this->require_admin_capability();
+
+        $creds = $this->get_api_credentials();
+        if ( empty( $creds['license_key'] ) || empty( $creds['internal_token'] ) ) {
+            wp_send_json_error( array( 'message' => __( 'Activate your license first.', 'studiometa-voice-ai' ) ) );
+        }
+
+        $memory  = isset( $_POST['caller_memory_enabled'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['caller_memory_enabled'] ) );
+        $current = $this->fetch_info_docs_state( $creds );
+        if ( is_wp_error( $current ) ) {
+            wp_send_json_error( array( 'message' => $current->get_error_message() ) );
+        }
+
+        $response = $this->api_post_json( '/plugin/info-documents/save', array_merge( $creds, array(
+            'info_documents'        => $current['info_documents'],
+            'caller_memory_enabled' => $memory,
+        ) ), 12 );
+        if ( is_wp_error( $response ) ) {
+            wp_send_json_error( array( 'message' => __( 'Connection error.', 'studiometa-voice-ai' ) ) );
+        }
+        $data = json_decode( wp_remote_retrieve_body( $response ), true );
+        if ( wp_remote_retrieve_response_code( $response ) !== 200 || empty( $data['success'] ) ) {
+            wp_send_json_error( array( 'message' => $data['error'] ?? __( 'Could not save.', 'studiometa-voice-ai' ) ) );
+        }
+
+        update_option( 'smva_caller_memory_enabled', $memory ? '1' : '0' );
+        wp_send_json_success( array( 'caller_memory_enabled' => $memory ) );
     }
 
     public function ajax_booking_slots() {

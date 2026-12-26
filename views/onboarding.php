@@ -98,8 +98,10 @@ $smva_ob_data   = array(
 		'findFirst'     => __( 'Find your pages first, or choose Do this later.', 'studiometa-voice-ai' ),
 		'tickOne'       => __( 'Tick at least one page.', 'studiometa-voice-ai' ),
 		'finding'       => __( 'Finding pages…', 'studiometa-voice-ai' ),
-		/* translators: %d: number of web pages */
-		'reading'       => __( 'Reading %d pages…', 'studiometa-voice-ai' ),
+		/* translators: %d: highest number of web pages */
+		'tooMany'       => __( 'Up to %d pages can be used. Untick some.', 'studiometa-voice-ai' ),
+		/* translators: 1: pages read so far, 2: pages in all */
+		'reading'       => __( 'Read %1$d of %2$d pages…', 'studiometa-voice-ai' ),
 		'writing'       => __( 'Writing your prompt and suggesting questions…', 'studiometa-voice-ai' ),
 		/* translators: %d: number of web pages */
 		'learned'       => __( 'Learned from %d pages', 'studiometa-voice-ai' ),
@@ -187,7 +189,7 @@ $smva_ob_steps = array(
 							<button type="button" class="smva-btn smva-btn-ghost" id="smva-ob-find"><?php esc_html_e( 'Find pages', 'studiometa-voice-ai' ); ?></button>
 						</div>
 						<div class="smva-ob-pages" id="smva-ob-pages"></div>
-						<p class="smva-ob-muted smva-ob-small"><?php esc_html_e( 'Training replaces your current system prompt and knowledge base. It takes about 30 seconds.', 'studiometa-voice-ai' ); ?></p>
+						<p class="smva-ob-muted smva-ob-small"><?php esc_html_e( 'Training replaces your current system prompt and knowledge base. A site with 100 pages takes a minute or two.', 'studiometa-voice-ai' ); ?></p>
 					</div>
 					<div id="smva-ob-train-busy" class="smva-ob-busy" hidden><span class="smva-ob-spinner" aria-hidden="true"></span><p id="smva-ob-train-status"></p></div>
 					<div id="smva-ob-train-result" hidden>
@@ -238,6 +240,7 @@ $smva_ob_steps = array(
 						<button type="button" data-gender="m"><?php esc_html_e( 'Male', 'studiometa-voice-ai' ); ?></button>
 					</div>
 					<div class="smva-ob-tiles smva-ob-voices" id="smva-ob-voices"></div>
+					<p class="smva-hint"><?php esc_html_e( 'The faces are AI-generated and do not show real people.', 'studiometa-voice-ai' ); ?></p>
 				</div>
 
 				<!-- 4: Booking -->

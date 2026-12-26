@@ -17,6 +17,9 @@
     // time via getWsToken(). Accept the legacy internalToken as a fallback so an
     // old bootstrap still loads.
     window.SMVAAudioDebug.hasInternalToken = !!(cfg.ready || cfg.internalToken);
+    // The page a call is showing (see smvaShowPage): the call's own widget is
+    // already on screen, over this frame.
+    try { if (window.frameElement && window.frameElement.id === 'smva-page') return; } catch (e) {}
     if (!cfg.ready && !cfg.internalToken) { window.SMVAAudioDebug.loadError = 'Widget not ready (no licence)'; console.warn('[SMVA] Not ready'); return; }
 
     const CONFIG = {
@@ -32,6 +35,10 @@
         quota: cfg.quota || null,
         position: cfg.position || 'bottom-right',
         primaryColor: cfg.primaryColor || '#2563eb',
+        // Empty means the theme's own colour.
+        buttonTextColor: cfg.buttonTextColor || '',
+        bgColor: cfg.bgColor || '',
+        textColor: cfg.textColor || '',
         lang: cfg.lang || 'en',
         businessName: cfg.businessName || 'AI Assistant',
         greeting: cfg.greeting || 'Hello! How can I help you?',
@@ -48,6 +55,8 @@
         // here as '' and a true as '1' — never as a boolean. Anything falsy
         // means off; a missing key (an install that predates the setting)
         // means on, because the notice is the safe default.
+        // "Call me now": arrives as '1' or '' like the flags around it.
+        callbackEnabled: !!cfg.callbackEnabled,
         recordingNotice: cfg.recordingNotice === undefined ? true : !!cfg.recordingNotice,
         // Whether the backend keeps call audio, which only changes the notice's
         // wording. Same encoding as above; missing means recorded, so a cached
@@ -63,6 +72,17 @@
         maxCallDuration: (function (v) { var n = parseInt(v, 10); return isNaN(n) || n < 0 ? 0 : n; })(cfg.maxCallDuration),
         silenceTimeout: parseInt(cfg.silenceTimeout) || 60,
         widgetTheme: cfg.widgetTheme || 'classic',
+        // What moves while the agent talks: nothing, the glass ball, or the soft flame
+        // (flame.js, fetched only when chosen). No address means the ball.
+        noEffect: cfg.callEffect === 'none',
+        // In the widget and along the page are chosen separately.
+        flameWidget: cfg.callEffect === 'flame',
+        flameUrl: (cfg.callEffect === 'flame' || cfg.flamePage) && typeof cfg.flameUrl === 'string' ? cfg.flameUrl : '',
+        flameHeight: Math.max(20, Math.min(100, parseInt(cfg.flameHeight, 10) || 50)),
+        flameStrength: Math.max(20, Math.min(100, parseInt(cfg.flameStrength, 10) || 70)),
+        flameColors: cfg.flameColors || 'multi',
+        flameDark: !!cfg.flameDark,
+        flamePage: !!cfg.flamePage,
         agentLogo: cfg.agentLogo || '',
         // Off unless the owner turns it on in the Widget tab: a site that
         // makes noise unprompted is not a default anyone asked for. Arrives
@@ -147,11 +167,27 @@
             chat_unavailable:  'Chat unavailable — limit reached. Voice is still active.',
             type_response: 'Type your response',
             send: 'Send',
-            call_ended_by_agent: 'Call ended by assistant',
+            call_ended_by_agent: 'Call ended by assistant', call_unavailable: 'Voice service is temporarily unavailable. Please try again in a moment.',
+            card_email: 'Email', card_phone: 'Phone', card_url: 'Link', card_address: 'Address', card_text: 'Info', card_call: 'Call', card_open: 'Open', card_map: 'Open in Maps', card_copy: 'Copy', card_copied: 'Copied!',
+            trial_expired: 'Your trial has expired. Please upgrade your plan.',
+            quota_reached: 'Monthly usage limit reached. Please upgrade.',
+            license_inactive: 'License inactive. Please check your plan.',
+            call_failed: 'Could not start call. Please try again.',
+            mic_denied: 'Microphone access denied. Please allow microphone access in your browser settings and try again.',
+            mic_missing: 'No microphone detected. Please connect a headset or microphone and try again.',
+            mic_busy: 'Microphone is in use by another application. Please close other apps and try again.',
+            mic_unsupported: 'Microphone does not support the required audio settings. Please try a different device.',
+            one_moment: 'Thanks — one moment…',
+            chat_offline: 'Could not connect. Please try again.',
+            chat_busy: 'Please wait for the reply before sending more.',
+            chat_too_long: 'Your message is too long. Please shorten it.',
+            chat_error: 'Something went wrong. Please try again.',
             call_time_up: 'Call time limit reached',
             call_silence_ended: 'Call ended because of inactivity',
             rec_notice: 'Calls are recorded and transcribed.',
             transcript_notice: 'Calls are transcribed. No audio is kept.',
+            nav_ask: 'Shall I take you to “%s”?', nav_yes: 'Yes, open it', nav_no: 'No, thanks',
+            nav_after_call: '%s — opens after the call',
             ho_waiting: 'Asking the team to join… please stay on this page.',
             ho_joined: '%s from the team joined the chat',
             ho_ended: 'The team member left the chat. The assistant is back.',
@@ -162,6 +198,30 @@
             panel_label: 'AI assistant', close: 'Close',
             ho_left: 'Waiting for the team: %s left',
             ho_checking: 'One moment…',
+            cb_open: 'Prefer a phone call? We call you',
+            cb_title: 'We\'ll call you now',
+            cb_name: 'Your name (optional)',
+            cb_phone: 'Your phone number (US or Canada)',
+            cb_send: 'Text me a code',
+            cb_code_sent: 'We texted a code to %s.',
+            cb_code: '6-digit code',
+            cb_confirm: 'Confirm and call me',
+            cb_calling: 'Calling you now. Please pick up in a few seconds.',
+            cb_answered: 'Connected. Thanks for talking with us!',
+            cb_missed: 'We could not reach you. Please try again.',
+            cb_voicemail: 'It looks like voicemail picked up. Please try again.',
+            cb_failed: 'The call could not be placed. Please try again.',
+            cb_again: 'Try again',
+            cb_back: 'Back',
+            cb_closed: 'Our calling hours are %s. Please come back then.',
+            cb_unavailable: 'Phone callbacks are not available right now.',
+            cb_error: 'Something went wrong. Please try again.',
+            cb_agree_needed: 'Please tick the box to agree to the call.',
+            cb_bad_phone: 'Please enter a US or Canadian phone number.',
+            cb_blocked: 'We cannot call that number. Please enter your own mobile or home number.',
+            cb_wrong_code: 'That code is not right.',
+            cb_expired: 'That code has expired. Please start again.',
+            cb_too_soon: 'We already texted you a code. Please check your messages.',
         },
         fa: {
             online: 'آنلاین', ready: 'آماده', on_call: 'در حال مکالمه',
@@ -181,11 +241,27 @@
             chat_unavailable:  'چت در دسترس نیست — سهمیه تمام شده. تماس صوتی همچنان فعال است.',
             type_response: 'پاسخ خود را تایپ کنید',
             send: 'ارسال',
-            call_ended_by_agent: 'مکالمه توسط دستیار پایان یافت',
+            call_ended_by_agent: 'مکالمه توسط دستیار پایان یافت', call_unavailable: 'تماس صوتی موقتاً در دسترس نیست. لطفاً چند لحظه دیگر دوباره امتحان کنید.',
+            card_email: 'ایمیل', card_phone: 'تلفن', card_url: 'لینک', card_address: 'آدرس', card_text: 'اطلاعات', card_call: 'تماس', card_open: 'باز کردن', card_map: 'باز کردن در نقشه', card_copy: 'کپی', card_copied: 'کپی شد',
+            trial_expired: 'دوره‌ی آزمایشی تمام شده است. لطفاً پلن خود را ارتقا دهید.',
+            quota_reached: 'سهمیه‌ی این ماه تمام شده است. لطفاً پلن خود را ارتقا دهید.',
+            license_inactive: 'لایسنس فعال نیست. لطفاً پلن خود را بررسی کنید.',
+            call_failed: 'تماس برقرار نشد. لطفاً دوباره امتحان کنید.',
+            mic_denied: 'اجازه‌ی استفاده از میکروفون داده نشده است. لطفاً در تنظیمات مرورگر اجازه دهید و دوباره امتحان کنید.',
+            mic_missing: 'میکروفونی پیدا نشد. لطفاً هدست یا میکروفون وصل کنید و دوباره امتحان کنید.',
+            mic_busy: 'برنامه‌ی دیگری از میکروفون استفاده می‌کند. لطفاً آن را ببندید و دوباره امتحان کنید.',
+            mic_unsupported: 'این میکروفون برای تماس مناسب نیست. لطفاً دستگاه دیگری را امتحان کنید.',
+            one_moment: 'ممنون، یک لحظه…',
+            chat_offline: 'اتصال برقرار نشد. لطفاً دوباره امتحان کنید.',
+            chat_busy: 'لطفاً تا رسیدن پاسخ صبر کنید، بعد پیام بعدی را بفرستید.',
+            chat_too_long: 'پیام شما خیلی طولانی است. لطفاً کوتاه‌ترش کنید.',
+            chat_error: 'مشکلی پیش آمد. لطفاً دوباره امتحان کنید.',
             call_time_up: 'محدودیت زمان تماس به پایان رسید',
             call_silence_ended: 'تماس به دلیل عدم فعالیت پایان یافت',
             rec_notice: 'این مکالمه ضبط و متن آن ذخیره می‌شود.',
             transcript_notice: 'متن این مکالمه ذخیره می‌شود، اما صدا ضبط نمی‌شود.',
+            nav_ask: 'می‌خواهید شما را به صفحه‌ی «%s» ببرم؟', nav_yes: 'بله، باز کن', nav_no: 'نه، ممنون',
+            nav_after_call: '%s — بعد از تماس باز می‌شود',
             ho_waiting: 'از تیم خواستیم به گفتگو بپیوندند… لطفاً در همین صفحه بمانید.',
             ho_joined: '%s از تیم وارد گفتگو شد',
             ho_ended: 'همکار ما گفتگو را ترک کرد. دستیار دوباره در خدمت شماست.',
@@ -196,6 +272,30 @@
             panel_label: 'دستیار هوشمند', close: 'بستن',
             ho_left: 'در انتظار پاسخ تیم: %s مانده',
             ho_checking: 'چند لحظه…',
+            cb_open: 'تماس تلفنی ترجیح می‌دهید؟ ما به شما زنگ می‌زنیم',
+            cb_title: 'همین الان با شما تماس می‌گیریم',
+            cb_name: 'نام شما (اختیاری)',
+            cb_phone: 'شمارهٔ تلفن شما (آمریکا یا کانادا)',
+            cb_send: 'کد را برایم پیامک کنید',
+            cb_code_sent: 'کدی به شمارهٔ %s پیامک شد.',
+            cb_code: 'کد ۶ رقمی',
+            cb_confirm: 'تأیید و تماس با من',
+            cb_calling: 'در حال تماس با شما هستیم. لطفاً چند ثانیهٔ دیگر جواب بدهید.',
+            cb_answered: 'وصل شدید. ممنون که با ما صحبت کردید!',
+            cb_missed: 'نتوانستیم با شما تماس بگیریم. لطفاً دوباره تلاش کنید.',
+            cb_voicemail: 'به نظر می‌رسد پیام‌گیر جواب داد. لطفاً دوباره تلاش کنید.',
+            cb_failed: 'تماس برقرار نشد. لطفاً دوباره تلاش کنید.',
+            cb_again: 'تلاش دوباره',
+            cb_back: 'بازگشت',
+            cb_closed: 'ساعت‌های تماس ما %s است. لطفاً در آن ساعت‌ها برگردید.',
+            cb_unavailable: 'تماس تلفنی در حال حاضر در دسترس نیست.',
+            cb_error: 'مشکلی پیش آمد. لطفاً دوباره تلاش کنید.',
+            cb_agree_needed: 'برای تماس، لطفاً تیک موافقت را بزنید.',
+            cb_bad_phone: 'لطفاً یک شمارهٔ آمریکا یا کانادا وارد کنید.',
+            cb_blocked: 'نمی‌توانیم با این شماره تماس بگیریم. لطفاً شمارهٔ موبایل یا منزل خودتان را وارد کنید.',
+            cb_wrong_code: 'این کد درست نیست.',
+            cb_expired: 'این کد منقضی شده است. لطفاً از ابتدا شروع کنید.',
+            cb_too_soon: 'قبلاً یک کد برایتان پیامک کردیم. پیام‌هایتان را بررسی کنید.',
         },
         ar: {
             online: 'متصل', ready: 'جاهز', on_call: 'في مكالمة',
@@ -215,11 +315,27 @@
             chat_unavailable:  'الدردشة غير متاحة. المكالمات الصوتية لا تزال نشطة.',
             type_response: 'اكتب ردك',
             send: 'إرسال',
-            call_ended_by_agent: 'انتهت المكالمة من قبل المساعد',
+            call_ended_by_agent: 'انتهت المكالمة من قبل المساعد', call_unavailable: 'خدمة المكالمات الصوتية غير متاحة مؤقتًا. يرجى المحاولة بعد قليل.',
+            card_email: 'البريد الإلكتروني', card_phone: 'الهاتف', card_url: 'رابط', card_address: 'العنوان', card_text: 'معلومات', card_call: 'اتصال', card_open: 'فتح', card_map: 'فتح في الخرائط', card_copy: 'نسخ', card_copied: 'تم النسخ',
+            trial_expired: 'انتهت الفترة التجريبية. يرجى ترقية خطتك.',
+            quota_reached: 'تم بلوغ حد الاستخدام الشهري. يرجى ترقية خطتك.',
+            license_inactive: 'الترخيص غير نشط. يرجى التحقق من خطتك.',
+            call_failed: 'تعذر بدء المكالمة. يرجى المحاولة مرة أخرى.',
+            mic_denied: 'تم رفض الوصول إلى الميكروفون. يرجى السماح به في إعدادات المتصفح والمحاولة مرة أخرى.',
+            mic_missing: 'لم يتم العثور على ميكروفون. يرجى توصيل سماعة أو ميكروفون والمحاولة مرة أخرى.',
+            mic_busy: 'الميكروفون قيد الاستخدام في تطبيق آخر. يرجى إغلاقه والمحاولة مرة أخرى.',
+            mic_unsupported: 'هذا الميكروفون غير مناسب للمكالمة. يرجى تجربة جهاز آخر.',
+            one_moment: 'شكرًا، لحظة من فضلك…',
+            chat_offline: 'تعذر الاتصال. يرجى المحاولة مرة أخرى.',
+            chat_busy: 'يرجى انتظار الرد قبل إرسال رسالة أخرى.',
+            chat_too_long: 'رسالتك طويلة جدًا. يرجى اختصارها.',
+            chat_error: 'حدث خطأ ما. يرجى المحاولة مرة أخرى.',
             call_time_up: 'تم بلوغ الحد الزمني للمكالمة',
             call_silence_ended: 'انتهت المكالمة بسبب عدم النشاط',
             rec_notice: 'يتم تسجيل المكالمات ونسخها كتابياً.',
             transcript_notice: 'يتم نسخ المكالمات كتابياً، ولا يُحتفظ بالصوت.',
+            nav_ask: 'هل تريد أن آخذك إلى صفحة «%s»؟', nav_yes: 'نعم، افتحها', nav_no: 'لا، شكرًا',
+            nav_after_call: '%s — تُفتح بعد المكالمة',
             ho_waiting: 'طلبنا من الفريق الانضمام… يرجى البقاء في هذه الصفحة.',
             ho_joined: 'انضم %s من الفريق إلى المحادثة',
             ho_ended: 'غادر عضو الفريق المحادثة. عاد المساعد.',
@@ -230,6 +346,30 @@
             panel_label: 'المساعد الذكي', close: 'إغلاق',
             ho_left: 'بانتظار الفريق: تبقى %s',
             ho_checking: 'لحظة…',
+            cb_open: 'تفضّل مكالمة هاتفية؟ نحن نتصل بك',
+            cb_title: 'سنتصل بك الآن',
+            cb_name: 'اسمك (اختياري)',
+            cb_phone: 'رقم هاتفك (الولايات المتحدة أو كندا)',
+            cb_send: 'أرسلوا لي رمزًا',
+            cb_code_sent: 'أرسلنا رمزًا إلى %s.',
+            cb_code: 'رمز من 6 أرقام',
+            cb_confirm: 'تأكيد والاتصال بي',
+            cb_calling: 'نتصل بك الآن. يُرجى الرد خلال ثوانٍ.',
+            cb_answered: 'تم الاتصال. شكرًا لحديثك معنا!',
+            cb_missed: 'تعذّر الوصول إليك. يُرجى المحاولة مرة أخرى.',
+            cb_voicemail: 'يبدو أن البريد الصوتي أجاب. يُرجى المحاولة مرة أخرى.',
+            cb_failed: 'تعذّر إجراء المكالمة. يُرجى المحاولة مرة أخرى.',
+            cb_again: 'حاول مرة أخرى',
+            cb_back: 'رجوع',
+            cb_closed: 'ساعات الاتصال لدينا %s. يُرجى العودة في ذلك الوقت.',
+            cb_unavailable: 'المكالمات الهاتفية غير متاحة حاليًا.',
+            cb_error: 'حدث خطأ ما. يُرجى المحاولة مرة أخرى.',
+            cb_agree_needed: 'يُرجى تحديد المربع للموافقة على المكالمة.',
+            cb_bad_phone: 'يُرجى إدخال رقم هاتف أمريكي أو كندي.',
+            cb_blocked: 'لا يمكننا الاتصال بهذا الرقم. يُرجى إدخال رقم هاتفك المحمول أو المنزلي.',
+            cb_wrong_code: 'هذا الرمز غير صحيح.',
+            cb_expired: 'انتهت صلاحية الرمز. يُرجى البدء من جديد.',
+            cb_too_soon: 'أرسلنا لك رمزًا بالفعل. يُرجى مراجعة رسائلك.',
         },
         fr: {
             online: 'En ligne', ready: 'Prêt', on_call: 'En appel',
@@ -249,11 +389,27 @@
             chat_unavailable:  'Chat indisponible. Les appels vocaux restent actifs.',
             type_response: 'Tapez votre réponse',
             send: 'Envoyer',
-            call_ended_by_agent: 'Appel terminé par l\'assistant',
+            call_ended_by_agent: 'Appel terminé par l\'assistant', call_unavailable: 'Le service vocal est temporairement indisponible. Veuillez réessayer dans un instant.',
+            card_email: 'E-mail', card_phone: 'Téléphone', card_url: 'Lien', card_address: 'Adresse', card_text: 'Infos', card_call: 'Appeler', card_open: 'Ouvrir', card_map: 'Ouvrir dans Maps', card_copy: 'Copier', card_copied: 'Copié',
+            trial_expired: 'Votre période d\'essai est terminée. Veuillez changer de forfait.',
+            quota_reached: 'Limite mensuelle atteinte. Veuillez changer de forfait.',
+            license_inactive: 'Licence inactive. Veuillez vérifier votre forfait.',
+            call_failed: 'Impossible de démarrer l\'appel. Veuillez réessayer.',
+            mic_denied: 'Accès au microphone refusé. Autorisez-le dans les paramètres du navigateur, puis réessayez.',
+            mic_missing: 'Aucun microphone détecté. Branchez un casque ou un microphone, puis réessayez.',
+            mic_busy: 'Le microphone est utilisé par une autre application. Fermez-la, puis réessayez.',
+            mic_unsupported: 'Ce microphone ne convient pas pour l\'appel. Essayez un autre appareil.',
+            one_moment: 'Merci, un instant…',
+            chat_offline: 'Connexion impossible. Veuillez réessayer.',
+            chat_busy: 'Veuillez attendre la réponse avant d\'envoyer un autre message.',
+            chat_too_long: 'Votre message est trop long. Veuillez le raccourcir.',
+            chat_error: 'Un problème est survenu. Veuillez réessayer.',
             call_time_up: 'Durée maximale de l\'appel atteinte',
             call_silence_ended: 'Appel terminé pour cause d\'inactivité',
             rec_notice: 'Les appels sont enregistrés et transcrits.',
             transcript_notice: 'Les appels sont transcrits. Aucun enregistrement audio n’est conservé.',
+            nav_ask: 'Voulez-vous que je vous emmène à la page « %s » ?', nav_yes: 'Oui, ouvrir', nav_no: 'Non, merci',
+            nav_after_call: '%s : s\'ouvre après l\'appel',
             ho_waiting: 'Nous demandons à l\'équipe de vous rejoindre… restez sur cette page.',
             ho_joined: '%s de l\'équipe a rejoint la conversation',
             ho_ended: 'Le membre de l\'équipe a quitté la conversation. L\'assistant est de retour.',
@@ -264,6 +420,30 @@
             panel_label: 'Assistant IA', close: 'Fermer',
             ho_left: "En attente de l'équipe : encore %s",
             ho_checking: 'Un instant…',
+            cb_open: 'Vous préférez un appel ? On vous appelle',
+            cb_title: 'Nous vous appelons maintenant',
+            cb_name: 'Votre nom (facultatif)',
+            cb_phone: 'Votre numéro (États-Unis ou Canada)',
+            cb_send: 'Envoyez-moi un code',
+            cb_code_sent: 'Un code a été envoyé par texto au %s.',
+            cb_code: 'Code à 6 chiffres',
+            cb_confirm: 'Confirmer et m’appeler',
+            cb_calling: 'Nous vous appelons. Veuillez décrocher dans quelques secondes.',
+            cb_answered: 'Vous êtes connecté. Merci d’avoir parlé avec nous !',
+            cb_missed: 'Nous n’avons pas pu vous joindre. Veuillez réessayer.',
+            cb_voicemail: 'Il semble que la messagerie ait répondu. Veuillez réessayer.',
+            cb_failed: 'L’appel n’a pas pu être passé. Veuillez réessayer.',
+            cb_again: 'Réessayer',
+            cb_back: 'Retour',
+            cb_closed: 'Nos heures d’appel sont %s. Revenez à ce moment-là.',
+            cb_unavailable: 'Les rappels téléphoniques ne sont pas disponibles pour le moment.',
+            cb_error: 'Une erreur est survenue. Veuillez réessayer.',
+            cb_agree_needed: 'Veuillez cocher la case pour accepter l’appel.',
+            cb_bad_phone: 'Veuillez saisir un numéro américain ou canadien.',
+            cb_blocked: 'Nous ne pouvons pas appeler ce numéro. Veuillez saisir votre propre numéro de mobile ou de domicile.',
+            cb_wrong_code: 'Ce code n’est pas correct.',
+            cb_expired: 'Ce code a expiré. Veuillez recommencer.',
+            cb_too_soon: 'Nous vous avons déjà envoyé un code. Vérifiez vos messages.',
         },
         es: {
             online: 'En línea', ready: 'Listo', on_call: 'En llamada',
@@ -283,11 +463,27 @@
             chat_unavailable:  'Chat no disponible. Las llamadas de voz siguen activas.',
             type_response: 'Escribe tu respuesta',
             send: 'Enviar',
-            call_ended_by_agent: 'Llamada finalizada por el asistente',
+            call_ended_by_agent: 'Llamada finalizada por el asistente', call_unavailable: 'El servicio de voz no está disponible temporalmente. Inténtelo de nuevo en un momento.',
+            card_email: 'Correo', card_phone: 'Teléfono', card_url: 'Enlace', card_address: 'Dirección', card_text: 'Información', card_call: 'Llamar', card_open: 'Abrir', card_map: 'Abrir en Maps', card_copy: 'Copiar', card_copied: 'Copiado',
+            trial_expired: 'Su período de prueba ha terminado. Actualice su plan.',
+            quota_reached: 'Se alcanzó el límite mensual. Actualice su plan.',
+            license_inactive: 'Licencia inactiva. Revise su plan.',
+            call_failed: 'No se pudo iniciar la llamada. Inténtelo de nuevo.',
+            mic_denied: 'Acceso al micrófono denegado. Permítalo en la configuración del navegador e inténtelo de nuevo.',
+            mic_missing: 'No se detectó ningún micrófono. Conecte unos auriculares o un micrófono e inténtelo de nuevo.',
+            mic_busy: 'Otra aplicación está usando el micrófono. Ciérrela e inténtelo de nuevo.',
+            mic_unsupported: 'Este micrófono no es adecuado para la llamada. Pruebe con otro dispositivo.',
+            one_moment: 'Gracias, un momento…',
+            chat_offline: 'No se pudo conectar. Inténtelo de nuevo.',
+            chat_busy: 'Espere la respuesta antes de enviar otro mensaje.',
+            chat_too_long: 'Su mensaje es demasiado largo. Acórtelo.',
+            chat_error: 'Algo salió mal. Inténtelo de nuevo.',
             call_time_up: 'Se alcanzó el límite de tiempo de la llamada',
             call_silence_ended: 'Llamada finalizada por inactividad',
             rec_notice: 'Las llamadas se graban y se transcriben.',
             transcript_notice: 'Las llamadas se transcriben. No se guarda el audio.',
+            nav_ask: '¿Quieres que te lleve a la página «%s»?', nav_yes: 'Sí, abrir', nav_no: 'No, gracias',
+            nav_after_call: '%s: se abre después de la llamada',
             ho_waiting: 'Estamos pidiendo al equipo que se una… por favor, quédese en esta página.',
             ho_joined: '%s del equipo se unió a la conversación',
             ho_ended: 'El miembro del equipo salió de la conversación. El asistente ha vuelto.',
@@ -298,6 +494,30 @@
             panel_label: 'Asistente de IA', close: 'Cerrar',
             ho_left: 'Esperando al equipo: quedan %s',
             ho_checking: 'Un momento…',
+            cb_open: '¿Prefiere una llamada? Nosotros le llamamos',
+            cb_title: 'Le llamamos ahora mismo',
+            cb_name: 'Su nombre (opcional)',
+            cb_phone: 'Su teléfono (EE. UU. o Canadá)',
+            cb_send: 'Envíenme un código',
+            cb_code_sent: 'Enviamos un código por mensaje al %s.',
+            cb_code: 'Código de 6 dígitos',
+            cb_confirm: 'Confirmar y llamarme',
+            cb_calling: 'Le estamos llamando. Conteste en unos segundos.',
+            cb_answered: 'Conectado. ¡Gracias por hablar con nosotros!',
+            cb_missed: 'No pudimos comunicarnos con usted. Inténtelo de nuevo.',
+            cb_voicemail: 'Parece que contestó el buzón de voz. Inténtelo de nuevo.',
+            cb_failed: 'No se pudo realizar la llamada. Inténtelo de nuevo.',
+            cb_again: 'Intentar de nuevo',
+            cb_back: 'Volver',
+            cb_closed: 'Nuestro horario de llamadas es %s. Vuelva en ese horario.',
+            cb_unavailable: 'Las llamadas de vuelta no están disponibles por ahora.',
+            cb_error: 'Algo salió mal. Inténtelo de nuevo.',
+            cb_agree_needed: 'Marque la casilla para aceptar la llamada.',
+            cb_bad_phone: 'Ingrese un número de EE. UU. o Canadá.',
+            cb_blocked: 'No podemos llamar a ese número. Ingrese su propio número de móvil o de casa.',
+            cb_wrong_code: 'Ese código no es correcto.',
+            cb_expired: 'Ese código venció. Empiece de nuevo.',
+            cb_too_soon: 'Ya le enviamos un código. Revise sus mensajes.',
         },
     };
 
@@ -445,6 +665,7 @@
     // indication the mic was off. The box is offered because typing an email is
     // more reliable, not because speaking is forbidden.
     let micMuted = false;
+    const CALL_OVER_NOTE_MS = 4000;
     let activeTab = CONFIG.defaultTab;
     if (activeTab === 'voice' && !caps.voice) activeTab = 'chat';
     if (activeTab === 'chat' && !caps.chat)   activeTab = 'voice';
@@ -511,11 +732,15 @@
     let playbackPrimeStartedAt = 0;
     let playbackPrimeTimer = null;
     let playbackStartBuffer = 0.24;
+    let playbackRefillTimer = null;
+    let lastPiece = null;           // the piece scheduled last: { gain, end, fade }
     let playbackReplyUnderran = false;
     // Barge-in (user interrupting the agent) detection state. See
     // handleCapturedAudio() for why a single loud frame must not interrupt.
     let bargeInFrames = 0;
     let lastInterruptAt = 0;
+    let interruptAcked = false;     // this backend confirms an interruption
+    let dropAudioUntil = 0;         // sound of a sentence cut off, still arriving
     let playbackStartedAt = 0;
     // False until the call's first reply — the greeting — has played out.
     // See handleCapturedAudio() for why the greeting cannot be cut off here.
@@ -980,7 +1205,7 @@
                 window.SMVAAudioDebug.lastLeadError = String(err && err.message || err);
             });
     }
-    function setSt(txt) { const e = h('smva-status'); if(e) e.textContent = txt; }
+    function setSt(txt) { const e = h('smva-status'); if(e) { e.dir = 'auto'; e.textContent = txt; } }
 
     // Short-lived, origin-scoped credential for the backend, fetched fresh at
     // call time from the WordPress proxy (which holds the real license key and
@@ -1005,6 +1230,165 @@
             }
         } catch (e) {}
         return null;
+    }
+
+    /* ── "Call me now" ─────────────────────────────────────────────────────
+       The visitor leaves a US or Canadian number, agrees to an AI call, proves
+       the number with a texted code, and the assistant phones them. Everything
+       is decided server-side; this only draws the steps. Off unless the owner
+       turned it on (CONFIG.callbackEnabled), so other sites never run any of it. */
+    var cb = { step: 'form', id: null, cfg: null, busy: false, err: '', name: '', phoneRaw: '', agree: false, endKey: '', retry: false, timer: null };
+    var CB_ERR = {
+        no_consent: 'cb_agree_needed', bad_phone: 'cb_bad_phone', blocked: 'cb_blocked',
+        wrong_code: 'cb_wrong_code', expired: 'cb_expired', too_many: 'cb_expired', too_soon: 'cb_too_soon',
+        disabled: 'cb_unavailable', no_line: 'cb_unavailable', no_voice_plan: 'cb_unavailable', over_quota: 'cb_unavailable'
+    };
+
+    function cbPost(path, body) {
+        return getWsToken().then(function (tok) {
+            if (!tok) throw new Error('no token');
+            body.session_token = tok;
+            return fetch(CONFIG.apiUrl + '/v1/plugin/callback/' + path, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+            }).then(function (r) {
+                return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j || {} }; });
+            });
+        });
+    }
+
+    function cbFinish(key, retry) {
+        clearInterval(cb.timer);
+        cb.step = 'end'; cb.endKey = key; cb.retry = retry; cb.busy = false;
+        cbRender();
+    }
+
+    // Outside calling hours the form cannot work, so say when it can, and say it
+    // before the visitor has typed a number rather than after.
+    function cbClosed() { return !!(cb.cfg && cb.cfg.open_now === false); }
+    function cbClosedText() {
+        var hours = (cb.cfg && cb.cfg.hours) || '9:00–20:00';
+        if (cb.cfg && cb.cfg.timezone) hours += ' (' + cb.cfg.timezone + ')';
+        return t('cb_closed').replace('%s', hours);
+    }
+
+    function cbRender() {
+        var el = h('smva-cb'); if (!el) return;
+        var back = '<button type="button" class="smva-cb-back" id="smva-cb-back">' + esc(t('cb_back')) + '</button>';
+        var err = cb.err ? '<div class="smva-cb-err" role="alert">' + esc(cb.err) + '</div>' : '';
+        var title = '<div class="smva-cb-t">' + esc(t('cb_title')) + '</div>';
+        var html = '';
+        if (cb.step === 'loading') {
+            html = title + '<div class="smva-cb-note">' + esc(t('connecting')) + '</div>';
+        } else if (cb.step === 'form') {
+            html = title
+                + (cbClosed() ? '<div class="smva-cb-note" role="status">' + esc(cbClosedText()) + '</div>' : '')
+                + '<input class="smva-cf-input" id="smva-cb-name" type="text" maxlength="120" autocomplete="name" placeholder="' + esc(t('cb_name')) + '" value="' + esc(cb.name) + '">'
+                + '<input class="smva-cf-input" id="smva-cb-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="' + esc(t('cb_phone')) + '" value="' + esc(cb.phoneRaw) + '">'
+                + '<label class="smva-cb-consent"><input type="checkbox" id="smva-cb-agree"' + (cb.agree ? ' checked' : '') + '><span>' + esc((cb.cfg && cb.cfg.consent_text) || '') + '</span></label>'
+                + err
+                + '<button type="button" class="smva-btn smva-btn-start" id="smva-cb-send"' + (cb.busy || cbClosed() ? ' disabled' : '') + '>' + esc(t('cb_send')) + '</button>' + back;
+        } else if (cb.step === 'code') {
+            html = title
+                + '<div class="smva-cb-note">' + esc(t('cb_code_sent').replace('%s', cb.phoneRaw)) + '</div>'
+                + '<input class="smva-cf-input" id="smva-cb-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="' + esc(t('cb_code')) + '">'
+                + err
+                + '<button type="button" class="smva-btn smva-btn-start" id="smva-cb-confirm"' + (cb.busy ? ' disabled' : '') + '>' + esc(t('cb_confirm')) + '</button>' + back;
+        } else if (cb.step === 'wait') {
+            html = title + '<div class="smva-cb-note" role="status">' + esc(t('cb_calling')) + '</div>' + back;
+        } else {
+            html = title + '<div class="smva-cb-note" role="status">' + esc(t(cb.endKey)) + '</div>'
+                + (cb.retry ? '<button type="button" class="smva-btn smva-btn-start" id="smva-cb-again">' + esc(t('cb_again')) + '</button>' : '')
+                + back;
+        }
+        el.innerHTML = html;
+    }
+
+    function cbReadForm() {
+        var n = h('smva-cb-name'), p = h('smva-cb-phone'), a = h('smva-cb-agree');
+        if (n) cb.name = n.value; if (p) cb.phoneRaw = p.value; if (a) cb.agree = a.checked;
+    }
+
+    function cbOpen() {
+        var el = h('smva-cb'); if (!el) return;
+        el.classList.add('show');
+        if (cb.step === 'end' && cb.endKey !== 'cb_unavailable') { cb.step = 'form'; cb.err = ''; }
+        // Only the form needs a fresh answer to "are we open"; a call in progress must not be reset.
+        if (cb.cfg && (cb.step !== 'form' || Date.now() - cb.cfgAt < 120000)) { cbRender(); return; }
+        cb.step = 'loading'; cbRender();
+        cbPost('config', { locale: CONFIG.lang }).then(function (r) {
+            if (!r.ok || !r.j.available) { cb.cfg = {}; cb.cfgAt = Date.now(); cbFinish('cb_unavailable', false); return; }
+            cb.cfg = r.j; cb.cfgAt = Date.now(); cb.step = 'form'; cbRender();
+        }).catch(function () { cbFinish('cb_error', false); });
+    }
+
+    // What the visitor has asked in the chat, so the call can start from it.
+    function cbTopic() {
+        var said = [];
+        for (var i = 0; i < chatHistory.length; i++) { if (chatHistory[i].role === 'user') said.push(String(chatHistory[i].content || '')); }
+        return said.slice(-3).join(' / ').slice(0, 400);
+    }
+
+    function cbSend() {
+        cbReadForm();
+        if (cbClosed()) return;
+        if (!cb.agree) { cb.err = t('cb_agree_needed'); cbRender(); return; }
+        cb.err = ''; cb.busy = true; cbRender();
+        cbPost('request', {
+            phone: cb.phoneRaw, name: cb.name, consent: true, locale: CONFIG.lang, topic: cbTopic(),
+            page: location.origin + location.pathname
+        }).then(function (r) {
+            cb.busy = false;
+            if (!r.ok && r.j.code === 'outside_hours') {
+                // The sheet was opened before the calling hours ended, or the page's clock differs.
+                if (cb.cfg) cb.cfg.open_now = false;
+                cb.err = ''; cbRender(); return;
+            }
+            if (!r.ok) { cb.err = t(CB_ERR[r.j.code] || 'cb_error'); cbRender(); return; }
+            cb.id = r.j.id; cb.step = 'code'; cbRender();
+        }).catch(function () { cb.busy = false; cb.err = t('cb_error'); cbRender(); });
+    }
+
+    function cbConfirm() {
+        var c = h('smva-cb-code'); var code = c ? c.value.replace(/\D/g, '') : '';
+        cb.err = ''; cb.busy = true; cbRender();
+        cbPost('verify', { id: cb.id, code: code }).then(function (r) {
+            cb.busy = false;
+            if (!r.ok) {
+                // A dead request cannot be retried with another code: start over.
+                if (r.j.code === 'expired' || r.j.code === 'too_many' || r.j.code === 'already_used' || r.j.code === 'not_found') {
+                    cb.step = 'form'; cb.id = null;
+                }
+                cb.err = t(CB_ERR[r.j.code] || 'cb_error'); cbRender(); return;
+            }
+            cb.step = 'wait'; cbRender(); cbPoll();
+        }).catch(function () { cb.busy = false; cb.err = t('cb_error'); cbRender(); });
+    }
+
+    function cbPoll() {
+        var n = 0;
+        clearInterval(cb.timer);
+        cb.timer = setInterval(function () {
+            n++;
+            cbPost('status', { id: cb.id }).then(function (r) {
+                var s = r.j && r.j.status;
+                if (s === 'answered') cbFinish('cb_answered', false);
+                else if (s === 'voicemail') cbFinish('cb_voicemail', true);
+                else if (s === 'no_answer') cbFinish('cb_missed', true);
+                else if (s === 'failed' || s === 'expired') cbFinish('cb_failed', true);
+            }).catch(function () {});
+            if (n >= 30) cbFinish('cb_missed', true);
+        }, 3000);
+    }
+
+    function cbWire() {
+        ['smva-cb-open', 'smva-cb-open-chat'].forEach(function (id) { if (h(id)) h(id).addEventListener('click', cbOpen); });
+        h('smva-cb').addEventListener('click', function (e) {
+            var id = e.target && e.target.id;
+            if (id === 'smva-cb-back') { cbReadForm(); h('smva-cb').classList.remove('show'); }
+            else if (id === 'smva-cb-send') cbSend();
+            else if (id === 'smva-cb-confirm') cbConfirm();
+            else if (id === 'smva-cb-again') { cb.step = 'form'; cb.id = null; cb.err = ''; cbRender(); }
+        });
     }
 
     function saveChatHistory() {
@@ -1043,7 +1427,7 @@
         } else if (theme === 'soft') {
             css = ['#smva-panel{border-radius:26px!important;box-shadow:0 4px 24px rgba(0,0,0,.08)!important}','.smva-hdr{background:#fff!important;border-bottom:0.5px solid #f0f0f0!important}','.smva-hn{color:#111827!important}.smva-hs{color:#10b981!important}','.smva-hs::before{background:#10b981!important}','.smva-x{background:rgba(0,0,0,.06)!important;color:#374151!important}','.smva-msg-bot{border:0.5px solid #e5e7eb!important}','.smva-voice-ft,.smva-chat-ft{background:#f9fafb!important}','.smva-input{border-radius:20px!important}','.smva-send{border-radius:50%!important}'].join('');
         } else if (theme === 'dark') {
-            css = ['#smva-panel{background:#0f172a!important;border:0.5px solid rgba(99,102,241,.3)!important}','.smva-hdr{background:#0f172a!important;border-bottom:0.5px solid rgba(255,255,255,.06)!important}','.smva-hn{color:#e0e7ff!important}.smva-hs{color:#4ade80!important}','.smva-hs::before{background:#4ade80!important}','.smva-x{background:rgba(255,255,255,.1)!important;color:#e0e7ff!important}','.smva-tabs{background:#0f172a!important;border-bottom:0.5px solid rgba(255,255,255,.08)!important}','.smva-tab-btn{color:rgba(255,255,255,.4)!important}','.smva-tab-btn.active{color:#818cf8!important;border-bottom-color:#818cf8!important;background:#1e293b!important}','.smva-msgs{background:#0f172a!important}','.smva-msg-bot{background:rgba(255,255,255,.06)!important;color:#e2e8f0!important;border:0.5px solid rgba(255,255,255,.1)!important}','.smva-msg-user{background:rgba(99,102,241,.4)!important;color:#c7d2fe!important}','.smva-voice-body{background:#0a0f1e!important}','.smva-status-text{color:rgba(255,255,255,.4)!important}','.smva-rec-notice{color:rgba(255,255,255,.3)!important}','.smva-timer{color:#e0e7ff!important}','.smva-voice-ft,.smva-chat-ft{background:#0f172a!important;border-top:0.5px solid rgba(255,255,255,.06)!important}','.smva-input{background:rgba(255,255,255,.06)!important;border:0.5px solid rgba(255,255,255,.12)!important;color:#e2e8f0!important}','.smva-send{background:rgba(99,102,241,.5)!important}','.smva-suggestions{border-top:0.5px solid rgba(255,255,255,.06)!important;background:#0f172a!important}','.smva-chip{background:rgba(255,255,255,.06)!important;border-color:rgba(99,102,241,.4)!important;color:#818cf8!important}','.smva-btn-start{background:#6366f1!important}','#smva-text-panel{background:#1e293b!important;border-top:0.5px solid rgba(255,255,255,.08)!important}','#smva-text-label{color:#818cf8!important}','#smva-text-input{background:rgba(255,255,255,.06)!important;border-color:rgba(99,102,241,.4)!important;color:#e2e8f0!important}','.smva-dt{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.12)!important}','.smva-dt-value{color:#e2e8f0!important}','.smva-dt-label{color:rgba(226,232,240,.6)!important}','.smva-opts-title{color:rgba(226,232,240,.6)!important}','.smva-dt-btn{background:rgba(255,255,255,.1)!important;color:#e2e8f0!important;border-color:rgba(255,255,255,.15)!important}','.smva-dt-primary{background:#6366f1!important;color:#fff!important;border-color:transparent!important}'].join('');
+            css = ['#smva-panel{background:#0f172a!important;border:0.5px solid rgba(99,102,241,.3)!important}','.smva-hdr{background:#0f172a!important;border-bottom:0.5px solid rgba(255,255,255,.06)!important}','.smva-hn{color:#e0e7ff!important}.smva-hs{color:#4ade80!important}','.smva-hs::before{background:#4ade80!important}','.smva-x{background:rgba(255,255,255,.1)!important;color:#e0e7ff!important}','.smva-tabs{background:#0f172a!important;border-bottom:0.5px solid rgba(255,255,255,.08)!important}','.smva-tab-btn{color:rgba(255,255,255,.4)!important}','.smva-tab-btn.active{color:#818cf8!important;border-bottom-color:#818cf8!important;background:#1e293b!important}','.smva-msgs{background:#0f172a!important}','.smva-msg-bot{background:rgba(255,255,255,.06)!important;color:#e2e8f0!important;border:0.5px solid rgba(255,255,255,.1)!important}','.smva-msg-user{background:rgba(99,102,241,.4)!important;color:#c7d2fe!important}','.smva-voice-body{background:#0a0f1e!important}','.smva-status-text{color:rgba(255,255,255,.4)!important}','.smva-rec-notice{color:rgba(255,255,255,.3)!important}','.smva-timer{color:#e0e7ff!important}','.smva-voice-ft,.smva-chat-ft{background:#0f172a!important;border-top:0.5px solid rgba(255,255,255,.06)!important}','.smva-input{background:rgba(255,255,255,.06)!important;border:0.5px solid rgba(255,255,255,.12)!important;color:#e2e8f0!important}','.smva-send{background:rgba(99,102,241,.5)!important}','.smva-suggestions{border-top:0.5px solid rgba(255,255,255,.06)!important;background:#0f172a!important}','.smva-chip{background:rgba(255,255,255,.06)!important;border-color:rgba(99,102,241,.4)!important;color:#818cf8!important}','.smva-btn-start{background:#6366f1!important}','#smva-text-panel{background:#1e293b!important;border-top:0.5px solid rgba(255,255,255,.08)!important}','#smva-text-label{color:#818cf8!important}','#smva-cb{background:#0f172a!important;color:#e2e8f0!important}','.smva-cb-note,.smva-cb-consent,.smva-cb-back{color:rgba(226,232,240,.7)!important}','#smva-text-input{background:rgba(255,255,255,.06)!important;border-color:rgba(99,102,241,.4)!important;color:#e2e8f0!important}','.smva-dt{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.12)!important}','.smva-dt-value{color:#e2e8f0!important}','.smva-dt-label{color:rgba(226,232,240,.6)!important}','.smva-opts-title{color:rgba(226,232,240,.6)!important}','.smva-dt-btn{background:rgba(255,255,255,.1)!important;color:#e2e8f0!important;border-color:rgba(255,255,255,.15)!important}','.smva-dt-primary{background:#6366f1!important;color:#fff!important;border-color:transparent!important}'].join('');
         } else if (theme === 'glass') {
             css = ['#smva-panel{background:rgba(255,255,255,.55)!important;border:1px solid rgba(255,255,255,.8)!important;backdrop-filter:blur(20px) saturate(160%)!important;-webkit-backdrop-filter:blur(20px) saturate(160%)!important;box-shadow:0 8px 32px rgba(0,0,0,.12),inset 0 0.5px 0 rgba(255,255,255,.9)!important;border-radius:20px!important}','.smva-hdr{background:rgba(255,255,255,.35)!important;border-bottom:0.5px solid rgba(255,255,255,.6)!important}','.smva-hn{color:#1e293b!important}','.smva-hs{color:#475569!important}','.smva-hs::before{background:#10b981!important}','.smva-x{background:rgba(0,0,0,.06)!important;color:#374151!important;border:0.5px solid rgba(0,0,0,.1)!important}','.smva-tabs{background:rgba(255,255,255,.25)!important;border-bottom:0.5px solid rgba(0,0,0,.06)!important}','.smva-tab-btn{color:#64748b!important}','.smva-tab-btn.active{color:#1e293b!important;border-bottom-color:#1e293b!important;background:rgba(255,255,255,.4)!important}','.smva-msgs{background:transparent!important}','.smva-msg-bot{background:rgba(255,255,255,.6)!important;color:#1e293b!important;border:0.5px solid rgba(255,255,255,.9)!important;backdrop-filter:blur(8px)!important}','.smva-msg-user{background:rgba(30,41,59,.75)!important;color:#fff!important;backdrop-filter:blur(8px)!important}','.smva-voice-body{background:rgba(255,255,255,.2)!important}','.smva-status-text{color:#64748b!important}','.smva-rec-notice{color:#94a3b8!important}','.smva-timer{color:#1e293b!important}','.smva-btn-start{background:rgba(30,41,59,.8)!important;color:#fff!important;border:none!important}','.smva-btn-end{background:rgba(220,38,38,.15)!important;color:#b91c1c!important}','.smva-voice-ft,.smva-chat-ft{background:rgba(255,255,255,.3)!important;border-top:0.5px solid rgba(0,0,0,.06)!important}','.smva-input{background:rgba(255,255,255,.6)!important;border:0.5px solid rgba(0,0,0,.1)!important;color:#1e293b!important}','.smva-input::placeholder{color:#94a3b8!important}','.smva-send{background:rgba(30,41,59,.8)!important;border:none!important}','.smva-suggestions{background:rgba(255,255,255,.2)!important;border-top:0.5px solid rgba(0,0,0,.05)!important}','.smva-chip{background:rgba(255,255,255,.5)!important;border-color:rgba(0,0,0,.1)!important;color:#374151!important}','.smva-chip:hover{background:rgba(30,41,59,.8)!important;color:#fff!important;border-color:transparent!important}','#smva-text-panel{background:rgba(255,255,255,.4)!important;backdrop-filter:blur(8px)!important}'].join('');
         } else if (theme === 'gradient') {
@@ -1051,12 +1435,64 @@
         } else if (theme === 'aurora') {
             // Night glass lit from above by the owner's own colour.
             var aL = mixHex(c, '#ffffff', 0.35);
-            css = ['#smva-panel{background:radial-gradient(120% 60% at 50% -10%,'+c+'55 0,transparent 60%),radial-gradient(80% 50% at 100% 0,'+aL+'33 0,transparent 60%),#0b1020!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:22px!important;box-shadow:0 24px 60px -18px rgba(2,6,23,.7)!important}','.smva-hdr{background:transparent!important;border-bottom:1px solid rgba(255,255,255,.06)!important}','.smva-av{background:rgba(255,255,255,.1)!important}','.smva-hn{color:#f8fafc!important}.smva-hs{color:rgba(248,250,252,.6)!important}','.smva-x{background:rgba(255,255,255,.08)!important;color:#e2e8f0!important}','.smva-tabs{background:transparent!important;border-bottom:1px solid rgba(255,255,255,.06)!important}','.smva-tab-btn{color:rgba(248,250,252,.45)!important}','.smva-tab-btn.active{color:#fff!important;border-bottom-color:'+aL+'!important;background:rgba(255,255,255,.04)!important}','.smva-msgs{background:transparent!important}','.smva-msg-bot{background:rgba(255,255,255,.07)!important;color:#e2e8f0!important;border:1px solid rgba(255,255,255,.08)!important}','.smva-msg-user{background:linear-gradient(135deg,'+aL+','+c+')!important;color:#fff!important;box-shadow:0 6px 18px -6px '+c+'aa!important}','.smva-voice-body{background:transparent!important}','.smva-status-text{color:rgba(248,250,252,.55)!important}','.smva-rec-notice{color:rgba(248,250,252,.35)!important}','.smva-timer{color:#f8fafc!important}','.smva-progress{background:rgba(255,255,255,.1)!important}','.smva-voice-ft,.smva-chat-ft{background:rgba(2,6,23,.35)!important;border-top:1px solid rgba(255,255,255,.06)!important}','.smva-input{background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.12)!important;color:#f1f5f9!important}','.smva-input::placeholder{color:rgba(241,245,249,.4)!important}','.smva-btn-start{background:linear-gradient(135deg,'+aL+','+c+')!important;box-shadow:0 8px 22px -8px '+c+'!important}','.smva-btn-end{background:rgba(239,68,68,.16)!important;color:#fca5a5!important}','.smva-suggestions{background:transparent!important;border-top:1px solid rgba(255,255,255,.06)!important}','.smva-chip{background:rgba(255,255,255,.05)!important;border-color:rgba(255,255,255,.14)!important;color:#e2e8f0!important}','.smva-typing{background:rgba(255,255,255,.07)!important}','#smva-text-panel{background:rgba(2,6,23,.5)!important;border-top:1px solid rgba(255,255,255,.08)!important}','#smva-text-label{color:'+aL+'!important}','#smva-text-input{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.14)!important;color:#f1f5f9!important}','.smva-dt{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.12)!important}','.smva-dt-value{color:#e2e8f0!important}','.smva-dt-label,.smva-opts-title{color:rgba(226,232,240,.6)!important}','.smva-dt-btn{background:rgba(255,255,255,.1)!important;color:#e2e8f0!important;border-color:rgba(255,255,255,.15)!important}','.smva-dt-primary{background:'+c+'!important;color:#fff!important;border-color:transparent!important}'].join('');
+            css = ['#smva-panel{background:radial-gradient(120% 60% at 50% -10%,'+c+'55 0,transparent 60%),radial-gradient(80% 50% at 100% 0,'+aL+'33 0,transparent 60%),#0b1020!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:22px!important;box-shadow:0 24px 60px -18px rgba(2,6,23,.7)!important}','.smva-hdr{background:transparent!important;border-bottom:1px solid rgba(255,255,255,.06)!important}','.smva-av{background:rgba(255,255,255,.1)!important}','.smva-hn{color:#f8fafc!important}.smva-hs{color:rgba(248,250,252,.6)!important}','.smva-x{background:rgba(255,255,255,.08)!important;color:#e2e8f0!important}','.smva-tabs{background:transparent!important;border-bottom:1px solid rgba(255,255,255,.06)!important}','.smva-tab-btn{color:rgba(248,250,252,.45)!important}','.smva-tab-btn.active{color:#fff!important;border-bottom-color:'+aL+'!important;background:rgba(255,255,255,.04)!important}','.smva-msgs{background:transparent!important}','.smva-msg-bot{background:rgba(255,255,255,.07)!important;color:#e2e8f0!important;border:1px solid rgba(255,255,255,.08)!important}','.smva-msg-user{background:linear-gradient(135deg,'+aL+','+c+')!important;color:#fff!important;box-shadow:0 6px 18px -6px '+c+'aa!important}','.smva-voice-body{background:transparent!important}','.smva-status-text{color:rgba(248,250,252,.55)!important}','.smva-rec-notice{color:rgba(248,250,252,.35)!important}','.smva-timer{color:#f8fafc!important}','.smva-progress{background:rgba(255,255,255,.1)!important}','.smva-voice-ft,.smva-chat-ft{background:rgba(2,6,23,.35)!important;border-top:1px solid rgba(255,255,255,.06)!important}','.smva-input{background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.12)!important;color:#f1f5f9!important}','.smva-input::placeholder{color:rgba(241,245,249,.4)!important}','.smva-btn-start{background:linear-gradient(135deg,'+aL+','+c+')!important;box-shadow:0 8px 22px -8px '+c+'!important}','.smva-btn-end{background:rgba(239,68,68,.16)!important;color:#fca5a5!important}','.smva-suggestions{background:transparent!important;border-top:1px solid rgba(255,255,255,.06)!important}','.smva-chip{background:rgba(255,255,255,.05)!important;border-color:rgba(255,255,255,.14)!important;color:#e2e8f0!important}','.smva-typing{background:rgba(255,255,255,.07)!important}','#smva-text-panel{background:rgba(2,6,23,.5)!important;border-top:1px solid rgba(255,255,255,.08)!important}','#smva-text-label{color:'+aL+'!important}','#smva-cb{background:#0b1020!important;color:#f1f5f9!important}','.smva-cb-note,.smva-cb-consent,.smva-cb-back{color:rgba(241,245,249,.7)!important}','#smva-text-input{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.14)!important;color:#f1f5f9!important}','.smva-dt{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.12)!important}','.smva-dt-value{color:#e2e8f0!important}','.smva-dt-label,.smva-opts-title{color:rgba(226,232,240,.6)!important}','.smva-dt-btn{background:rgba(255,255,255,.1)!important;color:#e2e8f0!important;border-color:rgba(255,255,255,.15)!important}','.smva-dt-primary{background:'+c+'!important;color:#fff!important;border-color:transparent!important}'].join('');
         } else if (theme === 'minimal') {
             // Ink on paper: the colour is kept for the one button that matters.
             css = ['#smva-panel{border-radius:16px!important;border:1px solid #e7e5e4!important;box-shadow:0 1px 2px rgba(0,0,0,.04),0 20px 44px -20px rgba(0,0,0,.28)!important}','.smva-hdr{background:#fff!important;border-bottom:1px solid #f0efee!important;padding:15px 16px!important}','.smva-av{background:#f5f5f4!important;color:#1c1917!important}','.smva-hn{color:#1c1917!important;font-size:15px!important}','.smva-hs{color:#78716c!important}','.smva-x{background:transparent!important;color:#78716c!important}','.smva-x:hover{background:#f5f5f4!important}','.smva-tabs{background:#fff!important;border-bottom:1px solid #f0efee!important;padding:0 8px!important}','.smva-tab-btn{color:#a8a29e!important}','.smva-tab-btn.active{color:#1c1917!important;border-bottom-color:#1c1917!important;background:#fff!important}','.smva-voice-body{background:#fff!important}','.smva-msg-bot{background:#f5f5f4!important;color:#1c1917!important}','.smva-msg-user{background:#1c1917!important;color:#fafaf9!important;box-shadow:none!important}','.smva-voice-ft,.smva-chat-ft{background:#fff!important;border-top:1px solid #f0efee!important}','.smva-input{border-color:#e7e5e4!important;border-radius:12px!important}','.smva-send{background:#1c1917!important;box-shadow:none!important}','.smva-btn-start{box-shadow:none!important}','.smva-suggestions{border-top:1px solid #f0efee!important}','.smva-chip{border-color:#e7e5e4!important;color:#44403c!important}','.smva-chip:hover{background:#1c1917!important;border-color:#1c1917!important;color:#fff!important}','#smva-text-panel{background:#fafaf9!important;border-top:1px solid #f0efee!important}','#smva-text-label{color:#44403c!important}'].join('');
         }
         if (css) { ts.textContent = css; document.head.appendChild(ts); }
+    }
+
+    /**
+     * The owner's own background and text colours, over whichever theme is on.
+     * The in-between shades (lines, bubbles, quiet text) are mixed from the two,
+     * so there is nothing else to choose. During a call in the dark look the
+     * theme of that look wins.
+     */
+    function injectOwnColors() {
+        var bg = CONFIG.bgColor, fg = CONFIG.textColor, on = CONFIG.buttonTextColor, css = '';
+        // Twice the id: these have to win over every theme rule.
+        var day = '#smva#smva:not(.smva-night) ', all = '#smva#smva ';
+        var rule = function (scope, list, body) {
+            css += list.split(',').map(function (s) { return scope + s; }).join(',') + '{' + body.split(';').map(function (d) { return d + '!important'; }).join(';') + '}';
+        };
+        // A background alone gets a text colour that can be read on it.
+        if (bg && !fg) fg = lightHex(bg) ? '#111827' : '#f8fafc';
+        if (bg) {
+            var soft = mixHex(bg, fg, 0.07), line = mixHex(bg, fg, 0.16);
+            rule(day, '#smva-panel,#smva-cb', 'background:' + bg);
+            rule(day, '.smva-tabs,.smva-tab-btn.active,.smva-voice-body,.smva-voice-ft,.smva-chat-ft,.smva-msgs,.smva-suggestions', 'background:transparent;border-color:' + line);
+            rule(day, '.smva-msg-bot,.smva-typing,.smva-dt,.smva-ask,.smva-ho-note,#smva-text-panel,#smva-chat-form', 'background:' + soft + ';border-color:' + line);
+            rule(day, '.smva-input,.smva-tf-input,.smva-cf-input,#smva-text-input,.smva-chip:not(:hover):not(.smva-opt-picked),.smva-dt-btn:not(.smva-dt-primary)', 'background:' + bg + ';border-color:' + line);
+        }
+        if (fg) {
+            var quiet = bg ? mixHex(fg, bg, 0.3) : fg;
+            rule(day, '#smva-cb,.smva-msg-bot,.smva-timer,.smva-tab-btn.active,.smva-dt-value,.smva-ask,.smva-input,.smva-tf-input,.smva-cf-input,#smva-text-input,.smva-chip:not(:hover):not(.smva-opt-picked),.smva-dt-btn:not(.smva-dt-primary),#smva-text-label,.smva-tf-label,.smva-cf-label,.smva-cta-title', 'color:' + fg);
+            rule(day, '.smva-tab-btn:not(.active),.smva-status-text,.smva-rec-notice,.smva-dt-label,.smva-opts-title,.smva-cb-note,.smva-cb-consent,.smva-cb-back,.smva-cb-link,.smva-ho-note,.smva-ho-left,.smva-cta-body p', 'color:' + quiet);
+        }
+        // The header follows the widget where the theme does not paint it in the primary colour.
+        var painted = CONFIG.widgetTheme === 'classic' || CONFIG.widgetTheme === 'gradient';
+        if (!painted) {
+            if (bg) rule(day, '.smva-hdr', 'background:' + bg + ';border-color:' + mixHex(bg, fg, 0.16));
+            if (fg) { rule(day, '.smva-hn,.smva-hs,.smva-x', 'color:' + fg); }
+        } else if (on) rule(day, '.smva-hdr,.smva-hn,.smva-hs,.smva-x,.smva-av', 'color:' + on);
+        if (on) {
+            rule(all, '.smva-btn-start,.smva-send,#smva-text-send,.smva-cf-send,.smva-cta-btn,.smva-ask-yes,.smva-msg-user,.smva-dt-primary,.smva-opt-picked,.smva-chip:hover,#smva-call-go,#smva-call-av,.smva-pill-av', 'color:' + on);
+            if (LS !== 'pill') rule(all, '#smva-fab', 'color:' + on);
+            // These themes paint the visitor's words and the buttons in shades
+            // of their own, which the chosen text was not chosen for.
+            if (/^(dark|glass|minimal)$/.test(CONFIG.widgetTheme)) rule(day, '.smva-btn-start,.smva-send,.smva-msg-user,.smva-dt-primary', 'background:' + c);
+        }
+        if (!css) return;
+        var s = document.createElement('style');
+        s.id = 'smva-own-colors';
+        s.textContent = css;
+        document.head.appendChild(s);
+    }
+
+    function lightHex(hex) {
+        var v = parseInt(hex.slice(1), 16);
+        return (299 * (v >> 16) + 587 * ((v >> 8) & 255) + 114 * (v & 255)) / 1000 > 140;
     }
 
     function injectStyles() {
@@ -1078,6 +1514,8 @@
                 ? '@font-face{font-family:"Vazirmatn";src:url("' + CONFIG.assetsUrl + 'fonts/vazirmatn-nl-variable.woff2") format("woff2-variations");font-weight:100 900;font-style:normal;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}'
                 : ''),
             '#smva{position:fixed!important;bottom:22px!important;'+side+':22px!important;z-index:999999!important;font-family:"Vazirmatn",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}',
+            // Buttons and boxes do not take the page's font by themselves.
+            '#smva button,#smva input,#smva textarea{font-family:inherit}',
             '#smva-fab{width:54px;height:54px;border-radius:50%;background:'+c+';border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 4px 16px '+c+'66;transition:all .2s;position:relative;padding:0;font-family:inherit}',
             '#smva-fab:hover{transform:scale(1.08);box-shadow:0 6px 20px '+c+'88}#smva-fab:active{transform:scale(.94)}',
 
@@ -1151,6 +1589,28 @@
             '@keyframes smva-ringout{0%{box-shadow:0 18px 40px -14px '+c+'aa,0 0 0 0 '+c+'40}100%{box-shadow:0 18px 40px -14px '+c+'aa,0 0 0 22px '+c+'00}}',
             '@keyframes smva-talk{from{transform:scale(1)}to{transform:scale(1.09)}}',
             '.smva-viz{display:none!important}',
+
+            // Soft flame: light behind everything in the panel, on the call
+            // screen and behind the chat while a call goes on.
+            '#smva.smva-fl #smva-panel{isolation:isolate}',
+            '#smva-flame{position:absolute;left:0;bottom:0;width:100%;height:100%;z-index:-1;pointer-events:none;transition:opacity .5s ease}',
+            '#smva-flame-page{position:fixed;left:0;bottom:0;width:100%;height:46vh;z-index:999997;pointer-events:none;opacity:0;transition:opacity .7s ease}',
+            '#smva.smva-fl .smva-voice-orb,#smva.smva-nofx .smva-voice-orb{display:none}',
+            '#smva.smva-fl .smva-voice-body{background:transparent!important;min-height:330px;justify-content:flex-start;padding-top:44px}',
+            '#smva.smva-fl .smva-voice-ft{background:transparent!important;border-top-color:transparent!important}',
+            '#smva.smva-fl .smva-status-text{font-size:16px;line-height:1.6}',
+            '#smva.smva-fl .smva-btn-end{background:#dc2626!important;color:#fff!important}',
+            '#smva.smva-fl.smva-incall .smva-msgs,#smva.smva-fl.smva-incall .smva-chat-ft{background:transparent!important}',
+            '#smva.smva-fl.smva-incall:not(.smva-night) .smva-msg-bot{background:#f1f3f6!important}',
+            // The night look during a call: bubbles and cards need a ground
+            // of their own to stay readable over the light.
+            '#smva.smva-night .smva-status-text{color:#f1f5f9!important}',
+            '#smva.smva-night .smva-speak-hint{color:#dbeafe!important;background:rgba(255,255,255,.1)!important;border-color:rgba(255,255,255,.25)!important}',
+            '#smva.smva-night .smva-rec-notice{color:rgba(248,250,252,.72)!important}',
+            '#smva.smva-night .smva-msg-bot,#smva.smva-night .smva-dt{background:rgba(17,23,41,.86)!important}',
+            '#smva.smva-night #smva-text-panel{background:rgba(11,16,32,.9)!important}',
+            '#smva.smva-night #smva-call-bar{background:rgba(11,16,32,.7)}',
+            '#smva.smva-night .smva-cb-lbl,#smva.smva-night .smva-cb-timer{color:#fecaca}',
 
             // A call must always be visible and endable, even with the panel
             // closed — otherwise the visitor is talking to a hidden window.
@@ -1295,6 +1755,26 @@
             '.smva-btn-start{background:'+c+';color:#fff;box-shadow:0 2px 8px '+c+'44}.smva-btn-start:hover{filter:brightness(1.08);box-shadow:0 4px 12px '+c+'55}',
             '.smva-btn-end{background:#fee2e2;color:#b91c1c}.smva-btn-end:hover{background:#fecaca}',
             '.smva-btn.hide{display:none}',
+            // "Call me now": a link in the voice tab and a sheet over the panel.
+            '.smva-cb-link-chat{display:block;margin:0 auto;padding-top:6px}',
+            '.smva-cb-link{background:none;border:none;color:'+c+';font-size:12.5px;cursor:pointer;padding:8px 4px 0;text-decoration:underline;font-family:inherit}',
+            '#smva-voice-tab:has(#smva-end:not(.hide)) .smva-cb-link{display:none}',
+            // "Shall I take you to that page?", in the chat and on the call screen.
+            '.smva-ask{flex-shrink:0;align-self:stretch;margin:8px 0;padding:11px 12px;border-radius:12px;background:'+c+'0f;border:1px solid '+c+'40;color:#1f2937;font-size:13px;line-height:1.6;text-align:start}.smva-ask[hidden]{display:none}',
+            '.smva-ask-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}',
+            '.smva-ask button{font-family:inherit;font-size:12.5px;font-weight:600;line-height:1.4;min-height:34px;padding:6px 14px;border-radius:10px;cursor:pointer;background:none;border:1px solid transparent;color:inherit}',
+            '.smva-ask .smva-ask-yes{background:'+c+';color:#fff}.smva-ask .smva-ask-no:hover{border-color:currentColor}.smva-ask button:disabled{opacity:.6;cursor:default}',
+            '#smva.smva-night .smva-ask{background:rgba(17,23,41,.86);border-color:rgba(255,255,255,.18);color:#f1f5f9}',
+            '#smva-cb{display:none;position:absolute;top:0;right:0;bottom:0;left:0;z-index:6;background:#fff;color:#111827;padding:18px 16px;flex-direction:column;gap:10px;overflow-y:auto;direction:'+(isRTL?'rtl':'ltr')+'}',
+            '#smva-cb.show{display:flex}',
+            '.smva-cb-t{font-size:16px;font-weight:600}',
+            '.smva-cb-note{font-size:12.5px;color:#6b7280;line-height:1.45}',
+            '.smva-cb-consent{display:flex;gap:8px;align-items:flex-start;font-size:11.5px;line-height:1.45;color:#4b5563;cursor:pointer}',
+            '.smva-cb-consent input{margin-top:2px;flex-shrink:0}',
+            '.smva-cb-err{font-size:12.5px;color:#b91c1c}',
+            '#smva-cb .smva-btn:disabled{background:#d1d5db!important;color:#6b7280!important;box-shadow:none!important;cursor:not-allowed!important;opacity:1!important}',
+            '.smva-cb-back{background:none;border:none;color:#6b7280;font-size:12.5px;cursor:pointer;padding:6px;align-self:center;font-family:inherit}',
+            '#smva-cb .smva-btn{flex:none}',
             // NEW: text input panel
             '#smva-text-panel{display:none;padding:12px 16px 14px;border-top:1px solid #e8f0fe;background:#f0f4ff;flex-direction:column;gap:8px;flex-shrink:0}',
             '#smva-text-panel.show{display:flex}',
@@ -1340,7 +1820,7 @@
             '.smva-typing span:nth-child(2){animation-delay:.2s}.smva-typing span:nth-child(3){animation-delay:.4s}',
             '.smva-suggestions{padding:10px 16px 14px;display:flex;flex-wrap:wrap;gap:6px;border-top:0.5px solid #f0f0f0}',
             '.smva-suggestions.hide{display:none}',
-            '.smva-chip{background:#fff;border:1.5px solid '+c+'33;color:'+c+';border-radius:20px;padding:6px 14px;font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}',
+            '.smva-chip{font-family:inherit;line-height:1.5;background:#fff;border:1.5px solid '+c+'33;color:'+c+';border-radius:20px;padding:6px 14px;font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}',
             '.smva-chip:hover{background:'+c+'!important;color:#fff!important;border-color:'+c+'!important;transform:translateY(-1px)}',
             '.smva-chat-ft{padding:12px 16px;border-top:1px solid #f0f0f0;background:#fafafa}',
             '.smva-input-row{display:flex;gap:8px;align-items:flex-end}',
@@ -1405,6 +1885,7 @@
     function buildWidget() {
         // expose call-bar i18n for use outside closure
         window.smvaCallBarI18n = { on_call: t('on_call'), end_call: t('end_call') };
+        ['email', 'phone', 'url', 'address', 'text', 'call', 'open', 'map', 'copy', 'copied'].forEach(function (k) { window.smvaCallBarI18n[k] = t('card_' + k); });
         if (!caps.voice && !caps.chat) { buildCTA(); return; }
 
         const questions = Array.isArray(CONFIG.suggestedQuestions) ? CONFIG.suggestedQuestions : [];
@@ -1417,7 +1898,7 @@
         const workflowButtons = Array.isArray(CONFIG.workflowButtons) ? CONFIG.workflowButtons : [];
         const workflowChips = workflowButtons
             .filter(b => b && b.label && b.message)
-            .map(b => '<button class="smva-chip smva-wf-chip" data-q="' + esc(chipMessage(b)) + '">' + esc(b.label) + '</button>')
+            .map(b => '<button class="smva-chip smva-wf-chip" data-q="' + esc(chipMessage(b)) + '"' + (CONFIG.callbackEnabled && b.message === 'Please help me request a callback.' ? ' data-cb="1"' : '') + '>' + esc(b.label) + '</button>')
             .join('');
         const chipsHtml = (questions.length > 0 || workflowChips)
             ? '<div class="smva-suggestions" id="smva-suggestions">' + workflowChips
@@ -1440,8 +1921,10 @@
                     + '<div class="smva-timer" id="smva-timer">00:00</div>'
                     + '<div class="smva-progress" id="smva-progress"><div class="smva-progress-fill" id="smva-progress-fill"></div></div>'
                     + '<div class="smva-status-text" id="smva-voice-status" aria-live="polite">' + t('ready') + '</div>'
+                    + '<div class="smva-ask" id="smva-call-nav" role="status" hidden></div>'
                     + '<div class="smva-speak-hint" id="smva-speak-hint" style="display:none;font-size:11px;color:' + c + ';background:' + c + '11;border:1px solid ' + c + '33;border-radius:20px;padding:5px 14px;margin-top:4px;text-align:center;opacity:0;transition:opacity 1s ease">' + t('speak_hint') + '</div>'
                     + (CONFIG.recordingNotice ? '<div class="smva-rec-notice" id="smva-rec-notice">' + t(CONFIG.recordAudio ? 'rec_notice' : 'transcript_notice') + '</div>' : '')
+                    + (CONFIG.callbackEnabled ? '<button type="button" class="smva-cb-link" id="smva-cb-open">' + esc(t('cb_open')) + '</button>' : '')
                 + '</div>'
                 + '<div class="smva-voice-ft">'
                     + '<button class="smva-btn smva-btn-start" id="smva-start">' + MIC + ' ' + t('start_call') + '</button>'
@@ -1475,7 +1958,11 @@
             ? '<div class="smva-tab-content ' + (activeTab==='chat'?'active':'') + '" id="smva-chat-tab">'
                 + '<div class="smva-msgs" id="smva-msgs" role="log" aria-live="polite" aria-relevant="additions"></div>'
                 + chipsHtml
-                + '<div class="smva-chat-ft"><div class="smva-input-row"><textarea class="smva-input" id="smva-input" placeholder="' + t('placeholder') + '" rows="1"></textarea><button class="smva-send" id="smva-send">' + SEND_IC + '</button></div></div>'
+                + '<div class="smva-chat-ft"><div class="smva-input-row"><textarea class="smva-input" id="smva-input" placeholder="' + t('placeholder') + '" rows="1"></textarea><button class="smva-send" id="smva-send">' + SEND_IC + '</button></div>'
+                    // The same sheet as in the voice tab. A visitor who asks the chat
+                    // to call them back must be able to find it where they are typing.
+                    + (caps.voice && CONFIG.callbackEnabled ? '<button type="button" class="smva-cb-link smva-cb-link-chat" id="smva-cb-open-chat">' + esc(t('cb_open')) + '</button>' : '')
+                + '</div>'
               + '</div>'
             : '';
 
@@ -1486,6 +1973,7 @@
                     + (speechOffered() ? '<button type="button" class="smva-x smva-spk' + (activeTab === 'chat' ? '' : ' smva-spk-hide') + '" id="smva-spk" aria-pressed="false" aria-label="' + esc(t('speak_on')) + '" title="' + esc(t('speak_on')) + '">' + SPK_OFF_IC + '</button>' : '')
                     + '<button type="button" class="smva-x" id="smva-x" aria-label="' + esc(t('close')) + '">' + CLOSE_IC + '</button></div>'
                 + tabsBar + voicePanel + chatPanel + textInputPanel
+                + (caps.voice && CONFIG.callbackEnabled ? '<div id="smva-cb" role="dialog" aria-label="' + esc(t('cb_title')) + '"></div>' : '')
             + '</div>'
             + buildLauncher();
 
@@ -1666,7 +2154,103 @@
                 if (LS === 'orb') w.style.setProperty('--smva-lvl', orbA.toFixed(2));
                 orbRaf = requestAnimationFrame(orbFrame);
             }
+
+            // ── Soft flame ──────────────────────────────────────────
+            // Replaces the ball when the owner chose it. If the file or the
+            // browser's graphics are missing, the ball simply comes back.
+            var flameOn = !!CONFIG.flameUrl && CONFIG.flameWidget, flame = null, flameCv = null, pageFlame = null, pageCv = null;
+            var flameRaf = 0, flameLast = 0, flameAsked = false, flameCall = false, flameLoaded = false;
+            var pageOn = !!CONFIG.flameUrl && CONFIG.flamePage && !noMotion;
+            if (flameOn) w.classList.add('smva-fl');
+            if (CONFIG.noEffect) w.classList.add('smva-nofx');
+            function flameOff() {
+                flameOn = false; pageOn = false; flame = null; pageFlame = null;
+                w.classList.remove('smva-fl');
+                if (flameCv) flameCv.remove();
+                if (pageCv) pageCv.remove();
+            }
+            function flameCanvas(id, parent) {
+                var cv = document.createElement('canvas');
+                cv.id = id;
+                cv.setAttribute('aria-hidden', 'true');
+                parent.appendChild(cv);
+                return cv;
+            }
+            function flameReady() {
+                var panel = h('smva-panel');
+                var look = { colors: CONFIG.flameColors, brand: c, height: CONFIG.flameHeight, strength: CONFIG.flameStrength };
+                if (!window.smvaFlame || !panel) { flameOff(); return; }
+                if (flameOn) {
+                    flameCv = flameCanvas('smva-flame', panel);
+                    flame = window.smvaFlame.make(flameCv, look);
+                    if (!flame) { flameOff(); return; }
+                }
+                flameLoaded = true;
+                if (pageOn) {
+                    pageCv = flameCanvas('smva-flame-page', document.body);
+                    look.dim = 0.7;                    // the page must stay readable
+                    pageFlame = window.smvaFlame.make(pageCv, look);
+                    if (!pageFlame) { pageCv.remove(); pageCv = null; }
+                }
+                flameStart();
+            }
+            /** Night colours for as long as the call lasts, then the owner's theme. */
+            function flameLook(inCall) {
+                if (inCall === flameCall) return;
+                flameCall = inCall;
+                if (!flameOn) return;               // the widget keeps its own look
+                w.classList.toggle('smva-incall', inCall);
+                if (!CONFIG.flameDark) return;
+                w.classList.toggle('smva-night', inCall);
+                injectThemeStyles(inCall ? 'aurora' : CONFIG.widgetTheme, c);
+            }
+            function flameFrame(now) {
+                flameRaf = 0;
+                if (!flame && !pageFlame) return;
+                var panel = h('smva-panel'), state = voiceState || 'idle';
+                var open = panel && !panel.classList.contains('hide'), inCall = state !== 'idle';
+                flameLook(inCall);
+                if (pageCv) pageCv.style.opacity = inCall ? '1' : '0';
+                if (!inCall && !(open && flame)) return;
+                flameRaf = requestAnimationFrame(flameFrame);
+                // Thirty pictures a second is plenty for soft light.
+                if (now - flameLast < 30) return;
+                var dt = flameLast ? (now - flameLast) / 1000 : 0.03; flameLast = now;
+                var lvl = state === 'active' ? Math.min(1, orbAgentLevel() * 1.25) : state === 'connecting' ? 0.2 + 0.12 * Math.sin(now / 260) : 0;
+                if (open && flame) {
+                    // Behind a chat it steps back; with no call it leaves the chat alone.
+                    flameCv.style.opacity = activeTab === 'voice' ? '1' : inCall ? '.6' : '0';
+                    flame.draw(dt, lvl);
+                }
+                if (pageFlame && inCall) pageFlame.draw(dt, lvl);
+                if (flameOn && LS === 'orb') w.style.setProperty('--smva-lvl', lvl.toFixed(2));
+            }
+            function flameStart() {
+                if (!flameLoaded) {
+                    if (flameAsked) return;
+                    flameAsked = true;
+                    var s = document.createElement('script');
+                    s.src = CONFIG.flameUrl;
+                    s.onload = flameReady;
+                    s.onerror = flameOff;
+                    document.head.appendChild(s);
+                    return;
+                }
+                if (noMotion) {
+                    // One still picture, and the night look follows the call.
+                    flameLook((voiceState || 'idle') !== 'idle');
+                    flameCv.style.opacity = activeTab === 'voice' ? '1' : flameCall ? '.6' : '0';
+                    flame.set({}); flame.draw(0.1, 0.5);
+                    return;
+                }
+                if (!flameRaf) { flameLast = 0; flameRaf = requestAnimationFrame(flameFrame); }
+            }
+
             function orbStart() {
+                if (flameOn) { flameStart(); return; }
+                if (pageOn) flameStart();            // beside the ball, or no effect
+                // The launcher ball has its own setting and still needs the level.
+                if (CONFIG.noEffect && LS !== 'orb') return;
                 if (!orbCv || !orbEl) return;
                 if (!orbCtx) {
                     try {
@@ -1773,6 +2357,7 @@
         // Only present for 'pill' now (see tabsBar above) — guarded rather
         // than gated on widgetStyle again, so this stays correct if that
         // condition ever changes on just one side.
+        if (h('smva-cb')) cbWire();
         if (h('smva-tab-voice')) h('smva-tab-voice').addEventListener('click', () => switchTab('voice'));
         if (h('smva-tab-chat'))  h('smva-tab-chat').addEventListener('click',  () => switchTab('chat'));
 
@@ -1832,7 +2417,7 @@
                         extraInputs.forEach(function (inp) { inp.value = ''; inp.disabled = true; });
                         textSendBtn.disabled = true;
                         const vsMulti = h('smva-voice-status');
-                        if (vsMulti) vsMulti.textContent = 'Thanks — one moment…';
+                        if (vsMulti) vsMulti.textContent = t('one_moment');
                         setTimeout(function () {
                             const p = h('smva-text-panel');
                             if (p) p.classList.remove('show');
@@ -1890,7 +2475,7 @@
                     textInput.disabled = true;
                     textSendBtn.disabled = true;
                     const vs = h('smva-voice-status');
-                    if (vs) vs.textContent = 'Thanks — one moment…';
+                    if (vs) vs.textContent = t('one_moment');
 
                     // If the backend does not acknowledge, do not leave the visitor stuck forever.
                     setTimeout(function() {
@@ -1934,11 +2519,14 @@
             h('smva-input').addEventListener('keydown', (e) => {
                 if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChatMessage(); }
             });
+            cbSyncLink();
             const suggestionsEl = h('smva-suggestions');
             if (suggestionsEl) {
                 suggestionsEl.addEventListener('click', (e) => {
                     const chip = e.target.closest('.smva-chip');
                     if (!chip) return;
+                    // With phone callbacks on, "Request Callback" is the call form, not a chat about one.
+                    if (chip.getAttribute('data-cb') && h('smva-cb')) { cbOpen(); return; }
                     const q = chip.getAttribute('data-q');
                     if (q) { hideSuggestions(); h('smva-input').value = q; sendChatMessage(); }
                 });
@@ -1946,10 +2534,19 @@
         }
     }
 
+    // One way in at a time: while the Request Callback chip is showing, the
+    // "Prefer a phone call?" link stays out of the way; it returns once the chips go.
+    function cbSyncLink() {
+        const link = h('smva-cb-open-chat'); if (!link) return;
+        const chip = document.querySelector('#smva-suggestions:not(.hide) [data-cb]');
+        link.style.display = chip ? 'none' : '';
+    }
+
     function hideSuggestions() {
         const el = h('smva-suggestions');
         if (el) el.classList.add('hide');
         suggestionsShown = false;
+        cbSyncLink();
     }
 
     function switchTab(tab) {
@@ -2051,12 +2648,12 @@
 
             const wsOpenedAt = traceNow();
             const voiceTok = await getWsToken();
-            if (!voiceTok) { setSt(t('error') || 'Error'); endCall('token_error'); return; }
+            if (!voiceTok) { endCall('token_error'); setSt(t('call_failed')); return; }
             ws = new WebSocket(CONFIG.wsUrl + '?token=' + encodeURIComponent(voiceTok));
 
             ws.onopen = () => {
                 traceAdd('ws_open', { connectMs: Math.round(traceNow() - wsOpenedAt) });
-                ws.send(JSON.stringify({ type: 'start', licenseKey: voiceTok, sessionId: widgetSessionId, sessionType: 'voice', isChatOnly: false, callCooldown: CONFIG.callCooldown || 20, maxCallDuration: CONFIG.maxCallDuration || 10, silenceTimeout: CONFIG.silenceTimeout || 60 }));
+                ws.send(JSON.stringify({ type: 'start', licenseKey: voiceTok, sessionId: widgetSessionId, sessionType: 'voice', isChatOnly: false, features: ['heard'], callCooldown: CONFIG.callCooldown || 20, maxCallDuration: CONFIG.maxCallDuration || 10, silenceTimeout: CONFIG.silenceTimeout || 60 }));
                 voiceState = 'active';
                 setSt(t('on_call'));
                 h('smva-voice-status').textContent = t('on_call');
@@ -2092,6 +2689,12 @@
                         callLimitSecs = Math.round(data.limitMs / 1000);
                     }
 
+                    if (data.type === 'setup_complete') callTakesLinks = Array.isArray(data.features) && data.features.indexOf('links') !== -1;
+                    if (data.type === 'setup_complete') { interruptAcked = !!data.interruptAck; dropAudioUntil = 0; }
+                    if (data.type === 'interrupt_ack') dropAudioUntil = 0;
+
+                    if (data.type === 'heard') smvaHeard(data.text);
+
                     if (data.type === 'thinking') {
                         const el = h('smva-voice-status');
                         if (el) { el.textContent = data.text; setTimeout(() => { if (voiceState === 'active') el.textContent = t('on_call'); }, 4000); }
@@ -2103,22 +2706,25 @@
                         traceAudioIn(Math.floor(String(data.audio || '').length * 3 / 4), rateM ? parseInt(rateM[1], 10) : 24000);
                         // More of the greeting arrived: it was a pause, not the end.
                         if (openingSettleTimer) { clearTimeout(openingSettleTimer); openingSettleTimer = null; }
+                        // Sent before the backend knew the visitor cut in.
+                        if (Date.now() < dropAudioUntil) return;
                         audioQueue.push({ audio: data.audio, mimeType: mime });
                         if (!isPlayingAudio) playNextAudio();
+                        else keepPlaybackFed();
                     } else if (data.type === 'chat_response') {
                         isTyping = false;
                         addChatMessage('bot', data.text);
                         chatHistory.push({ role: 'bot', content: data.text });
                         saveChatHistory();
-                        smvaRunPendingNav(data.text);
+                        smvaRunPendingNav();
 
                     // ── Feature A: agent said goodbye → close call + widget ──
                     } else if (data.type === 'end_call') {
                         const delay = typeof data.delay === 'number' ? data.delay : 2000;
                         // Running out of time is not the same as the assistant
                         // deciding it is done: the visitor did not ask to
-                        // leave, so the widget stays open and simply returns to
-                        // idle, ready for another call once the cooldown ends.
+                        // leave, so the panel says why for a few seconds
+                        // before it closes (see minimiseAfterCall).
                         const timeUp = data.reason === 'max_duration' || data.reason === 'silence_timeout';
                         const timeUpKey = data.reason === 'silence_timeout' ? 'call_silence_ended' : 'call_time_up';
                         const vs = h('smva-voice-status');
@@ -2170,6 +2776,7 @@
                                     inp.type        = 'text';
                                     inp.autocomplete = 'off';
                                     inp.placeholder = f.placeholder || '';
+                                    inp.value       = f.value || '';
                                     inp.dataset.field = f.field || ('field_' + i);
                                     inp.dataset.label = f.label || '';
                                     wrap.appendChild(lbl);
@@ -2188,7 +2795,8 @@
                             input.disabled      = false;
                             if (sendBtn) sendBtn.disabled = false;
                             panel.classList.add('show');
-                            const first = (extra && extra.querySelector('.smva-tf-input')) || input;
+                            const boxes = extra ? Array.from(extra.querySelectorAll('.smva-tf-input')) : [];
+                            const first = boxes.filter(function (b) { return !b.value; })[0] || boxes[0] || input;
                             setTimeout(() => first.focus(), 100);
                             // The mic deliberately stays live while the panel is
                             // open, so the visitor can answer by voice, by
@@ -2201,7 +2809,7 @@
                     } else if (data.type === 'display_text') { renderDisplayText(data);
                     } else if (data.type === 'options') { renderOptions(data);
                     } else if (data.type === 'options_resolved') {
-                        if (typeof window.__smvaRetireOptions === 'function') window.__smvaRetireOptions();
+                        if (typeof window.__smvaRetireOptions === 'function') window.__smvaRetireOptions(data.value);
                     } else if (data.type === 'text_input_received' || data.type === 'text_response_received' || data.type === 'lead_captured') {
                         if (data.type === 'lead_captured' && data.lead) {
                             saveLeadComplete(data.lead, 'Voice lead capture');
@@ -2260,23 +2868,39 @@
                 traceAdd('ws_close', { code: evt.code, wasClean: !!evt.wasClean });
                 if (traceCall) traceCall.wsCloseCode = evt.code;
                 if (agentEndedCall) { setTimeout(() => { const panel = h('smva-panel'); if (panel) panel.classList.add('hide'); agentEndedCall = false; }, 500); }
-                if (evt.code === 4004) { endCall('trial_expired'); setSt('Your trial has expired. Please upgrade your plan.');
-                } else if (evt.code === 4003) { endCall('quota_exceeded'); setSt('Monthly usage limit reached. Please upgrade.');
-                } else if (evt.code === 4001 || evt.code === 4002) { endCall('license_inactive'); setSt('License inactive. Please check your plan.');
-                } else if (evt.code === 4005) { endCall('upstream_unavailable'); setSt('Voice service is temporarily unavailable. Please try again in a moment.');
+                if (evt.code === 4004) { endCall('trial_expired'); setSt(t('trial_expired'));
+                } else if (evt.code === 4003) { endCall('quota_exceeded'); setSt(t('quota_reached'));
+                } else if (evt.code === 4001 || evt.code === 4002) { endCall('license_inactive'); setSt(t('license_inactive'));
+                } else if (evt.code === 4005) { endCall('upstream_unavailable'); setSt(t('call_unavailable'));
                 } else if (voiceState !== 'idle') { endCall('ws_closed_' + evt.code); }
             };
 
         } catch (error) {
             console.error('[SMVA] Start call error:', error);
-            var msg = 'Could not start call. Please try again.';
-            if (error && (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError')) msg = 'Microphone access denied. Please allow microphone access in your browser settings and try again.';
-            else if (error && error.name === 'NotFoundError') msg = 'No microphone detected. Please connect a headset or microphone and try again.';
-            else if (error && error.name === 'NotReadableError') msg = 'Microphone is in use by another application. Please close other apps and try again.';
-            else if (error && error.name === 'OverconstrainedError') msg = 'Microphone does not support the required audio settings. Please try a different device.';
+            var msg = t('call_failed');
+            if (error && (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError')) msg = t('mic_denied');
+            else if (error && error.name === 'NotFoundError') msg = t('mic_missing');
+            else if (error && error.name === 'NotReadableError') msg = t('mic_busy');
+            else if (error && error.name === 'OverconstrainedError') msg = t('mic_unsupported');
             alert(msg);
             endCall();
         }
+    }
+
+    /**
+     * The call is over, so the panel gets out of the way of the page. What it
+     * showed is still there when it is opened again. Not when the visitor has
+     * moved on to the chat or a new call, and not after a failure: then the
+     * panel is where the reason is written.
+     */
+    function minimiseAfterCall() {
+        const panel = h('smva-panel');
+        if (!panel || voiceState !== 'idle' || activeTab !== 'voice' || panel.classList.contains('hide')) return;
+        const hadFocus = panel.contains(document.activeElement);
+        panel.classList.add('hide');
+        panel.style.height = '';
+        const fab = h('smva-fab');
+        if (hadFocus && fab) { try { fab.focus({ preventScroll: true }); } catch (e) {} }
     }
 
     function endCall(reason) {
@@ -2308,6 +2932,10 @@
         if (audioContext) { try { audioContext.suspend(); } catch(e) {} try { audioContext.close(); } catch(e) {} audioContext = null; }
         callSeconds = 0;
         setTimeout(refreshQuota, 1500);
+        if (reason === 'user_ended') minimiseAfterCall();
+        // Out of time: long enough to read why it stopped.
+        else if (reason === 'max_duration' || reason === 'silence_timeout') setTimeout(minimiseAfterCall, CALL_OVER_NOTE_MS);
+        smvaOpenCallNav();
     }
 
     async function startAudioCapture() {
@@ -2393,6 +3021,7 @@
                 bargeInFrames = 0;
             } else if (sustained && isPlayingAudio && pastGrace && pastCooldown) {
                 lastInterruptAt = nowMs;
+                if (interruptAcked) dropAudioUntil = nowMs + 1000;
                 bargeInFrames = 0;
                 window.SMVAAudioDebug.interruptsSent = (window.SMVAAudioDebug.interruptsSent || 0) + 1;
                 window.SMVAAudioDebug.lastInterruptMaxVal = maxVal;
@@ -2563,6 +3192,18 @@
         }
         playbackReplyUnderran = false;
         if (playbackPrimeTimer) { clearTimeout(playbackPrimeTimer); playbackPrimeTimer = null; }
+    }
+
+    /**
+     * Schedule what has arrived before the piece now playing runs out. Waiting
+     * for its end is too late: the next one can start 30ms later at the
+     * earliest, a hole in the middle of a word. Engines that send sound far
+     * ahead hid this; one that sends it live does not.
+     */
+    function keepPlaybackFed() {
+        const REFILL_BELOW_SECONDS = 0.2;
+        if (!playbackPrimed || !audioQueue.length || !playbackAudioContext) return;
+        if (nextPlaybackTime - playbackAudioContext.currentTime < REFILL_BELOW_SECONDS) playNextAudio();
     }
 
     async function playNextAudio() {
@@ -2743,14 +3384,24 @@
                 const source = playbackAudioContext.createBufferSource();
                 source.buffer = audioBuffer;
 
-                // Small fade-in/out prevents boundary clicks without causing audible gaps.
+                // A tiny fade keeps the start and end of speech from clicking. Two
+                // pieces that follow each other without a gap must join at full
+                // volume: an engine that sends sound live, 40ms at a time, was
+                // faded 25 times a second, heard as a trembling voice.
                 const gain = playbackAudioContext.createGain();
                 const startAt = Math.max(playbackAudioContext.currentTime + 0.03, nextPlaybackTime);
                 const duration = audioBuffer.duration;
                 const fade = Math.min(MIN_FADE_SECONDS, duration / 4);
+                const joined = !!lastPiece && Math.abs(startAt - lastPiece.end) < 0.001;
                 try {
-                    gain.gain.setValueAtTime(0.0001, startAt);
-                    gain.gain.linearRampToValueAtTime(1, startAt + fade);
+                    if (joined) {
+                        lastPiece.gain.gain.cancelScheduledValues(lastPiece.end - lastPiece.fade);
+                        lastPiece.gain.gain.setValueAtTime(1, lastPiece.end - lastPiece.fade);
+                        gain.gain.setValueAtTime(1, startAt);
+                    } else {
+                        gain.gain.setValueAtTime(0.0001, startAt);
+                        gain.gain.linearRampToValueAtTime(1, startAt + fade);
+                    }
                     gain.gain.setValueAtTime(1, Math.max(startAt + fade, startAt + duration - fade));
                     gain.gain.linearRampToValueAtTime(0.0001, startAt + duration);
                 } catch (e) {
@@ -2762,6 +3413,7 @@
                 orbTap(gain, playbackAudioContext);
 
                 nextPlaybackTime = startAt + duration;
+                lastPiece = { gain: gain, end: nextPlaybackTime, fade: fade };
                 currentPlaybackSource = source;
                 playbackSources.push(source);
 
@@ -2802,6 +3454,10 @@
 
             if (audioQueue.length && generationAtStart === playbackGeneration) {
                 setTimeout(function(){ playNextAudio(); }, 80);
+            } else if (generationAtStart === playbackGeneration) {
+                // The tail of a sentence is not followed by another arrival.
+                if (playbackRefillTimer) clearTimeout(playbackRefillTimer);
+                playbackRefillTimer = setTimeout(keepPlaybackFed, Math.max(20, (nextPlaybackTime - playbackAudioContext.currentTime) * 1000 - 180));
             }
         } catch (err) {
             console.error('[SMVA] Audio playback error:', err);
@@ -2828,6 +3484,7 @@
         playbackReplyUnderran = false;
         playbackStartedAt = 0;
         bargeInFrames = 0;
+        if (playbackRefillTimer) { clearTimeout(playbackRefillTimer); playbackRefillTimer = null; }
         if (playbackPrimeTimer) { clearTimeout(playbackPrimeTimer); playbackPrimeTimer = null; }
 
         playbackSources.forEach(function(source) {
@@ -2932,7 +3589,7 @@
         const sig = kind === 'options'
             ? (payload.title || '') + '|' + payload.options.map(function (o) { return o.label; }).join('|')
             : String(payload.text);
-        if (chatMessages.some(function (m) { return m.kind === kind && m.sig === sig; })) return;
+        if (chatMessages.some(function (m) { return m.kind === kind && m.sig === sig && !m.consumed; })) return;
         chatMessages.push({ kind: kind, payload: payload, sig: sig, picked: null });
         updateChatUI();
     };
@@ -2949,10 +3606,15 @@
      *
      * The backend sends `options_resolved` once book_appointment succeeds.
      */
-    window.__smvaRetireOptions = function () {
+    window.__smvaRetireOptions = function (chosen) {
         let changed = false;
-        chatMessages.forEach(function (m) {
-            if (m.kind === 'options' && !m.consumed) { m.consumed = true; changed = true; }
+        chatMessages.slice().reverse().forEach(function (m) {
+            if (m.kind !== 'options') return;
+            // A time chosen aloud stays, alone, as proof it was heard. A tapped
+            // one is already there as the visitor's own message.
+            const opt = chosen && !m.picked && m.payload.options.filter(function (o) { return o.value === chosen; })[0];
+            if (opt) { m.picked = opt.label; m.spoken = true; chosen = null; changed = true; }
+            if (!m.consumed) { m.consumed = true; changed = true; }
         });
         if (changed) updateChatUI();
     };
@@ -2989,6 +3651,7 @@
             inp.type = /email/i.test(f.field || '') ? 'email' : (/phone|tel/i.test(f.field || '') ? 'tel' : 'text');
             inp.autocomplete = /email/i.test(f.field || '') ? 'email' : (/name/i.test(f.field || '') ? 'name' : 'off');
             inp.placeholder = f.placeholder || '';
+            inp.value = f.value || '';
             inp.dataset.field = f.field || ('field_' + i);
             inp.dataset.label = f.label || f.field || '';
             wrap.appendChild(lbl);
@@ -3046,18 +3709,80 @@
      */
     function smvaMatchNavLink(text) {
         if (!Array.isArray(CONFIG.navLinks) || !CONFIG.navLinks.length) return null;
-        const needle = String(text).toLowerCase();
+        const said = smvaNavWords(text);
+        let best = null;
+        let length = 0;
+        // The longest keyword wins, not the first page on the list: "kitchen
+        // renovation price" names Pricing less exactly than the kitchen page.
         for (const link of CONFIG.navLinks) {
-            const keywords = Array.isArray(link.keywords) ? link.keywords : [];
-            if (keywords.some(function (kw) { return kw && needle.indexOf(String(kw).toLowerCase()) !== -1; })) {
-                return link;
+            for (const kw of (Array.isArray(link.keywords) ? link.keywords : [])) {
+                const word = smvaNavWords(kw);
+                if (word.length > length && smvaHasWord(said, word)) { best = link; length = word.length; }
             }
         }
-        return null;
+        return best;
+    }
+
+    // One spelling for both sides: Arabic and Persian forms of yeh and kaf, and
+    // the half-space, are typed interchangeably.
+    function smvaNavWords(text) {
+        return String(text || '').toLowerCase()
+            .replace(/\u064a/g, '\u06cc').replace(/\u0643/g, '\u06a9')
+            .replace(/[\u200c\s]+/g, ' ').trim();
+    }
+
+    // A keyword counts from the start of a word, so "art" is not found in
+    // "start". Endings are allowed ("price" in "prices", Persian suffixes),
+    // except after a very short one, which would match too much.
+    function smvaHasWord(said, word) {
+        if (!word) return false;
+        for (let i = said.indexOf(word); i !== -1; i = said.indexOf(word, i + 1)) {
+            if (i > 0 && /[\p{L}\p{N}]/u.test(said[i - 1])) continue;
+            const rest = said.slice(i + word.length);
+            if (word.length > 3 || !/^[\p{L}\p{N}]/u.test(rest) || /^s(?![\p{L}\p{N}])/u.test(rest)) return true;
+        }
+        return false;
     }
 
     const SMVA_SESSION_KEY = 'smva_chat_session';
     const SMVA_CONVO_KEY = 'smva_convo_id';
+
+    /*
+     * A matched page is never opened by itself: someone who asked a question
+     * is asked first, in the conversation, whether to go there. There used to
+     * be an on/off button in the header for this, which a first-time visitor
+     * could not have known the meaning of.
+     */
+    function smvaAskHtml(link) {
+        const rtl = isRTLText(link.label) || !!link.rtl;
+        const say = function (key) { return rtl && !isRTLText(t(key)) ? TRANSLATIONS.fa[key] : t(key); };
+        const at = ' data-smva-nav="' + esc(link.url) + '"';
+        return '<div dir="' + (isRTLText(say('nav_ask')) ? 'rtl' : 'ltr') + '"><span>' + esc(say('nav_ask').replace('%s', function () { return link.label; })) + '</span>'
+            + '<div class="smva-ask-row"><button type="button" class="smva-ask-yes"' + at + '>' + esc(say('nav_yes')) + '</button>'
+            + '<button type="button" class="smva-ask-no"' + at + '>' + esc(say('nav_no')) + '</button></div></div>';
+    }
+
+    /** The question, under the reply. */
+    function smvaOfferNavLink(link) {
+        smvaDropNavLink(link.url);
+        chatMessages.push({ kind: 'nav', url: link.url, label: link.label, rtl: !!link.rtl });
+        updateChatUI();
+        smvaSaveSession(false);
+    }
+
+    function smvaDropNavLink(url) {
+        chatMessages = chatMessages.filter(function (m) { return !(m.kind === 'nav' && m.url === url); });
+    }
+
+    /** Answered, so the question leaves both the chat and the call screen. */
+    function smvaAnswerNav(url, yes) {
+        if (yes && voiceState !== 'idle') { smvaPressCallNav(url); return; }
+        smvaDropNavLink(url);
+        if (callNav && callNav.url === url) smvaClearCallNav();
+        updateChatUI();
+        smvaSaveSession(false);
+        if (yes) smvaNavigateTo(url);
+    }
 
     let pendingNav = null;
     let pendingNavTimer = null;
@@ -3067,38 +3792,15 @@
     let navDone = false;
 
     /*
-     * Is the agent waiting on the visitor for their contact details?
-     *
-     * Navigating then throws away the exchange at the moment the visitor is
-     * closest to becoming a lead — seen live: the agent answered "please enter
-     * your email and I'll send the price list" and the keyword in the same
-     * sentence took the page out from under it.
-     *
-     * Two signals, because the first alone missed the case that prompted this.
-     * The on-screen input box is the reliable one but the agent only opens it
-     * sometimes; more often it simply asks in prose, which is what the wording
-     * test below is for. That test is a heuristic and will not catch every
-     * phrasing, which is tolerable only because of which way it fails: a false
-     * positive costs a page change the visitor can make themselves, a false
-     * negative costs the lead.
+     * Is the box for typing an email or a number on screen? A page is only
+     * ever asked about, never opened by itself, so the question can sit under
+     * any reply except while the visitor is filling that box in. Guessing from
+     * the reply's wording hid it whenever the agent offered to e-mail a price
+     * list, which is most pricing questions.
      */
-    const SMVA_CONTACT_RE    = /ایمیل|ای‌میل|رایانامه|e-?mail|شماره تماس|شماره تلفن|phone number/i;
-    const SMVA_ASKING_RE     = /\?|؟|لطفا|لطفاً|please|وارد کنید|بنویسید|بفرمایید|بفرست|send me|share/i;
-    // Whose details are being talked about. Without this the guard fired on the
-    // agent HANDING OVER the business's own contact details — which is most of
-    // what a reply about contacting them says — and the Contact page stopped
-    // opening at all.
-    const SMVA_POSSESSIVE_RE = /خود|ایمیلتان|ایمیلت|your/i;
-    // A literal address in the reply settles it: the agent is giving one out,
-    // not asking for one.
-    const SMVA_HAS_ADDRESS_RE = /[\w.+-]+@[\w-]+\.[\w.]+/;
-
-    function smvaCollectingDetails(agentReply) {
+    function smvaCollectingDetails() {
         const panel = h('smva-text-panel');
-        if (panel && panel.classList.contains('show')) return true;
-        const reply = String(agentReply || '');
-        if (SMVA_HAS_ADDRESS_RE.test(reply)) return false;
-        return SMVA_CONTACT_RE.test(reply) && SMVA_POSSESSIVE_RE.test(reply) && SMVA_ASKING_RE.test(reply);
+        return !!(panel && panel.classList.contains('show'));
     }
 
     /**
@@ -3120,12 +3822,7 @@
         // team member what a plan would "cost" was carried off to Pricing
         // eight seconds later, mid-conversation.
         if (hoState()) return;
-        // Already there. Reloading the page a visitor is reading, to show them
-        // the page they are reading, is pure loss.
-        try {
-            if (new URL(link.url, window.location.href).pathname.replace(/\/+$/, '')
-                === window.location.pathname.replace(/\/+$/, '')) return;
-        } catch (e) {}
+        if (smvaOnPage(link)) return;
         // Which language to announce the jump in follows the sentence the
         // visitor actually typed, not CONFIG.lang: that constant is the site's
         // configured language (English here), so a Persian visitor was told
@@ -3138,18 +3835,164 @@
         pendingNavTimer = setTimeout(smvaRunPendingNav, 8000);
     }
 
-    function smvaRunPendingNav(agentReply) {
+    function smvaRunPendingNav() {
         if (!pendingNav || navDone) return;
-        // Re-checked here, not just when armed: whether the agent is asking for
-        // details is only knowable from the reply, which arrives after the
-        // keyword match that armed this.
-        if (smvaCollectingDetails(agentReply)) { pendingNav = null; clearTimeout(pendingNavTimer); return; }
+        // Re-checked here: the box can open with the reply.
+        if (smvaCollectingDetails()) { pendingNav = null; clearTimeout(pendingNavTimer); return; }
         const link = pendingNav.link;
         const rtl = pendingNav.rtl;
         pendingNav = null;
         clearTimeout(pendingNavTimer);
-        addChatMessage('bot', rtl ? ('در حال باز کردن صفحه‌ی ' + link.label + '…') : ('Opening ' + link.label + '…'));
-        smvaNavigateTo(link.url);
+        smvaOfferNavLink({ label: link.label, url: link.url, rtl: rtl });
+    }
+
+    /*
+     * The same list, in a call. Loading another page would hang up on the
+     * visitor, so a yes shows it behind the widget and the call goes on. Not
+     * answered, the question is still in the chat when the call ends.
+     */
+    let heardText = '';
+    let callNav = null;
+
+    function smvaHeard(text) {
+        // Speech arrives in pieces that can break mid-word, so they are joined
+        // exactly as they came and only the recent end is searched.
+        heardText = (heardText + String(text || '')).slice(-200);
+        const link = smvaMatchNavLink(heardText);
+        if (!link) return;
+        heardText = '';
+        if (smvaOnPage(link)) return;
+        callNav = { label: link.label, url: link.url };
+        smvaReportLink(link);
+        smvaOfferNavLink(callNav);
+        const box = h('smva-call-nav');
+        if (!box) return;
+        box.innerHTML = smvaAskHtml(callNav);
+        box.hidden = false;
+        box.onclick = smvaNavClick;
+    }
+
+    // Tells the server which page was offered, for the call's transcript.
+    // Only a server that said it takes this: an older one answers with an error.
+    let callTakesLinks = false;
+    function smvaReportLink(link) {
+        if (!callTakesLinks || !ws || ws.readyState !== WebSocket.OPEN) return;
+        try {
+            ws.send(JSON.stringify({ type: 'link_shown', label: link.label, url: new URL(link.url, window.location.href).href }));
+        } catch (e) {}
+    }
+
+    function smvaClearCallNav() {
+        callNav = null;
+        const box = h('smva-call-nav');
+        if (box) { box.hidden = true; box.innerHTML = ''; }
+    }
+
+    /** True if the click was an answer to the question. */
+    function smvaNavClick(e) {
+        const b = e.target.closest('.smva-ask-yes,.smva-ask-no');
+        if (!b) return false;
+        smvaAnswerNav(b.getAttribute('data-smva-nav'), b.classList.contains('smva-ask-yes'));
+        return true;
+    }
+
+    function smvaPressCallNav(url) {
+        const said = chatMessages.filter(function (m) { return m.kind === 'nav' && m.url === url; })[0];
+        const link = callNav && callNav.url === url ? callNav : { label: said ? said.label : url, url: url };
+        const buttons = document.querySelectorAll('#smva .smva-ask button');
+        buttons.forEach(function (b) { b.disabled = true; });
+        smvaShowPage(url, function (shown) {
+            smvaDropNavLink(url);
+            updateChatUI();
+            smvaSaveSession(false);
+            if (callNav && callNav.url !== url) return;
+            const box = h('smva-call-nav');
+            // Cannot be shown in a frame: it waits for the end of the call.
+            if (shown || !box) { smvaClearCallNav(); return; }
+            link.pressed = true;
+            callNav = link;
+            box.textContent = t('nav_after_call').replace('%s', function () { return link.label; });
+            box.hidden = false;
+            setSt(box.textContent);
+        });
+    }
+
+    /*
+     * Show a page of this site without leaving this one, because leaving hangs
+     * up. The page fills the window in a frame under the widget, and the
+     * address and title follow it, so to the visitor the page has simply
+     * changed. A new tab was tried first: its idle widget looked like the call
+     * had ended. The frame stays after the call, since reloading could throw
+     * away a form the visitor has begun to fill in.
+     */
+    function smvaShowPage(url, done) {
+        let target;
+        try { target = new URL(url, window.location.href); } catch (e) { return done(false); }
+        if (target.origin !== window.location.origin) return done(false);
+        const old = h('smva-page');
+        const frame = document.createElement('iframe');
+        let settled = false;
+        const settle = function (shown) {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            if (!shown) { frame.remove(); return done(false); }
+            if (old) old.remove();
+            frame.style.visibility = 'visible';
+            document.documentElement.style.overflow = 'hidden';
+            // On a small screen the panel covers the page that was asked for.
+            // Closed, it leaves the "on call" bar with its End button.
+            if (window.innerWidth <= 480) { const panel = h('smva-panel'); if (panel) panel.classList.add('hide'); }
+            done(true);
+        };
+        const readable = function () {
+            // Throws, or stays blank, when the site forbids framing.
+            try {
+                const d = frame.contentDocument;
+                return !!d && !!d.body && d.body.childElementCount > 0 && frame.contentWindow.location.protocol !== 'about:';
+            } catch (e) { return false; }
+        };
+        // Runs again for every page the visitor then follows inside the frame.
+        frame.addEventListener('load', function () {
+            if (!readable()) { settle(false); return; }
+            settle(true);
+            const d = frame.contentDocument;
+            try { history.replaceState(history.state, '', frame.contentWindow.location.href); } catch (e) {}
+            document.title = d.title || document.title;
+            d.addEventListener('click', function (e) {
+                const a = e.target.closest && e.target.closest('a[href]');
+                if (!a || !/^https?:$/.test(a.protocol)) return;
+                // Another site rarely allows itself in a frame, and "_top"
+                // would replace the page the call runs in.
+                if (a.origin !== window.location.origin) { a.target = '_blank'; a.rel = 'noopener'; }
+                else if (a.target === '_top' || a.target === '_parent') a.target = '_self';
+            }, true);
+        });
+        // Named before it loads, so the widget inside it knows to stay out.
+        frame.id = 'smva-page';
+        frame.title = document.title;
+        frame.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;border:0;background:#fff;z-index:999998;visibility:hidden';
+        const timer = setTimeout(function () { settle(readable()); }, 10000);
+        frame.src = target.href;
+        document.body.appendChild(frame);
+    }
+
+    function smvaOpenCallNav() {
+        const link = callNav;
+        heardText = '';
+        smvaClearCallNav();
+        if (link && link.pressed) smvaNavigateTo(link.url);
+    }
+
+    /** Already there. Reloading the page a visitor is reading is pure loss. */
+    function smvaOnPage(link) {
+        try {
+            const target = new URL(link.url, window.location.href);
+            // With plain permalinks every page has the same path, /?page_id=N.
+            const id = url => url.searchParams.get('page_id') || url.searchParams.get('p') || '';
+            return target.pathname.replace(/\/+$/, '') === window.location.pathname.replace(/\/+$/, '')
+                && id(target) === id(new URL(window.location.href));
+        } catch (e) { return false; }
     }
 
     /**
@@ -3203,7 +4046,12 @@
             }));
             // The "shall I call you?" bubble popping up over a restored
             // transcript would read as the widget having forgotten the visitor.
-            sessionStorage.setItem('smva_teased', '1');
+            // Only once there is a conversation, though: the greeting the widget
+            // puts there itself is saved too, and counting it silenced the offer
+            // on every page after the first.
+            if (navigating || chatMessages.some(function (m) { return m.role === 'user'; })) {
+                sessionStorage.setItem('smva_teased', '1');
+            }
         } catch (e) {}
     }
 
@@ -3389,7 +4237,7 @@
                     }
                     if (data.type === 'setup_complete' && pendingMessage) { chatWs.send(chatFrame(pendingMessage)); pendingMessage = null; }
                     if (data.type === 'lead_captured' && data.lead) { saveLeadComplete(data.lead, 'Chat lead capture'); }
-                    if (data.type === 'chat_response') { isTyping = false; addChatMessage('bot', data.text); chatHistory.push({ role: 'bot', content: data.text }); saveChatHistory(); smvaRunPendingNav(data.text);
+                    if (data.type === 'chat_response') { isTyping = false; addChatMessage('bot', data.text); chatHistory.push({ role: 'bot', content: data.text }); saveChatHistory(); smvaRunPendingNav();
                     // Chat-only mode never wired display_text or options — a tool
                     // that renders either (booking's slot picker, or any site tool
                     // using display_text) showed nothing at all in chat-only mode.
@@ -3398,13 +4246,13 @@
                     } else if (data.type === 'options') { renderOptions(data);
                     } else if (data.type === 'text_input_request') { showChatForm(data);
                     } else if (data.type === 'options_resolved') {
-                        if (typeof window.__smvaRetireOptions === 'function') window.__smvaRetireOptions();
+                        if (typeof window.__smvaRetireOptions === 'function') window.__smvaRetireOptions(data.value);
                     } else if (data.type === 'handoff' || data.type === 'staff_message' || data.type === 'handoff_notice') { smvaHandoffEvent(data);
                     } else if (data.type === 'error' && data.code === 'quota_exceeded') { isTyping = false; addChatMessage('bot', '⚠️ ' + t('chat_unavailable')); setTimeout(refreshQuota, 500);
-                    } else if (data.type === 'error') { isTyping = false; var msg = data.message || 'Error'; addChatMessage('bot', '⚠️ ' + msg); }
+                    } else if (data.type === 'error') { isTyping = false; var msg = t({ chat_busy: 'chat_busy', message_too_long: 'chat_too_long' }[data.code] || 'chat_error'); addChatMessage('bot', '⚠️ ' + msg); }
                 } catch (err) { console.error('[SMVA] Chat parse error:', err); }
             };
-            chatWs.onerror = () => { isTyping = false; addChatMessage('bot', '⚠️ Connection error'); };
+            chatWs.onerror = () => { isTyping = false; addChatMessage('bot', '⚠️ ' + t('chat_offline')); };
             chatWs.onclose = () => {
                 chatWs = null;
                 // Waiting for, or talking to, the team: a dropped socket would
@@ -3416,7 +4264,7 @@
                     setTimeout(function () { if (!chatWs && hoState()) connectChatSession(null); }, 2000 * hoReconnects);
                 }
             };
-        } catch (err) { isTyping = false; addChatMessage('bot', '⚠️ Failed to connect'); }
+        } catch (err) { isTyping = false; addChatMessage('bot', '⚠️ ' + t('chat_offline')); }
     }
 
     function addChatMessage(role, text) {
@@ -3549,8 +4397,12 @@
             // against this array, and a provider re-delivering the same tool
             // result on a reconnect would otherwise put the picker straight
             // back.
+            if (msg.kind === 'nav') {
+                html += '<div class="smva-ask smva-ask-chat">' + smvaAskHtml(msg) + '</div>';
+                return;
+            }
             if (msg.kind === 'options') {
-                if (!msg.consumed) html += smvaOptionsCardHtml(msg.payload, idx, msg.picked);
+                if (!msg.consumed || msg.spoken) html += smvaOptionsCardHtml(msg.payload, idx, msg.picked);
                 return;
             }
             if (msg.kind === 'display_text') { html += smvaDisplayTextCardHtml(msg.payload); return; }
@@ -3617,8 +4469,18 @@
                 return;
             }
 
+            if (smvaNavClick(e)) return;
+
             const copyBtn = e.target.closest('.smva-dt-copy');
             if (copyBtn) smvaCopyCardValue(copyBtn);
+
+            // In a call, a link to this site opens behind the widget. A link
+            // to anywhere else keeps its new tab.
+            const pageLink = voiceState !== 'idle' && e.target.closest('a[href]');
+            if (pageLink && pageLink.origin === window.location.origin && /^https?:$/.test(pageLink.protocol)) {
+                e.preventDefault();
+                smvaShowPage(pageLink.href, function (shown) { if (!shown) window.open(pageLink.href, '_blank'); });
+            }
 
             if (e.target.closest('.smva-ho-cancel')) {
                 if (chatWs && chatWs.readyState === WebSocket.OPEN) chatWs.send(JSON.stringify({ type: 'handoff_cancel' }));
@@ -3632,6 +4494,7 @@
     window.smvaT = t;
     buildWidget();
     injectThemeStyles(CONFIG.widgetTheme, CONFIG.primaryColor);
+    injectOwnColors();
 
     /* ── Attention: the launcher rings ────────────────────────────────────
        A chat widget that pulses is wallpaper by now. This one is a phone and
@@ -3672,12 +4535,34 @@
        nothing however often it plays. Browsers refuse sound until the visitor
        has clicked, tapped or typed on the page, and a widget that talks at
        people uninvited is the fastest way to have it switched off, so: once
-       per visit, never over something they are doing, and only once the page
-       has had a gesture. */
+       per visit, never over something they are doing (filling in a form above
+       all), and only once the page has had a gesture. */
     var INVITE_KEY = 'smva_invited';
-    var inviteEl = null, inviteLateTimer = null, sawGesture = false;
+    var inviteEl = null, sawGesture = false;
+    var lastFormUse = 0;
+    var FORM_QUIET_MS = 60000; // a form touched this recently is still being filled
     ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) {
         window.addEventListener(ev, function () { sawGesture = true; }, { capture: true, passive: true });
+    });
+
+    /** Part of a form: a field, or anything inside one. */
+    function inForm(el) {
+        if (!el || !el.closest || el.closest('#smva')) return false;
+        return !!el.closest('form, input, textarea, select, label, [contenteditable]:not([contenteditable="false"])');
+    }
+
+    function fillingForm() {
+        return inForm(document.activeElement) || Date.now() - lastFormUse < FORM_QUIET_MS;
+    }
+
+    // Starting on a field also cuts off an invitation already being said.
+    ['focusin', 'input'].forEach(function (ev) {
+        document.addEventListener(ev, function (e) {
+            var el = e.target;
+            if (!inForm(el) || !el.matches('input, textarea, select, [contenteditable]')) return;
+            lastFormUse = Date.now();
+            hushInvite();
+        }, true);
     });
 
     function pageActivated() {
@@ -3693,7 +4578,8 @@
 
     /** Say the invitation now if allowed; true when it started. */
     function speakInvite() {
-        if (!invitePending() || !pageActivated()) return false;
+        if (!invitePending() || !pageActivated() || fillingForm()) return false;
+        if (inviteEl && !inviteEl.ended) return true;
         var panel = h('smva-panel');
         if (panel && !panel.classList.contains('hide')) return false;
         if (voiceState && voiceState !== 'idle') return false;
@@ -3710,36 +4596,39 @@
 
     function hushInvite() {
         if (inviteEl) { try { inviteEl.pause(); } catch (e) {} inviteEl = null; }
-        if (inviteLateTimer) { clearTimeout(inviteLateTimer); inviteLateTimer = null; }
     }
 
     /**
      * The first offer comes four seconds in, before most visitors have touched
-     * the page, so it is usually silent. Once they do (a click on the page,
-     * not the widget, which ends the offers), the invitation gets one more
-     * chance a few seconds later, with the card it belongs to.
+     * the page, so it is usually silent. The invitation is therefore said on
+     * their first click, with the card it belongs to. A click on the widget
+     * ends the offers, one on a form is left alone, and one on a link would be
+     * cut off by the next page, so each of those waits for a later click.
+     * `click` rather than `pointerdown`: a finger starting a scroll is not one,
+     * and the browser counts it as a gesture by the time it fires.
      */
-    function armLateInvite() {
+    function armClickInvite() {
         if (!invitePending()) return;
-        var fired = false;
-        var onGesture = function () {
-            if (fired) return;
-            fired = true;
-            inviteLateTimer = setTimeout(function () {
-                inviteLateTimer = null;
-                var card = h('smva-call'), panel = h('smva-panel');
-                if (teaseStep >= 99 || !card || !invitePending()) return;
-                if (panel && !panel.classList.contains('hide')) return;
+        var onClick = function (e) {
+            if (teaseStep >= 99 || !invitePending()) { document.removeEventListener('click', onClick, true); return; }
+            var el = e.target;
+            if (!el || !el.closest || el.closest('#smva, a[href]:not([href^="#"])')) return;
+            if (inForm(el) || fillingForm()) return;
+            var card = h('smva-call'), panel = h('smva-panel');
+            if (!card || (panel && !panel.classList.contains('hide'))) return;
+            if (voiceState && voiceState !== 'idle') return;
+            document.removeEventListener('click', onClick, true);
+            if (teaseStep === 0) {
+                // Not offered yet: make the first offer now instead of at four seconds.
+                if (teaseTimer) clearTimeout(teaseTimer);
+                tease();
+            } else if (speakInvite()) {
                 if (!card.classList.contains('show')) setCardMode(teaseQueue[0]);
-                if (speakInvite()) {
-                    card.classList.add('show');
-                    setTimeout(function () { card.classList.remove('show'); }, 13000);
-                }
-            }, 8000);
+                card.classList.add('show');
+                setTimeout(function () { card.classList.remove('show'); }, 13000);
+            }
         };
-        ['pointerdown', 'keydown'].forEach(function (ev) {
-            window.addEventListener(ev, onGesture, { once: true, passive: true });
-        });
+        document.addEventListener('click', onClick, true);
     }
 
     function endTease(permanent) {
@@ -3749,6 +4638,7 @@
         if (fab2) fab2.classList.remove('smva-nudge', 'smva-waiting');
         if (card) card.classList.remove('show');
         if (teaseTimer) { clearTimeout(teaseTimer); teaseTimer = null; }
+        if (cardTimer) { clearTimeout(cardTimer); cardTimer = null; }
         if (permanent) { teaseStep = 99; try { sessionStorage.setItem(TEASE_KEY, '1'); } catch (e) {} }
     }
 
@@ -3756,6 +4646,7 @@
        thing worth discovering, and only then offer typing as the easier way
        out. Two moments total — after that the dock stays quiet for good. */
     var teaseStep = 0;
+    var cardTimer = null; // the card's short delay before it slides in
     var teaseQueue = [];
     if (caps.voice) teaseQueue.push('voice');
     if (caps.chat)  teaseQueue.push('chat');
@@ -3788,7 +4679,7 @@
                 fab.classList.add('smva-waiting');
             }, 3100);
         }
-        setTimeout(function () { card.classList.add('show'); }, 420);
+        cardTimer = setTimeout(function () { cardTimer = null; card.classList.add('show'); }, 420);
 
         // Ignored is not refused: retract, wait, then make the other offer.
         teaseTimer = setTimeout(function () {
@@ -3856,8 +4747,19 @@
         fab.addEventListener('click', function () { endTease(true); });
         if (h('smva-fab-2')) h('smva-fab-2').addEventListener('click', function () { endTease(true); });
 
+        // The panel can also be opened by the page itself or by a link. However
+        // it opens, the offer has been taken up and must not sit on top of it.
+        var panel = h('smva-panel');
+        if (panel && window.MutationObserver) {
+            new MutationObserver(function (list, watch) {
+                if (panel.classList.contains('hide')) return;
+                watch.disconnect();
+                endTease(true);
+            }).observe(panel, { attributes: true, attributeFilter: ['class'] });
+        }
+
         teaseTimer = setTimeout(tease, 4000);
-        armLateInvite();
+        armClickInvite();
     })();
 
     if (!smvaRestoreSession() && CONFIG.greeting && caps.chat) { addChatMessage('bot', CONFIG.greeting); }
@@ -3965,14 +4867,20 @@ function smvaCardUrl(text){
   }catch(e){return null;}
 }
 
+function smvaDtSvg(paths){return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths+'</svg>';}
+var SMVA_DT_COPY=smvaDtSvg('<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>');
+var SMVA_DT_DONE=smvaDtSvg('<path d="M20 6 9 17l-5-5"/>');
+
 function smvaDisplayTextCardHtml(p){
   var text=String(p.text), kind=(p.kind||'text').toLowerCase();
-  var label=p.label||({email:'Email',phone:'Phone',url:'Link',address:'Address',text:'Info'}[kind]||'Info');
-  var href=null,icon='\ud83d\udccb',primary='';
-  if(kind==='email'){href='mailto:'+text;icon='\u2709\ufe0f';primary='Email';}
-  else if(kind==='phone'){href='tel:'+text.replace(/[^\d+]/g,'');icon='\ud83d\udcde';primary='Call';}
-  else if(kind==='url'){href=smvaCardUrl(text);icon='\ud83d\udd17';primary='Open';}
-  else if(kind==='address'){href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(text);icon='\ud83d\udccd';primary='Map';}
+  var tr=window.smvaCallBarI18n||{};
+  var label=p.label||tr[kind]||tr.text||'Info';
+  // An email has no button: it is nearly always the visitor's own, and writing
+  // to yourself is no use. Icons rather than words leave the room to the value.
+  var href=null,icon='',primary='';
+  if(kind==='phone'){href='tel:'+text.replace(/[^\d+]/g,'');icon='<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.5 2.8.7a2 2 0 0 1 1.7 2z"/>';primary=tr.call||'Call';}
+  else if(kind==='url'){href=smvaCardUrl(text);icon='<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/>';primary=tr.open||'Open';}
+  else if(kind==='address'){href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(text);icon='<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>';primary=tr.map||'Map';}
   var esc=smvaEscHtml;
   // phone/email/url are always written left-to-right regardless of the
   // widget's own language, so the value must carry its own dir rather than
@@ -3986,19 +4894,19 @@ function smvaDisplayTextCardHtml(p){
   // The value rides on the element as a data attribute rather than in a
   // closure, because the copy handler is delegated and only ever sees the DOM.
   return '<div class="smva-dt smva-dt-'+esc(kind)+'" data-smva-dt="'+esc(text)+'">'+
-    '<div class="smva-dt-icon">'+icon+'</div>'+
     '<div class="smva-dt-body"><div class="smva-dt-label">'+esc(label)+'</div><div class="smva-dt-value"'+(ltrValue?' dir="ltr"':'')+'>'+esc(ltrValue?text:smvaIsolateNumbers(text))+'</div></div>'+
     '<div class="smva-dt-actions">'+
-      (href?'<a class="smva-dt-btn smva-dt-primary" href="'+esc(href)+'" target="_blank" rel="noopener">'+esc(primary)+'</a>':'')+
-      '<button class="smva-dt-btn smva-dt-copy" type="button">Copy</button>'+
+      (href?'<a class="smva-dt-btn smva-dt-primary" href="'+esc(href)+'" target="_blank" rel="noopener" title="'+esc(primary)+'" aria-label="'+esc(primary)+'">'+smvaDtSvg(icon)+'</a>':'')+
+      '<button class="smva-dt-btn smva-dt-copy" type="button" title="'+esc(tr.copy||'Copy')+'" aria-label="'+esc(tr.copy||'Copy')+'">'+SMVA_DT_COPY+'</button>'+
     '</div>'+
   '</div>';
 }
 
 function smvaOptionsCardHtml(p,cardIdx,picked){
   var esc=smvaEscHtml;
-  var title=p.title?('<div class="smva-opts-title">'+esc(p.title)+'</div>'):'';
+  var title=p.title&&picked==null?('<div class="smva-opts-title">'+esc(p.title)+'</div>'):'';
   return '<div class="smva-opts">'+title+'<div class="smva-opts-row">'+p.options.map(function(o,i){
+    if(picked!=null&&o.label!==picked)return '';
     // Once one slot is taken the rest are spent: re-offering them would let a
     // visitor book twice from one list, and the second slot_id may well be
     // stale by then.
@@ -4014,8 +4922,9 @@ function smvaCopyCardValue(btn){
   var card=btn.closest('.smva-dt');
   if(!card)return;
   var text=card.getAttribute('data-smva-dt')||'';
-  var orig=btn.textContent;
-  var done=function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent=orig;},1500);};
+  var tr=window.smvaCallBarI18n||{};
+  var show=function(icon,word){btn.innerHTML=icon;btn.title=word;btn.setAttribute('aria-label',word);};
+  var done=function(){show(SMVA_DT_DONE,tr.copied||'Copied!');setTimeout(function(){show(SMVA_DT_COPY,tr.copy||'Copy');},1500);};
   if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(done).catch(function(){smvaDtFallbackCopy(text,done);});}
   else{smvaDtFallbackCopy(text,done);}
 }
@@ -4023,10 +4932,10 @@ function smvaCopyCardValue(btn){
 function smvaDtFallbackCopy(t,done){try{var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);done();}catch(e){}}
 
 (function(){if(document.getElementById('smva-opts-css'))return;var s=document.createElement('style');s.id='smva-opts-css';
-s.textContent='.smva-opts{margin:8px 0}.smva-opts-title{font-size:12px;color:#6b7280;margin-bottom:6px}.smva-opts-row{display:flex;flex-wrap:wrap;gap:6px}.smva-opt-chip:disabled{opacity:.5;cursor:default}.smva-opt-picked{background:var(--smva-accent,#2563eb)!important;color:#fff!important;border-color:transparent!important}';
+s.textContent='.smva-opts{margin:8px 0}.smva-opts-title{font-size:12px;color:#6b7280;margin-bottom:6px}.smva-opts-row{display:flex;flex-wrap:wrap;gap:6px}.smva-opt-chip:disabled{cursor:default}.smva-opt-picked{background:var(--smva-accent,#2563eb)!important;color:#fff!important;border-color:transparent!important}';
 (document.head||document.documentElement).appendChild(s);})();
 (function(){if(document.getElementById('smva-dt-css'))return;var s=document.createElement('style');s.id='smva-dt-css';
-s.textContent='.smva-dt{display:flex;gap:10px;align-items:center;padding:10px 12px;margin:8px 0;border-radius:12px;background:var(--smva-card-bg,rgba(0,0,0,0.05));border:1px solid var(--smva-border,rgba(0,0,0,0.08))}.smva-dt-icon{font-size:20px;line-height:1}.smva-dt-body{flex:1;min-width:0}.smva-dt-label{font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px}.smva-dt-value{font-size:14px;font-weight:600;word-break:break-all;line-height:1.3;color:#111827}.smva-dt-actions{display:flex;gap:6px;flex-shrink:0}.smva-dt-btn{padding:6px 10px;font-size:12px;border-radius:8px;cursor:pointer;border:1px solid var(--smva-border,rgba(0,0,0,.15));background:#fff;color:#111;text-decoration:none;font-family:inherit}.smva-dt-primary{background:var(--smva-accent,#2563eb);color:#fff;border-color:transparent}.smva-dt-btn:hover{opacity:.9}[dir="rtl"] .smva-dt-label{letter-spacing:0}';
+s.textContent='.smva-dt{display:flex;gap:10px;align-items:center;padding:10px 12px;margin:8px 0;border-radius:12px;background:var(--smva-card-bg,rgba(0,0,0,0.05));border:1px solid var(--smva-border,rgba(0,0,0,0.08))}.smva-dt-body{flex:1;min-width:0}.smva-dt-label{font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px}.smva-dt-value{font-size:14px;font-weight:600;overflow-wrap:anywhere;line-height:1.3;color:#111827}.smva-dt-actions{display:flex;gap:6px;flex-shrink:0}.smva-dt-btn{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;box-sizing:border-box;border-radius:8px;cursor:pointer;border:1px solid var(--smva-border,rgba(0,0,0,.15));background:#fff;color:#111;text-decoration:none;font-family:inherit}.smva-dt-primary{background:var(--smva-accent,#2563eb);color:#fff;border-color:transparent}.smva-dt-btn:hover{opacity:.9}[dir="rtl"] .smva-dt-label{letter-spacing:0}.smva-dt-email .smva-dt-value,.smva-dt-url .smva-dt-value{font-size:13.5px}';
 (document.head||document.documentElement).appendChild(s);})();
 
 
@@ -4035,6 +4944,8 @@ s.textContent='.smva-dt{display:flex;gap:10px;align-items:center;padding:10px 12
 // smvaCallBarI18n is set inside closure by buildWidget()
 (function(){
   function initCallBar(){
+    // Two timers lead here; a panel opened early got two bars.
+    if(document.getElementById('smva-call-bar')) return;
     var chatContent = null;
     document.querySelectorAll('.smva-tab-content').forEach(function(c){
       if(c.querySelector('.smva-msgs')) chatContent = c;
